@@ -32,6 +32,7 @@
   const BUILD_KEYS = ['char_class', ...ATTRS.map((a) => a.key)];
 
   const TEAM_SIZE = 8;
+  const TEAM_SIZE_TOWER = 10; // Torre Amaldiçoada no formato Outros: até 10 por time
   const RITE_MAX = 10;
   const WAR_GROUPS = ['Exaltação', 'Eminência', 'Renome', 'Orgulho'];
   const FORMAT_LABEL = { guerra: 'Guerra', rito: 'Outros' };
@@ -798,6 +799,7 @@
     db.elog = [];
     const elog = (event_id, kind, room = null, detail = {}, at = new Date().toISOString(), actor = state.user?.id ?? null) =>
       db.elog.push({ id: db.elog.length + 1, event_id, at, actor, kind, room, detail });
+    const demoTeamSize = (eventId) => { const e = db.events.find((x) => x.id === eventId); return e?.team_format === 'rito' && norm(db.types.find((t) => t.id === e?.type_id)?.name) === 'torre amaldicoada' ? TEAM_SIZE_TOWER : TEAM_SIZE; };
     const slotsOf = (eventId) => db.slots.filter((s) => s.event_id === eventId).map((s) => ({ user_id: s.user_id, team: s.team }));
     const logRoomDiff = (eventId, before, after, extra = {}) => {
       const key = (s) => `${s.team}|${s.user_id}`;
@@ -1498,7 +1500,7 @@
       },
       async assign(eventId, userId, team) {
         if (!db.rsvps.some((r) => r.event_id === eventId && r.user_id === userId && r.going)) throw new Error('Este membro não confirmou presença no evento');
-        if (db.slots.filter((s) => s.event_id === eventId && s.team === team && s.user_id !== userId).length >= TEAM_SIZE) throw new Error(`O time ${team} já tem 8 membros`);
+        if (db.slots.filter((s) => s.event_id === eventId && s.team === team && s.user_id !== userId).length >= demoTeamSize(eventId)) throw new Error(`O time ${team} já tem ${demoTeamSize(eventId)} membros`);
         dropSlot(eventId, userId);
         db.slots.push({ event_id: eventId, user_id: userId, team });
       },
@@ -1535,7 +1537,7 @@
         slots.forEach((s) => {
           if (!db.rsvps.some((r) => r.event_id === eventId && r.user_id === s.user_id && r.going)) throw new Error('Um dos membros não confirmou presença no evento');
           count[s.team] = (count[s.team] || 0) + 1;
-          if (count[s.team] > TEAM_SIZE) throw new Error(`O time ${s.team} passou de 8 membros`);
+          if (count[s.team] > demoTeamSize(eventId)) throw new Error(`O time ${s.team} passou de ${demoTeamSize(eventId)} membros`);
         });
         const before = slotsOf(eventId);
         db.slots = db.slots.filter((s) => s.event_id !== eventId).concat(slots.map((s) => ({ event_id: eventId, user_id: s.user_id, team: s.team })));
@@ -1866,6 +1868,8 @@
   }
   const isOpen = (ev) => Date.parse(ev.starts_at) > Date.now() - STILL_UPCOMING_MS;
   const typeName = (id) => state.types.find((t) => t.id === id)?.name || '';
+  // Vagas por time: Torre Amaldiçoada no formato Outros tem 10; o resto, 8
+  const teamSize = (ev) => (ev?.team_format === 'rito' && norm(typeName(ev?.type_id)) === 'torre amaldicoada' ? TEAM_SIZE_TOWER : TEAM_SIZE);
   const hasStarted = (ev) => Date.parse(ev.starts_at) <= Date.now();
 
   // Formato "Outros": o oficial pode renomear cada time (ex.: "Time 1" → "Revenge"). Vazio = nome padrão.
@@ -2746,12 +2750,12 @@
   }
   const editTag = (x) => (x ? `<div class="team-edit" title="Último oficial ou líder a alterar esta sala">✎ ${esc(nameOf(x.actor))} · ${esc(fmtShortDate(x.at))} ${esc(fmtTime(x.at))}</div>` : '');
 
-  function teamCard(name, people, { editable = false, sel = null, showFoot = true, bare = false, renameIndex = null, edits = null } = {}) {
+  function teamCard(name, people, { editable = false, sel = null, showFoot = true, bare = false, renameIndex = null, edits = null, size = TEAM_SIZE } = {}) {
     const hide = bare || aggMode() === 'hide';
     const mineHere = people.some((p) => p.id === actingId());
-    const empties = editable ? Array.from({ length: TEAM_SIZE - people.length }, () => '<div class="slot-empty">vazio</div>').join('') : '';
-    return `<div class="team${mineHere ? ' mine' : ''}${people.length >= TEAM_SIZE ? ' full' : ''}${editable && sel ? ' target' : ''}" data-team="${esc(name)}">
-      <div class="team-head"><strong>${esc(name)}${renameIndex !== null ? ` <button type="button" class="team-rename" data-rename="${renameIndex}" title="Renomear este time" aria-label="Renomear ${esc(name)}">✏️</button>` : ''}</strong><span class="muted small">${people.some((p) => p.discord) ? `<span class="dc-count" title="Integrantes no Discord">🎧 ${people.filter((p) => p.discord).length}</span> · ` : ''}${people.length}/${TEAM_SIZE}</span></div>
+    const empties = editable ? Array.from({ length: Math.max(0, size - people.length) }, () => '<div class="slot-empty">vazio</div>').join('') : '';
+    return `<div class="team${mineHere ? ' mine' : ''}${people.length >= size ? ' full' : ''}${editable && sel ? ' target' : ''}" data-team="${esc(name)}">
+      <div class="team-head"><strong>${esc(name)}${renameIndex !== null ? ` <button type="button" class="team-rename" data-rename="${renameIndex}" title="Renomear este time" aria-label="Renomear ${esc(name)}">✏️</button>` : ''}</strong><span class="muted small">${people.some((p) => p.discord) ? `<span class="dc-count" title="Integrantes no Discord">🎧 ${people.filter((p) => p.discord).length}</span> · ` : ''}${people.length}/${size}</span></div>
       ${edits ? editTag(edits[name]) : ''}
       <div class="team-slots">${people.map((p) => chip(p, { draggable: editable, removable: editable, selected: sel === p.id, compact: true, bare: hide, medals: true })).join('')}${empties}</div>
       ${people.length && showFoot && !hide ? teamFoot(people) : ''}
@@ -2759,6 +2763,7 @@
   }
 
   function teamsHtml(ev, people, slots, opts = {}) {
+    opts = { size: teamSize(ev), ...opts };
     const byTeam = (t) => people.filter((p) => slots.get(p.id) === t);
     if (ev.team_format === 'guerra') {
       return WAR_GROUPS.map((g) => `<div class="team-group"><h3>${esc(g)}</h3><div class="teams-grid g3">
@@ -3032,7 +3037,7 @@
             <button class="btn small ghost" id="btn-copy-teams">📋 Copiar times</button></div>
           <div id="ev-teams">${teamsHtml(ev, people, slots, { edits })}</div>`
         : `<div class="section-head"><h2>Seu time</h2></div>
-          <div class="teams-grid single">${teamCard(mine, people.filter((p) => slots.get(p.id) === mine), { showFoot: false, bare: true })}</div>`}
+          <div class="teams-grid single">${teamCard(mine, people.filter((p) => slots.get(p.id) === mine), { showFoot: false, bare: true, size: teamSize(ev) })}</div>`}
       ${officer ? `<div class="lists">
         <div class="card"><h3 class="c-yes">✔ Vão (${yes.length})</h3>
           ${yes.length ? `<div class="muted small dc-sum">🎧 ${onDiscord.length} no Discord · ${yes.length - onDiscord.length} sem Discord</div>` : ''}
@@ -3372,7 +3377,7 @@
     const { ev } = T;
     const assigned = T.people.filter((p) => T.slots.has(p.id)).length;
     const pool = sortedPool();
-    const capacity = teamNames(ev).length * TEAM_SIZE;
+    const capacity = teamNames(ev).length * teamSize(ev);
     const finished = !isOpen(ev);
 
     const head = `
@@ -3515,7 +3520,7 @@
     let tiers;
     if (modeKey === 'equilibrado') {
       const names = teamNames(T.ev);
-      tiers = [names.slice(0, Math.max(1, Math.min(names.length, Math.ceil(pool.length / TEAM_SIZE))))];
+      tiers = [names.slice(0, Math.max(1, Math.min(names.length, Math.ceil(pool.length / teamSize(T.ev)))))];
     } else {
       const m = SUGGEST_MODES[modeKey].rooms;
       tiers = WAR_GROUPS.map((g) => m[g].map((n) => `${g} ${n}`));
@@ -3524,7 +3529,7 @@
     let i = 0;
     for (const rooms of tiers) {
       if (i >= pool.length) break;
-      const chunk = pool.slice(i, i + rooms.length * TEAM_SIZE);
+      const chunk = pool.slice(i, i + rooms.length * teamSize(T.ev));
       i += chunk.length;
       balanceInto(rooms.length, chunk).forEach((members, r) => members.forEach((p) => slots.set(p.id, rooms[r])));
     }
@@ -3534,7 +3539,7 @@
   function openSuggestDialog() {
     const war = T.ev.team_format === 'guerra';
     const modes = war ? ['exaltacao', '2x2', '1exaltacao'] : ['equilibrado'];
-    const capacity = (k) => (k === 'equilibrado' ? teamNames(T.ev).length : Object.values(SUGGEST_MODES[k].rooms).flat().length) * TEAM_SIZE;
+    const capacity = (k) => (k === 'equilibrado' ? teamNames(T.ev).length : Object.values(SUGGEST_MODES[k].rooms).flat().length) * teamSize(T.ev);
     openDialog(`
       <form id="sg-form" class="stack">
         <h2>✨ Sugerir times</h2>
@@ -3615,7 +3620,7 @@
   function assign(uid, team) {
     if (T.slots.get(uid) === team) { T.sel = null; renderTeams(); return; }
     const count = [...T.slots.values()].filter((t) => t === team).length;
-    if (count >= TEAM_SIZE) { toast(`${team} já está completo (8/8)`, true); return; }
+    if (count >= teamSize(T.ev)) { toast(`${team} já está completo (${count}/${teamSize(T.ev)})`, true); return; }
     T.slots.set(uid, team);
     T.sel = null;
     renderTeams();
