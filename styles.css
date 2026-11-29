@@ -1414,3 +1414,18 @@ body.has-fab main { padding-bottom: 90px; }
   .bd-table .bd-clan { position: sticky; left: 0; z-index: 1; background: var(--panel); box-shadow: 1px 0 0 var(--border); }
   .bd-us .bd-clan { background: #2a1610; }
 }
+
+/* Minhas contas: responder por todas as contas pilotadas */
+.ev-foot .accs-n { margin-left: 4px; padding: 0 6px; border-radius: 10px; background: rgba(255, 255, 255, .08); font-size: .85em; }
+.accs-dlg { min-width: 0; }
+.accs-top { align-items: center; gap: 10px; flex-wrap: wrap; }
+.accs-top .check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; margin: 0; white-space: nowrap; }
+.accs-top .check input { width: auto; margin: 0; }
+.accs-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: 10px; max-height: 55vh; overflow: auto; }
+.acc-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; }
+.acc-row + .acc-row { border-top: 1px solid var(--border); }
+.acc-row .acc-btns { display: flex; gap: 6px; flex-shrink: 0; }
+@media (max-width: 520px) {
+  .acc-row { flex-wrap: wrap; }
+  .acc-row .acc-btns { width: 100%; justify-content: flex-end; }
+}

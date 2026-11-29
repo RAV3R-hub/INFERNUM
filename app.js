@@ -2474,7 +2474,7 @@
         ${ev.description ? `<div class="desc">${esc(ev.description)}</div>` : ''}
         ${isOfficer() ? `<div class="counts"><span class="c-yes">✔ ${c.yes} vão</span><span class="c-no">✖ ${c.no} não vão</span><span class="muted">${c.pending} sem resposta</span></div>
         <div class="bar"><span class="y" style="width:${pct(c.yes)}%"></span><span class="n" style="width:${pct(c.no)}%"></span></div>` : ''}
-        <div class="ev-foot"><a class="btn small ghost" href="#/evento/${ev.id}">🔎 <span class="lg-only">Detalhar evento</span><span class="sm-only">Detalhes</span></a>${calBtn(ev)}${can('results') && hasStarted(ev) ? `<button class="btn small ${ev.result ? 'ghost' : 'primary'}" type="button" data-result="${ev.id}">${ev.result ? '✏️ Editar resultado' : '🏆 Registrar resultado'}</button>` : ''}</div>
+        <div class="ev-foot"><a class="btn small ghost" href="#/evento/${ev.id}">🔎 <span class="lg-only">Detalhar evento</span><span class="sm-only">Detalhes</span></a>${calBtn(ev)}${accsBtn(ev)}${can('results') && hasStarted(ev) ? `<button class="btn small ${ev.result ? 'ghost' : 'primary'}" type="button" data-result="${ev.id}">${ev.result ? '✏️ Editar resultado' : '🏆 Registrar resultado'}</button>` : ''}</div>
       </div>
       ${isOpen(ev) ? rsvpButtons(ev) : ''}
     </div>`;
@@ -2567,6 +2567,90 @@
     });
   }
 
+  // ---------- Minhas contas: responder de uma vez por todas as contas que a pessoa pilota ----------
+  const accRsvp = (ev, id) => ev.rsvps.find((r) => r.user_id === id);
+  const accTeam = (ev, id) => ev.team_slots?.find((s) => s.user_id === id)?.team;
+  const accCanChange = (ev, id) => isOfficer() || (rsvpOpen(ev) && !(ev.teams_locked && accTeam(ev, id)));
+  function accsBtn(ev) {
+    const accs = answerAccounts();
+    if (accs.length < 2 || !isOpen(ev)) return '';
+    const done = accs.filter((a) => accRsvp(ev, a.id)).length;
+    return ` <button class="btn small ghost" type="button" data-accs="${ev.id}" title="Responder por todas as contas que você pilota">👥 Minhas contas <span class="accs-n">${done}/${accs.length}</span></button>`;
+  }
+  function openAccountsDialog(evId, after) {
+    let changed = false;
+    let armed = null; // conta que está em um time: o "Não vou" pede um segundo clique
+    let dc = false;
+    try { dc = localStorage.getItem('last-discord') === '1'; } catch { /* ignora */ }
+    const draw = async () => {
+      const ev = await api.event(evId);
+      if (!ev) { dlg.close(); return; }
+      const accs = answerAccounts();
+      const ready = (a) => accCanChange(ev, a.id) && !accRsvp(ev, a.id)?.going && hasBuild(a);
+      const pendingGo = accs.filter(ready).length;
+      const rows = accs.map((a) => {
+        const r = accRsvp(ev, a.id);
+        const team = accTeam(ev, a.id);
+        const st = r?.going ? '<span class="c-yes">✔ vai</span>'
+          : r ? `<span class="c-no">✖ não vai</span>${r.absence_id ? ' <span class="muted small">✈️ ausência</span>' : ''}`
+            : '<span class="muted">sem resposta</span>';
+        const id = esc(a.id);
+        const btns = !accCanChange(ev, a.id)
+          ? `<span class="muted small">${!rsvpOpen(ev) ? 'Respostas encerradas' : '🔒 Times travados'}</span>`
+          : `<button class="btn small yes ${r?.going ? 'on' : ''}" data-acc-go="${id}" ${r?.going || !hasBuild(a) ? 'disabled' : ''}
+               title="${hasBuild(a) ? 'Confirmar presença com a classe e os atributos do perfil' : 'Esta conta está sem classe ou atributos: complete o perfil dela'}">✔ Vou</button>
+             <button class="btn small no ${r && !r.going ? 'on' : ''}" data-acc-no="${id}" ${r && !r.going ? 'disabled' : ''}>${armed === a.id ? `Sair do ${esc(team)}?` : '✖ Não vou'}</button>`;
+        return `<li class="acc-row">
+          <div class="acc-who"><b>${esc(displayName(a))}</b>${a.id === state.user.id ? ' <span class="muted small">(você)</span>' : ''}
+            ${team ? ` <span class="badge team">${esc(team)}</span>` : ''}
+            <div class="small">${st}${!hasBuild(a) ? ' <span class="c-gold small">· sem classe no perfil</span>' : ''}</div></div>
+          <div class="acc-btns">${btns}</div>
+        </li>`;
+      }).join('');
+      openDialog(`
+        <div class="stack accs-dlg">
+          <h2>👥 Minhas contas</h2>
+          <p class="muted" style="margin:0">${esc(ev.title)} · ${esc(fmtDay(ev.starts_at))} às ${fmtTime(ev.starts_at)}</p>
+          <div class="row accs-top">
+            <label class="check"><input type="checkbox" id="acc-dc" ${dc ? 'checked' : ''}> 🎧 Vou estar no Discord</label>
+            <span class="spacer"></span>
+            <button class="btn small primary" type="button" id="acc-all" ${pendingGo ? '' : 'disabled'}>✔ Todas vão${pendingGo ? ` (${pendingGo})` : ''}</button>
+          </div>
+          <ul class="accs-list">${rows}</ul>
+          <p class="muted small" style="margin:0">“Vou” usa a classe e os atributos salvos no perfil de cada conta. Para corrigir, escolha a conta em “Respondendo como”.</p>
+          <div class="row end"><button type="button" class="btn ghost" data-close>Fechar</button></div>
+        </div>`, (d) => {
+        $('#acc-dc', d).addEventListener('change', (e) => {
+          dc = e.target.checked;
+          try { localStorage.setItem('last-discord', dc ? '1' : '0'); } catch { /* ignora */ }
+        });
+        const run = async (fn, msg) => {
+          d.querySelectorAll('.accs-dlg button').forEach((x) => { x.disabled = true; });
+          try { await fn(); changed = true; if (msg) toast(msg); } catch (err) { fail(err); }
+          await draw();
+        };
+        const goRow = (a) => api.setRsvp(evId, true, { ...pick(a, BUILD_KEYS), discord: dc }, a.id);
+        $('#acc-all', d).addEventListener('click', () => run(async () => {
+          for (const a of accs.filter(ready)) await goRow(a);
+        }, `Presença confirmada em ${pendingGo} conta${pendingGo === 1 ? '' : 's'}`));
+        d.querySelectorAll('[data-acc-go]').forEach((b) => b.addEventListener('click', () => {
+          const a = accs.find((x) => x.id === b.dataset.accGo);
+          armed = null;
+          if (a) run(() => goRow(a), `${displayName(a)}: presença confirmada`);
+        }));
+        d.querySelectorAll('[data-acc-no]').forEach((b) => b.addEventListener('click', () => {
+          const a = accs.find((x) => x.id === b.dataset.accNo);
+          if (!a) return;
+          if (accTeam(ev, a.id) && armed !== a.id) { armed = a.id; draw(); return; }
+          armed = null;
+          run(() => api.setRsvp(evId, false, null, a.id), `${displayName(a)}: ausência registrada`);
+        }));
+      });
+    };
+    dlg.addEventListener('close', () => { if (changed) after(); }, { once: true });
+    draw();
+  }
+
   // ---------- Adicionar à agenda ----------
   // Aparece nos eventos futuros em que a conta escolhida respondeu "Vou"
   const CAL_MINUTES = 15;
@@ -2618,6 +2702,7 @@
   }
 
   function bindRsvp(root, events, rerender) {
+    root.querySelectorAll('[data-accs]').forEach((b) => b.addEventListener('click', () => openAccountsDialog(Number(b.dataset.accs), rerender)));
     root.querySelectorAll('[data-cal]').forEach((b) => b.addEventListener('click', () => {
       const ev = events.find((x) => x.id === Number(b.dataset.cal));
       if (ev) openCalendar(ev);
