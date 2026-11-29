@@ -6843,24 +6843,24 @@
       if (v == null) return '<td class="fr-cell fr-none"><span class="fr-num">—</span></td>';
       const d = ours ? (v - ours) / ours : null;
       const side = d == null || Math.abs(d) < 0.005 ? 'even' : d > 0 ? 'them' : 'us';
-      const w = d == null ? 0 : Math.min(Math.abs(d) / FR_SPAN, 1) * 50;
+      // mapa de calor: a cor diz quem está melhor e a intensidade, por quanto (50% ou mais = cor cheia)
+      const heat = side === 'even' ? 0 : 0.1 + Math.min(Math.abs(d) / FR_SPAN, 1) * 0.38;
       const pct = d == null ? '' : side === 'even' ? 'igual' : `${d > 0 ? '+' : '−'}${Math.abs(Math.round(d * 100))}%`;
       const tip = d == null ? `${a.label}: ${fmt0(v)}` : side === 'even' ? `${a.label}: ${fmt0(v)}, igual ao INFERNUM` : `${a.label}: ${fmt0(v)}, ${Math.abs(Math.round(d * 100))}% ${d > 0 ? 'acima' : 'abaixo'} do INFERNUM (${fmt0(ours)})`;
-      return `<td class="fr-cell fr-${side}" title="${esc(tip)}"><span class="fr-num">${fmt0(v)}</span><span class="fr-bar" aria-hidden="true"><i style="width:${w}%"></i></span><span class="fr-pct">${pct}</span><span class="sr">${esc(tip)}</span></td>`;
+      return `<td class="fr-cell fr-${side}" style="--heat:${heat.toFixed(2)}" title="${esc(tip)}"><span class="fr-num">${fmt0(v)}</span><span class="fr-pct" aria-hidden="true">${pct}</span><span class="sr">${esc(tip)}</span></td>`;
     };
     const leadOf = (r) => ATTRS.filter((a) => { const v = statOf(r.players, a.key, statK); const o = ourStat[a.key]; return v != null && o && (v - o) / o <= -0.005; }).length;
     const pips = (n) => `<span class="fr-pips" aria-hidden="true">${ATTRS.map((_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
-    const frontTable = `<div class="table-scroll fr-scroll"><table class="fr-table${partial || keepScroll ? '' : ' fr-anim'}">
-      <thead><tr><th class="fr-clan" scope="col">Clã</th><th scope="col" class="fr-n">Jog.</th>${ATTRS.map((a) => `<th scope="col" title="${esc(a.label)}">${esc(a.label)}</th>`).join('')}<th scope="col" class="fr-lead" title="Em quantos dos 5 atributos o INFERNUM está à frente">Nossa vantagem</th></tr></thead>
+    const frontTable = `<div class="table-scroll fr-scroll"><table class="fr-table fr-heat">
+      <thead><tr><th class="fr-clan" scope="col">Clã</th><th scope="col" class="fr-lead" title="Em quantos dos 5 atributos o INFERNUM está à frente">Nossa vantagem</th>${ATTRS.map((a) => `<th scope="col" class="fr-attr">${esc(a.label)}</th>`).join('')}</tr></thead>
       <tbody>
-        <tr class="fr-ours"><th scope="row" class="fr-clan"><span class="fr-name">🔥 INFERNUM</span><span class="fr-sub">perfis dos membros</span></th><td class="fr-n">${us.players.length}</td>
-          ${ATTRS.map((a) => `<td class="fr-cell"><span class="fr-num">${fmt0(ourStat[a.key])}</span><span class="fr-ref">referência</span></td>`).join('')}<td class="fr-lead"></td></tr>
+        <tr class="fr-ours"><th scope="row" class="fr-clan"><span class="fr-name">🔥 INFERNUM</span><span class="fr-sub">referência · ${us.players.length} membros</span></th><td class="fr-lead"></td>
+          ${ATTRS.map((a) => `<td class="fr-cell fr-base"><span class="fr-num">${fmt0(ourStat[a.key])}</span></td>`).join('')}</tr>
         ${clans.map((c) => {
           const n = leadOf(c);
-          return `<tr class="${c.key === RIV.clan ? 'fr-sel' : ''}"><th scope="row" class="fr-clan"><button type="button" class="fr-name-btn" data-rv-clan="${esc(c.key)}" title="Abrir o dossiê de ${esc(c.name)}">${esc(c.name)}${dupName(c) ? ` <small>nº ${c.number}</small>` : ''}</button><span class="fr-sub">leitura de ${dmyS(c.last.scanned_on)}</span>
-              <span class="fr-lead-m" aria-hidden="true">${pips(n)} ${n} de ${ATTRS.length}</span></th><td class="fr-n">${c.players.length}</td>
-            ${ATTRS.map((a) => frCell(a, statOf(c.players, a.key, statK))).join('')}
-            <td class="fr-lead" title="O INFERNUM está à frente em ${n} de ${ATTRS.length} atributos">${pips(n)}<span class="fr-lead-n">${n} de ${ATTRS.length}</span></td></tr>`;
+          return `<tr class="${c.key === RIV.clan ? 'fr-sel' : ''}"><th scope="row" class="fr-clan"><button type="button" class="fr-name-btn" data-rv-clan="${esc(c.key)}" title="Abrir o dossiê de ${esc(c.name)}">${esc(c.name)}${dupName(c) ? ` <small>nº ${c.number}</small>` : ''}</button><span class="fr-sub">${dmyS(c.last.scanned_on).slice(0, 5)} · ${c.players.length} jogadores</span></th>
+            <td class="fr-lead" title="O INFERNUM está à frente em ${n} de ${ATTRS.length} atributos">${pips(n)}<span class="fr-lead-n">${n} de ${ATTRS.length}</span></td>
+            ${ATTRS.map((a) => frCell(a, statOf(c.players, a.key, statK))).join('')}</tr>`;
         }).join('')}
       </tbody></table></div>`;
 
@@ -6966,7 +6966,7 @@
 
     const frontInner = `<div class="rv-sec-head"><h2>Linha de frente</h2>
         <div class="rv-tools">${seg('Comparar pela')}<button type="button" class="btn small" data-rv-copy="front">📋 Copiar para o Discord</button></div></div>
-      <p class="rv-lede">Cada rival contra o INFERNUM, pela última leitura, comparando pela <b>${statLow}</b>. <span class="fr-key fr-key-us">INFERNUM melhor</span> <span class="fr-key fr-key-them">rival melhor</span></p>
+      <p class="rv-lede">Cada rival contra o INFERNUM, pela última leitura, comparando pela <b>${statLow}</b>. <span class="fr-key fr-key-us">INFERNUM melhor</span> <span class="fr-key fr-key-them">rival melhor</span> <span class="fr-key-note">cor mais forte = diferença maior</span></p>
       ${frontTable}
       <p class="muted small">Do INFERNUM contam os membros ativos com o atributo preenchido no perfil. Clique num clã para abrir o dossiê.</p>`;
     const dossierInner = `<div class="rv-sec-head"><h2>Dossiê do clã</h2></div>${detail}`;

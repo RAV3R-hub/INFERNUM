@@ -1655,3 +1655,28 @@ body.route-panel .rv-del:hover { opacity: 1; }
   body.route-panel .rv-seg button { flex: 1; white-space: nowrap; padding: 6px 6px; font-size: .8rem; }
 }
 .table-scroll { position: relative; } /* textos só para leitor de tela ficam dentro da área que rola */
+
+/* Linha de frente como mapa de calor: uma linha por clã, número e % lado a lado,
+   fundo na cor de quem está melhor (laranja = INFERNUM, aço = rival) com intensidade pela diferença */
+.fr-heat { border-collapse: separate; border-spacing: 3px; padding: 2px 4px 4px; }
+.fr-heat thead th { padding: 8px 10px 6px; border-bottom: 0; vertical-align: bottom; }
+.fr-heat thead th.fr-attr { text-align: right; padding-right: 12px; }
+.fr-heat thead th.fr-lead { text-align: left; }
+.fr-heat td, .fr-heat tbody th { padding: 6px 10px; border-bottom: 0; }
+.fr-heat .fr-clan { min-width: 150px; }
+.fr-heat .fr-sub { font-size: .72rem; }
+.fr-heat .fr-cell { text-align: right; white-space: nowrap; min-width: 112px; border-radius: 5px; padding-right: 12px; }
+.fr-heat .fr-cell .fr-num { display: inline; font-size: .92rem; font-weight: 600; color: var(--text); }
+.fr-heat .fr-cell .fr-pct { display: inline-block; min-width: 3.4em; margin-left: 8px; font-size: .76rem; font-weight: 600; color: var(--text); opacity: .9; text-align: right; }
+.fr-heat .fr-cell.fr-us { background: rgba(255, 138, 76, var(--heat, .2)); }
+.fr-heat .fr-cell.fr-them { background: rgba(143, 179, 221, var(--heat, .2)); }
+.fr-heat .fr-cell.fr-even { background: rgba(255, 255, 255, .04); }
+.fr-heat .fr-cell.fr-even .fr-pct { color: var(--muted); opacity: 1; }
+.fr-heat .fr-cell.fr-none { text-align: right; }
+.fr-heat .fr-cell.fr-base { background: rgba(255, 255, 255, .03); }
+.fr-heat .fr-ours .fr-cell.fr-base .fr-num { color: var(--us, var(--ember)); }
+.fr-heat .fr-lead { text-align: left; white-space: nowrap; min-width: 0; }
+.fr-heat .fr-lead-n { display: inline; margin: 0 0 0 8px; font-size: .78rem; }
+.fr-heat .fr-ours > *, .fr-heat .fr-sel > * { border-radius: 5px; }
+.fr-key-note { color: var(--muted); font-size: .8rem; margin-left: 10px; white-space: nowrap; }
+.fr-key-us::before, .fr-key-them::before { height: 10px; width: 14px; }
