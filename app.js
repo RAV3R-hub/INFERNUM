@@ -7390,7 +7390,7 @@
         title="Abrir o perfil de ${esc(displayName(m))}">
         <td class="mb-c-name"><div class="mb-who">${avatar(m, 'lg')}<div class="name"><a class="member-link" href="#/membro/${encodeURIComponent(m.id)}">${esc(displayName(m))}</a>${medalsHtml(m.id)} ${absTag(m)} ${noteBadge(m)} ${pilotLabel(m)} ${formerly(m)}
           <small>${m.managed ? 'conta sem login' : (m.game_name ? esc(m.discord_name) : '')} ${phoneLink(m)}</small></div></div></td>
-        <td class="mb-c-cls">${c ? `${classTag(m.char_class)}${c.label !== c.short ? ` <span>${esc(c.label)}</span>` : ''}` : '<span class="muted small">Não informada</span>'}</td>
+        <td class="mb-c-cls">${c ? classTag(m.char_class) : '<span class="muted small">Não informada</span>'}</td>
         ${ATTRS.map((a) => `<td class="num" data-l="${a.short}">${Number.isFinite(m[a.key]) ? fmtNum(m[a.key]) : '<span class="muted">—</span>'}</td>`).join('')}
         <td class="mb-c-act"><div class="member-actions">${canEditMember(m) ? `<button class="btn small ghost" data-edit-member="${esc(m.id)}" title="Editar nick, codinome e atributos de ${esc(displayName(m))}">Editar</button>` : ''}${histBtn(m)}${roleControl(m)}</div></td>
       </tr>`;
