@@ -7574,8 +7574,10 @@
     };
     main.querySelectorAll('[data-mb-sort]').forEach((b) => b.addEventListener('click', () => {
       const k = b.dataset.mbSort;
-      // Atributos começam do maior; nome e classe em ordem alfabética. Clicar de novo inverte.
-      if (M.sort === k) M.dir = -M.dir; else { M.sort = k; M.dir = k.startsWith('a') ? -1 : 1; }
+      // 1º clique: atributos do maior para o menor, nome e classe em ordem alfabética.
+      // 2º clique inverte. 3º clique volta à ordem original (por cargo, líder no topo).
+      const first = k.startsWith('a') ? -1 : 1;
+      if (M.sort !== k) { M.sort = k; M.dir = first; } else if (M.dir === first) M.dir = -first; else { M.sort = ''; M.dir = 1; }
       applySort();
     }));
     $('#mb-sort-sel')?.addEventListener('change', (e) => {
