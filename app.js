@@ -6400,7 +6400,7 @@
       ...(supportOn() ? [['support', 'Atendimento']] : [])];
 
     const todoTotal = pendingNames.length + inactive.length + incomplete.length;
-    const lockIcon = '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M8 1a3.5 3.5 0 0 0-3.5 3.5V7H4a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1h-.5V4.5A3.5 3.5 0 0 0 8 1Zm2 6H6V4.5a2 2 0 1 1 4 0V7Z"/></svg>';
+    const lockIcon = LOCK_ICON;
 
     main.innerHTML = `
       <header class="pn-head">
@@ -6496,31 +6496,7 @@
     main.querySelectorAll('[data-fold]').forEach((d) => d.addEventListener('toggle', () => {
       if (d.open) PANEL.open.add(d.dataset.fold); else PANEL.open.delete(d.dataset.fold);
     }));
-    main.querySelectorAll('[data-jump]').forEach((b) => b.addEventListener('click', () => {
-      const sec = $(`#pn-sec-${b.dataset.jump}`);
-      if (!sec) return;
-      if (sec.tagName === 'DETAILS') sec.open = true;
-      sec.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-    }));
-    // Menu lateral: marca a seção que está na tela
-    if (PANEL.onScroll) window.removeEventListener('scroll', PANEL.onScroll);
-    {
-      const jumps = [...main.querySelectorAll('[data-jump]')];
-      const secs = [...main.querySelectorAll('.stats-section[id^="pn-sec-"]')];
-      let raf = 0;
-      const mark = () => {
-        raf = 0;
-        if (!secs[0]?.isConnected) { window.removeEventListener('scroll', PANEL.onScroll); PANEL.onScroll = null; return; } // saiu da página
-        // a seção atual é a última cujo título já passou do terço de cima da tela
-        const lim = window.innerHeight * 0.35;
-        const cur = secs.filter((s) => s.getBoundingClientRect().top <= lim).pop() || secs[0];
-        const id = cur.id.replace('pn-sec-', '');
-        jumps.forEach((b) => (b.dataset.jump === id ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
-      };
-      PANEL.onScroll = () => { if (!raf) raf = requestAnimationFrame(mark); };
-      window.addEventListener('scroll', PANEL.onScroll, { passive: true });
-      mark();
-    }
+    railTrack('panel', main, 'pn-sec-'); // menu lateral: pula e marca a seção na tela
     // Trocar o atributo redesenha só este quadro, sem recarregar a página
     $('#pn-attr')?.addEventListener('change', (e) => {
       PANEL.attr = e.target.value;
@@ -6774,19 +6750,59 @@
     return use.reduce((s, n) => s + n, 0) / use.length;
   }
 
+  const LOCK_ICON = '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M8 1a3.5 3.5 0 0 0-3.5 3.5V7H4a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1h-.5V4.5A3.5 3.5 0 0 0 8 1Zm2 6H6V4.5a2 2 0 1 1 4 0V7Z"/></svg>';
+  // Menu lateral das áreas da liderança: pula para a seção e marca a que está na tela
+  const RAIL = {};
+  function railTrack(name, root, prefix) {
+    const jumps = [...root.querySelectorAll('[data-jump]')];
+    const secs = [...root.querySelectorAll(`[id^="${prefix}"]`)];
+    jumps.forEach((b) => b.addEventListener('click', () => {
+      const sec = document.getElementById(prefix + b.dataset.jump);
+      if (!sec) return;
+      if (sec.tagName === 'DETAILS') sec.open = true;
+      sec.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    }));
+    if (RAIL[name]) window.removeEventListener('scroll', RAIL[name]);
+    let raf = 0;
+    const mark = () => {
+      raf = 0;
+      if (!secs[0]?.isConnected) { // saiu da página
+        window.removeEventListener('scroll', handler);
+        if (RAIL[name] === handler) RAIL[name] = null;
+        return;
+      }
+      // a seção atual é a última cujo título já passou do terço de cima da tela
+      const lim = window.innerHeight * 0.35;
+      const cur = secs.filter((s) => s.getBoundingClientRect().top <= lim).pop() || secs[0];
+      const id = cur.id.slice(prefix.length);
+      jumps.forEach((b) => (b.dataset.jump === id ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
+    };
+    const handler = () => { if (!raf) raf = requestAnimationFrame(mark); };
+    RAIL[name] = handler;
+    window.addEventListener('scroll', handler, { passive: true });
+    mark();
+  }
+
+  let RIV_COPY = { front: '', dossier: '' };
   async function viewRivals(keepScroll) {
     if (!can('rivals_view')) { location.hash = '#/'; return; }
+    // Trocar estatística, atributo ou clã redesenha só a Linha de frente e o dossiê (sem recarregar a página)
+    const partial = !!(keepScroll && RIV_DATA && main.querySelector('.rv-page'));
     if (!keepScroll || !RIV_DATA) { loading(); RIV_DATA = await api.rivals().catch(() => null); SERVER_POOL = null; }
     const y = keepScroll ? scrollY : 0;
     const data = RIV_DATA;
-    const head = `<div class="page-head"><h1>Clãs rivais</h1>
-      ${can('panel_view') ? '<a class="btn ghost" href="#/estatisticas">📊 Estatísticas do clã</a>' : ''}
-      ${can('rivals_import') ? '<button class="btn primary" id="rv-import">📥 Importar planilha</button><input type="file" id="rv-file" accept=".xlsx" hidden>' : ''}</div>`;
+    const head = `<header class="pn-head rv-head">
+        <div class="pn-title"><span class="pn-seal">${LOCK_ICON}Área restrita · líder e oficiais</span><h1>Clãs rivais</h1></div>
+        <div class="pn-actions">
+          ${can('panel_view') ? '<a class="btn" href="#/estatisticas">📊 Estatísticas do clã</a>' : ''}
+          ${can('rivals_import') ? '<button class="btn primary" id="rv-import">📥 Importar planilha</button><input type="file" id="rv-file" accept=".xlsx" hidden>' : ''}
+        </div>
+      </header>`;
     const bind = () => {
       $('#rv-import')?.addEventListener('click', () => $('#rv-file').click());
       $('#rv-file')?.addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) openScoutImport(f, () => viewRivals()); });
     };
-    if (!data) { main.innerHTML = `${head}<div class="card empty">Os clãs rivais ainda não estão ativos no banco. Rode o arquivo <code>supabase/clas_rivais.sql</code> no Supabase.</div>`; bind(); return; }
+    if (!data) { main.innerHTML = `${head}<div class="card empty">Os clãs rivais ainda não estão ativos. O administrador do site precisa ativá-los no banco de dados (arquivo <code>supabase/clas_rivais.sql</code>).</div>`; bind(); return; }
     if (!data.scans.length) {
       main.innerHTML = `${head}<div class="card empty">Nenhum clã mapeado ainda.${can('rivals_import') ? ' Use <b>📥 Importar planilha</b> para enviar o arquivo .xlsx do Scout (colunas Clã, Nº do clã, Personagem, os 5 atributos e Observação).' : ''}</div>`;
       bind(); return;
@@ -6811,10 +6827,12 @@
     });
     const us = { key: '__us', name: 'INFERNUM', us: true, players: activeMembers() };
     const statK = RIV.stat in RIV_STATS ? RIV.stat : 'avg';
+    const statLow = RIV_STATS[statK].toLowerCase();
     clans.sort((a, b) => (statOf(b.players, 'resonance', statK) || 0) - (statOf(a.players, 'resonance', statK) || 0));
     const rowsAll = [us, ...clans];
     const fmt0 = (v) => (v == null ? '—' : fmtNum(Math.round(v)));
     const dmyS = (ymd) => ymd.split('-').reverse().join('/');
+    const seg = (label) => `<div class="rv-seg" role="group" aria-label="${label}">${Object.entries(RIV_STATS).map(([k, l]) => `<button type="button" data-rv-stat="${k}" aria-pressed="${k === statK}">${l}</button>`).join('')}</div>`;
 
     // ----- Linha de frente: cada rival contra o INFERNUM, atributo por atributo -----
     const ourStat = Object.fromEntries(ATTRS.map((a) => [a.key, statOf(us.players, a.key, statK)]));
@@ -6828,18 +6846,19 @@
       const w = d == null ? 0 : Math.min(Math.abs(d) / FR_SPAN, 1) * 50;
       const pct = d == null ? '' : side === 'even' ? 'igual' : `${d > 0 ? '+' : '−'}${Math.abs(Math.round(d * 100))}%`;
       const tip = d == null ? `${a.label}: ${fmt0(v)}` : side === 'even' ? `${a.label}: ${fmt0(v)}, igual ao INFERNUM` : `${a.label}: ${fmt0(v)}, ${Math.abs(Math.round(d * 100))}% ${d > 0 ? 'acima' : 'abaixo'} do INFERNUM (${fmt0(ours)})`;
-      return `<td class="fr-cell fr-${side}" title="${esc(tip)}"><span class="fr-num">${fmt0(v)}</span><span class="fr-bar" aria-hidden="true"><i style="width:${w}%"></i></span><span class="fr-pct">${pct}</span></td>`;
+      return `<td class="fr-cell fr-${side}" title="${esc(tip)}"><span class="fr-num">${fmt0(v)}</span><span class="fr-bar" aria-hidden="true"><i style="width:${w}%"></i></span><span class="fr-pct">${pct}</span><span class="sr">${esc(tip)}</span></td>`;
     };
     const leadOf = (r) => ATTRS.filter((a) => { const v = statOf(r.players, a.key, statK); const o = ourStat[a.key]; return v != null && o && (v - o) / o <= -0.005; }).length;
     const pips = (n) => `<span class="fr-pips" aria-hidden="true">${ATTRS.map((_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
-    const frontTable = `<div class="table-scroll fr-scroll"><table class="fr-table${keepScroll ? '' : ' fr-anim'}">
+    const frontTable = `<div class="table-scroll fr-scroll"><table class="fr-table${partial || keepScroll ? '' : ' fr-anim'}">
       <thead><tr><th class="fr-clan" scope="col">Clã</th><th scope="col" class="fr-n">Jog.</th>${ATTRS.map((a) => `<th scope="col" title="${esc(a.label)}">${esc(a.label)}</th>`).join('')}<th scope="col" class="fr-lead" title="Em quantos dos 5 atributos o INFERNUM está à frente">Nossa vantagem</th></tr></thead>
       <tbody>
         <tr class="fr-ours"><th scope="row" class="fr-clan"><span class="fr-name">🔥 INFERNUM</span><span class="fr-sub">perfis dos membros</span></th><td class="fr-n">${us.players.length}</td>
           ${ATTRS.map((a) => `<td class="fr-cell"><span class="fr-num">${fmt0(ourStat[a.key])}</span><span class="fr-ref">referência</span></td>`).join('')}<td class="fr-lead"></td></tr>
         ${clans.map((c) => {
           const n = leadOf(c);
-          return `<tr class="${c.key === RIV.clan ? 'fr-sel' : ''}"><th scope="row" class="fr-clan"><button type="button" class="fr-name-btn" data-rv-clan="${esc(c.key)}" title="Abrir o dossiê de ${esc(c.name)}">${esc(c.name)}${dupName(c) ? ` <small>nº ${c.number}</small>` : ''}</button><span class="fr-sub">leitura de ${dmyS(c.last.scanned_on)}</span></th><td class="fr-n">${c.players.length}</td>
+          return `<tr class="${c.key === RIV.clan ? 'fr-sel' : ''}"><th scope="row" class="fr-clan"><button type="button" class="fr-name-btn" data-rv-clan="${esc(c.key)}" title="Abrir o dossiê de ${esc(c.name)}">${esc(c.name)}${dupName(c) ? ` <small>nº ${c.number}</small>` : ''}</button><span class="fr-sub">leitura de ${dmyS(c.last.scanned_on)}</span>
+              <span class="fr-lead-m" aria-hidden="true">${pips(n)} ${n} de ${ATTRS.length}</span></th><td class="fr-n">${c.players.length}</td>
             ${ATTRS.map((a) => frCell(a, statOf(c.players, a.key, statK))).join('')}
             <td class="fr-lead" title="O INFERNUM está à frente em ${n} de ${ATTRS.length} atributos">${pips(n)}<span class="fr-lead-n">${n} de ${ATTRS.length}</span></td></tr>`;
         }).join('')}
@@ -6869,9 +6888,9 @@
     const topChart = top.length ? `<ol class="t10">${top.map((x, i) => {
       const v = Number(x[attr.key]);
       return `<li class="${ourTop && v > ourTop ? 't10-over' : ''}" title="${esc(`${x.name}: ${fmtNum(v)}${x.note ? ` (${x.note})` : ''}`)}"><span class="t10-rank">${i + 1}</span><span class="t10-name">${esc(x.name)}</span>
-        <span class="t10-track"><i style="width:${(100 * v) / topMax}%"></i>${markAt != null ? `<b class="t10-mark" style="left:${markAt}%"></b>` : ''}</span><span class="t10-val">${fmtNum(v)}</span></li>`;
+        <span class="t10-track" aria-hidden="true"><i style="width:${(100 * v) / topMax}%"></i>${markAt != null ? `<b class="t10-mark" style="left:${markAt}%"></b>` : ''}</span><span class="t10-val">${fmtNum(v)}</span></li>`;
     }).join('')}</ol>
-      <p class="t10-key">${markAt != null ? `<span class="t10-key-mark"></span> Média do Top 10 do INFERNUM: <b>${fmt0(ourTop)}</b>. ${over ? `${over} jogador${over > 1 ? 'es' : ''} de ${esc(sel.name)} ${over > 1 ? 'passam' : 'passa'} dela.` : `Nenhum jogador de ${esc(sel.name)} passa dela.`}` : 'O INFERNUM ainda não tem esse atributo nos perfis.'}</p>`
+      <p class="t10-key">${markAt != null ? `<span class="t10-key-mark"></span> Linha dourada: média do Top 10 do INFERNUM em ${esc(attr.label)}, <b>${fmt0(ourTop)}</b>. ${over ? `${over} jogador${over > 1 ? 'es' : ''} de ${esc(sel.name)} ${over > 1 ? 'passam' : 'passa'} dela.` : `Nenhum jogador de ${esc(sel.name)} passa dela.`}` : 'O INFERNUM ainda não tem esse atributo nos perfis.'}</p>`
       : '<p class="muted small">Sem valores nesta leitura.</p>';
     const history = sel.scans.slice().reverse().map((sc, i, arr) => {
       const pl = playersBy[sc.id] || [];
@@ -6879,8 +6898,9 @@
       return `<tr><td>${dmyS(sc.scanned_on)}</td><td class="small">${esc(sc.imported_by || 'INFERNUM')}${sc.imported_by_name ? `<div class="muted">${esc(sc.imported_by_name)}</div>` : ''}</td><td>${pl.length}</td>${ATTRS.map((a) => {
         const v = statOf(pl, a.key, 'avg'); const pv = prevPl ? statOf(prevPl, a.key, 'avg') : null;
         const d = v != null && pv ? (v - pv) / pv : null;
-        return `<td>${fmt0(v)}${d != null && Math.abs(d) >= 0.005 ? `<div class="rv-delta ${d > 0 ? 'c-no' : 'c-yes'}">${d > 0 ? '▲' : '▼'} ${Math.abs(Math.round(d * 100))}%</div>` : ''}</td>`;
-      }).join('')}<td>${can('rivals_import') ? `<button class="btn small ghost" data-rv-del="${sc.id}" title="Apagar esta leitura" aria-label="Apagar a leitura de ${dmyS(sc.scanned_on)}">🗑</button>` : ''}</td></tr>`;
+        // rival que cresceu é ruim para nós (cor deles); rival que caiu é bom (nossa cor)
+        return `<td>${fmt0(v)}${d != null && Math.abs(d) >= 0.005 ? `<div class="rv-delta ${d > 0 ? 'rv-d-them' : 'rv-d-us'}">${d > 0 ? '▲' : '▼'} ${Math.abs(Math.round(d * 100))}%</div>` : ''}</td>`;
+      }).join('')}<td>${can('rivals_import') ? `<button class="btn small ghost rv-del" data-rv-del="${sc.id}" title="Apagar esta leitura" aria-label="Apagar a leitura de ${dmyS(sc.scanned_on)}">🗑</button>` : ''}</td></tr>`;
     }).join('');
     const whenTxt = (iso) => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
     const clanLog = (data.log || []).filter((l) => sel.ids.has(l.scan_id) || sel.names.has(norm(l.clan_name))).slice(0, 20);
@@ -6889,97 +6909,160 @@
       <span class="muted">em ${whenTxt(l.created_at)}</span></li>`).join('')}</ul>`
       : '<div class="muted small">Nenhum registro ainda.</div>';
     const selLead = leadOf(sel);
+    const attrTh = (a) => `<th scope="col"><abbr title="${esc(a.label)}">${a.short}</abbr></th>`;
     const detail = `
       <div class="ds-pick">
         ${clans.length >= 8 ? `<input type="search" id="rv-clan-q" class="rv-clan-q" placeholder="Buscar clã entre os ${clans.length} mapeados" aria-label="Buscar clã" value="${esc(RIV.clanQ || '')}" autocomplete="off">` : ''}
-        <div class="evo-tabs" role="tablist" id="rv-clan-tabs" aria-label="Clã do dossiê">${clans.slice().sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')).map((c) => `<button type="button" class="evo-tab" role="tab" data-rv-clan="${esc(c.key)}" data-rv-names="${esc([...c.names].join(' '))}" aria-selected="${c.key === sel.key}">${esc(c.name)}${dupName(c) ? ` <small>nº ${c.number}</small>` : ''}</button>`).join('')}</div>
+        <div class="evo-tabs" role="group" id="rv-clan-tabs" aria-label="Clã do dossiê">${clans.slice().sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')).map((c) => `<button type="button" class="evo-tab" data-rv-clan="${esc(c.key)}" data-rv-names="${esc([...c.names].join(' '))}" aria-pressed="${c.key === sel.key}">${esc(c.name)}${dupName(c) ? ` <small>nº ${c.number}</small>` : ''}</button>`).join('')}</div>
       </div>
       <article class="ds">
         <header class="ds-head">
           <div class="ds-id">
-            <h2 class="ds-name">${esc(sel.name)}</h2>
+            <h3 class="ds-name" tabindex="-1">${esc(sel.name)}</h3>
             <p class="ds-meta">${sel.number != null ? `Clã nº ${sel.number}. ` : ''}${sel.players.length} jogadores na leitura de ${dmyS(sel.last.scanned_on)}${sel.scans.length > 1 ? `, de ${sel.scans.length} leituras` : ''}.</p>
           </div>
-          <div class="ds-verdict" title="Comparando pela ${esc(RIV_STATS[statK].toLowerCase())}">${pips(selLead)}<span>INFERNUM à frente em <b>${selLead} de ${ATTRS.length}</b> atributos</span></div>
+          <div class="ds-side-head">
+            <div class="ds-verdict">${pips(selLead)}<span>INFERNUM à frente em <b>${selLead} de ${ATTRS.length}</b> atributos <span class="ds-crit">pela ${statLow}</span></span></div>
+            <div class="ds-tools">${seg('Comparar o dossiê pela')}<button type="button" class="btn small" data-rv-copy="dossier">📋 Copiar para o Discord</button></div>
+          </div>
         </header>
         <div class="ds-grid">
           <div class="ds-top">
-            <div class="ds-top-head"><h3>Top 10 em ${esc(attr.label)}</h3>
-              <div class="evo-tabs" role="tablist" aria-label="Atributo do Top 10">${ATTRS.slice().sort((a, b) => (a.key === 'resonance' ? -1 : b.key === 'resonance' ? 1 : 0))
-                .map((a) => `<button type="button" class="evo-tab" role="tab" data-rv-attr="${a.key}" aria-selected="${a.key === attr.key}">${esc(a.label)}</button>`).join('')}</div></div>
+            <div class="ds-top-head"><h4>Top 10 em ${esc(attr.label)}</h4>
+              <div class="evo-tabs" role="group" aria-label="Atributo do Top 10">${ATTRS.slice().sort((a, b) => (a.key === 'resonance' ? -1 : b.key === 'resonance' ? 1 : 0))
+                .map((a) => `<button type="button" class="evo-tab" data-rv-attr="${a.key}" aria-pressed="${a.key === attr.key}">${esc(a.label)}</button>`).join('')}</div></div>
             ${topChart}
           </div>
           <div class="ds-side">
-            <h3>Leituras</h3>
-            <div class="table-scroll"><table class="mini-table"><thead><tr><th>Data</th><th title="Clã que importou a leitura">Por</th><th>Jog.</th>${ATTRS.map((a) => `<th title="Média de ${esc(a.label)}">${a.short}</th>`).join('')}<th></th></tr></thead><tbody>${history}</tbody></table></div>
-            <p class="muted small">Médias de cada leitura. As setas comparam com a leitura anterior. As leituras são compartilhadas com a FOR HONOR.</p>
+            <h4>Leituras <span class="muted small">· médias de cada leitura</span></h4>
+            <div class="table-scroll"><table class="mini-table"><thead><tr><th scope="col">Data</th><th scope="col" title="Clã que importou a leitura">Por</th><th scope="col">Jog.</th>${ATTRS.map((a) => `<th scope="col"><abbr title="Média de ${esc(a.label)}">${a.short}</abbr></th>`).join('')}<th scope="col"><span class="sr">Apagar</span></th></tr></thead><tbody>${history}</tbody></table></div>
+            <p class="muted small">As setas comparam com a leitura anterior: <span class="rv-d-them">▲ o rival cresceu</span>, <span class="rv-d-us">▼ o rival caiu</span>. As leituras são compartilhadas com a FOR HONOR.</p>
             <details class="ds-more"><summary>Quem importou ou apagou leituras</summary>${logHtml}</details>
           </div>
         </div>
         <details class="ds-more ds-all"><summary>Ver os ${sel.players.length} jogadores, ordenados por ${esc(attr.label)}</summary>
-          <div class="table-scroll"><table class="mini-table"><thead><tr><th>#</th><th>Jogador</th>${ATTRS.map((a) => `<th>${a.short}</th>`).join('')}</tr></thead><tbody>
+          <div class="table-scroll"><table class="mini-table"><thead><tr><th scope="col">#</th><th scope="col">Jogador</th>${ATTRS.map(attrTh).join('')}</tr></thead><tbody>
           ${sorted.map((x, i) => `<tr><td class="muted">${i + 1}</td><td>${esc(x.name)}${x.note ? ` <span title="${esc(x.note)}">⚠️</span>` : ''}</td>${ATTRS.map((a) => `<td>${fmt0(x[a.key])}</td>`).join('')}</tr>`).join('')}
           </tbody></table></div></details>
       </article>`;
 
-    main.innerHTML = `${head}
-      <section class="rv-sec rv-front">
-        <div class="rv-sec-head">
-          <h3>Linha de frente</h3>
-          <div class="rv-seg" role="group" aria-label="Como comparar">${Object.entries(RIV_STATS).map(([k, l]) => `<button type="button" data-rv-stat="${k}" aria-pressed="${k === statK}">${l}</button>`).join('')}</div>
-        </div>
-        <p class="rv-lede">Cada rival contra o INFERNUM, pela última leitura. <span class="fr-key fr-key-us">INFERNUM melhor</span> <span class="fr-key fr-key-them">rival melhor</span></p>
-        ${frontTable}
-        <p class="muted small">Do INFERNUM contam os membros ativos com o atributo preenchido no perfil. Clique num clã para abrir o dossiê.</p>
-      </section>
-      <section class="rv-sec">
-        <div class="rv-sec-head"><h3>Ressonância por faixa</h3></div>
+    // ----- Textos prontos para o Discord -----
+    const pctTxt = (v, o) => (v == null || !o ? '' : ` (${v >= o ? '+' : '−'}${Math.abs(Math.round(((v - o) / o) * 100))}%)`);
+    RIV_COPY.dossier = [
+      `**Dossiê: ${sel.name}**${sel.number != null ? ` (clã nº ${sel.number})` : ''} · leitura de ${dmyS(sel.last.scanned_on)} · ${sel.players.length} jogadores`,
+      `INFERNUM à frente em ${selLead} de ${ATTRS.length} atributos (pela ${statLow})`,
+      ...ATTRS.map((a) => { const v = statOf(sel.players, a.key, statK); const o = ourStat[a.key]; return `• ${a.label}: ${fmt0(v)} deles × ${fmt0(o)} nossos${pctTxt(v, o)}`; }),
+      top.length ? `Top 3 em ${attr.label}: ${top.slice(0, 3).map((x, i) => `${i + 1}. ${x.name} (${fmtNum(Number(x[attr.key]))})`).join(' · ')}` : '',
+      ourTop ? `Média do Top 10 do INFERNUM em ${attr.label}: ${fmt0(ourTop)}. ${over ? `${over} jogador${over > 1 ? 'es' : ''} deles ${over > 1 ? 'passam' : 'passa'} dela.` : 'Nenhum jogador deles passa dela.'}` : '',
+    ].filter(Boolean).join('\n');
+    const padR = (s, n) => String(s).slice(0, n).padEnd(n);
+    const padL = (s, n) => String(s).padStart(n);
+    const frLine = (name, st, lead) => `${padR(name, 16)}${ATTRS.map((a) => padL(fmt0(st[a.key]), 8)).join('')}${padL(lead, 7)}`;
+    RIV_COPY.front = [`**Linha de frente** (pela ${statLow}, última leitura de cada clã)`, '```',
+      `${padR('Clã', 16)}${ATTRS.map((a) => padL(a.short, 8)).join('')}${padL('Vant.', 7)}`,
+      frLine('INFERNUM', ourStat, '—'),
+      ...clans.map((c) => frLine(c.name, Object.fromEntries(ATTRS.map((a) => [a.key, statOf(c.players, a.key, statK)])), `${leadOf(c)}/${ATTRS.length}`)),
+      '```', 'Vant. = em quantos atributos o INFERNUM está à frente.'].join('\n');
+
+    const frontInner = `<div class="rv-sec-head"><h2>Linha de frente</h2>
+        <div class="rv-tools">${seg('Comparar pela')}<button type="button" class="btn small" data-rv-copy="front">📋 Copiar para o Discord</button></div></div>
+      <p class="rv-lede">Cada rival contra o INFERNUM, pela última leitura, comparando pela <b>${statLow}</b>. <span class="fr-key fr-key-us">INFERNUM melhor</span> <span class="fr-key fr-key-them">rival melhor</span></p>
+      ${frontTable}
+      <p class="muted small">Do INFERNUM contam os membros ativos com o atributo preenchido no perfil. Clique num clã para abrir o dossiê.</p>`;
+    const dossierInner = `<div class="rv-sec-head"><h2>Dossiê do clã</h2></div>${detail}`;
+    const filterClans = () => {
+      const q = norm(RIV.clanQ || '');
+      main.querySelectorAll('#rv-clan-tabs .evo-tab').forEach((b) => { b.hidden = !!q && !b.dataset.rvNames.includes(q) && b.getAttribute('aria-pressed') !== 'true'; });
+    };
+
+    if (partial) {
+      // devolve o foco ao mesmo botão depois de redesenhar
+      const hit = document.activeElement?.closest?.('[data-rv-stat],[data-rv-clan],[data-rv-attr]');
+      const where = hit?.closest('section')?.id;
+      const focusSel = hit && (hit.dataset.rvStat ? `[data-rv-stat="${hit.dataset.rvStat}"]` : hit.dataset.rvAttr ? `[data-rv-attr="${hit.dataset.rvAttr}"]` : `[data-rv-clan="${CSS.escape(hit.dataset.rvClan)}"]`);
+      $('#rv-sec-front').innerHTML = frontInner;
+      $('#rv-sec-dossier').innerHTML = dossierInner;
+      filterClans();
+      window.scrollTo(0, y);
+      if (focusSel && where) document.querySelector(`#${where} ${focusSel}`)?.focus({ preventScroll: true });
+      return;
+    }
+
+    const sections = [['front', 'Linha de frente'], ['bands', 'Faixas'], ['dossier', 'Dossiê do clã'], ['search', 'Buscar jogador']];
+    main.innerHTML = `<div class="rv-page">${head}
+      <div class="pn-shell">
+      <nav class="pn-nav" aria-label="Seções dos clãs rivais">${sections.map(([id, label]) => `<button type="button" class="pn-jump" data-jump="${id}"><span>${label}</span></button>`).join('')}</nav>
+      <div class="pn-body">
+      <section class="rv-sec rv-front" id="rv-sec-front">${frontInner}</section>
+      <section class="rv-sec" id="rv-sec-bands">
+        <div class="rv-sec-head"><h2>Ressonância por faixa</h2></div>
         <p class="rv-lede">Quantos jogadores de cada clã estão em cada faixa. O total conta só quem tem a ressonância lida.</p>
         ${bandTable}
       </section>
-      <section class="rv-sec" id="rv-dossier">
-        <div class="rv-sec-head"><h3>Dossiê do clã</h3></div>
-        ${detail}
-      </section>
-      <section class="rv-sec">
-        <div class="rv-sec-head"><h3>Buscar jogador</h3></div>
+      <section class="rv-sec" id="rv-sec-dossier">${dossierInner}</section>
+      <section class="rv-sec" id="rv-sec-search">
+        <div class="rv-sec-head"><h2>Buscar jogador</h2></div>
         <input type="search" id="rv-q" placeholder="Nome do jogador rival" aria-label="Nome do jogador rival" value="${esc(RIV.q)}" autocomplete="off">
-        <div id="rv-found"></div>
-      </section>`;
+        <div id="rv-found" aria-live="polite"></div>
+      </section>
+      </div></div>
+      <p id="rv-live" class="sr" aria-live="polite"></p></div>`;
     bind();
+    const root = main.querySelector('.rv-page');
 
-    // Busca: todas as leituras; mostra a mais recente de cada jogador
+    // Busca: todas as leituras; mostra a mais recente de cada jogador, com atalho para o dossiê do clã
+    const keyByScan = new Map();
+    clans.forEach((c) => c.ids.forEach((id) => keyByScan.set(id, c.key)));
     const allRows = data.scans.slice().sort((a, b) => b.scanned_on.localeCompare(a.scanned_on) || b.id - a.id)
-      .flatMap((sc) => (playersBy[sc.id] || []).map((x) => ({ ...x, clan: sc.clan_name, on: sc.scanned_on })));
+      .flatMap((sc) => (playersBy[sc.id] || []).map((x) => ({ ...x, clan: sc.clan_name, on: sc.scanned_on, ckey: keyByScan.get(sc.id) })));
+    const SEARCH_MAX = 50;
     const search = () => {
       const q = norm(RIV.q);
       const box = $('#rv-found');
       if (q.length < 2) { box.innerHTML = '<div class="muted small" style="margin-top:8px">Digite ao menos 2 letras.</div>'; return; }
       const seen = new Set();
-      const hits = allRows.filter((x) => norm(x.name).includes(q)).filter((x) => { const k = `${norm(x.clan)}|${norm(x.name)}`; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 50);
-      box.innerHTML = hits.length ? `<div class="table-scroll"><table class="mini-table" style="margin-top:8px"><thead><tr><th>Jogador</th><th>Clã</th>${ATTRS.map((a) => `<th>${a.short}</th>`).join('')}<th>Leitura</th></tr></thead><tbody>
-        ${hits.map((x) => `<tr><td>${esc(x.name)}${x.note ? ` <span title="${esc(x.note)}">⚠️</span>` : ''}</td><td>${esc(x.clan)}</td>${ATTRS.map((a) => `<td>${fmt0(x[a.key])}</td>`).join('')}<td class="muted small">${dmyS(x.on)}</td></tr>`).join('')}
+      const found = allRows.filter((x) => norm(x.name).includes(q)).filter((x) => { const k = `${norm(x.clan)}|${norm(x.name)}`; if (seen.has(k)) return false; seen.add(k); return true; });
+      const hits = found.slice(0, SEARCH_MAX);
+      box.innerHTML = hits.length ? `<div class="muted small rv-found-n">${found.length} jogador${found.length === 1 ? '' : 'es'} encontrado${found.length === 1 ? '' : 's'}${found.length > SEARCH_MAX ? `. Mostrando os ${SEARCH_MAX} primeiros: digite mais letras para filtrar.` : '.'}</div>
+        <div class="table-scroll"><table class="mini-table"><thead><tr><th scope="col">Jogador</th><th scope="col">Clã</th>${ATTRS.map(attrTh).join('')}<th scope="col">Leitura</th></tr></thead><tbody>
+        ${hits.map((x) => `<tr><td>${esc(x.name)}${x.note ? ` <span title="${esc(x.note)}">⚠️</span>` : ''}</td><td>${x.ckey ? `<button type="button" class="fr-name-btn" data-rv-clan="${esc(x.ckey)}" data-rv-go title="Abrir o dossiê de ${esc(x.clan)}">${esc(x.clan)}</button>` : esc(x.clan)}</td>${ATTRS.map((a) => `<td>${fmt0(x[a.key])}</td>`).join('')}<td class="muted small">${dmyS(x.on)}</td></tr>`).join('')}
         </tbody></table></div>` : '<div class="muted small" style="margin-top:8px">Nenhum jogador encontrado.</div>';
     };
     search();
     $('#rv-q').addEventListener('input', (e) => { RIV.q = e.target.value; search(); });
-    const filterClans = () => {
-      const q = norm(RIV.clanQ || '');
-      main.querySelectorAll('#rv-clan-tabs .evo-tab').forEach((b) => { b.hidden = !!q && !b.dataset.rvNames.includes(q) && b.getAttribute('aria-selected') !== 'true'; });
-    };
-    $('#rv-clan-q')?.addEventListener('input', (e) => { RIV.clanQ = e.target.value; filterClans(); });
     filterClans();
-    main.querySelectorAll('[data-rv-stat]').forEach((b) => b.addEventListener('click', () => { RIV.stat = b.dataset.rvStat; viewRivals(true); }));
-    main.querySelectorAll('[data-rv-clan]').forEach((b) => b.addEventListener('click', (e) => {
-      e.preventDefault(); RIV.clan = b.dataset.rvClan;
-      viewRivals(true).then(() => { if (b.classList.contains('fr-name-btn')) $('#rv-dossier')?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
-    }));
-    main.querySelectorAll('[data-rv-attr]').forEach((b) => b.addEventListener('click', () => { RIV.attr = b.dataset.rvAttr; viewRivals(true); }));
-    main.querySelectorAll('[data-rv-del]').forEach((b) => b.addEventListener('click', async () => {
-      const sc = data.scans.find((x) => x.id === Number(b.dataset.rvDel));
-      if (!(await confirmDialog(`Apagar a leitura de ${sc.clan_name} do dia ${dmyS(sc.scanned_on)}? Os jogadores dessa leitura também serão apagados.`, 'Apagar'))) return;
-      try { await api.deleteRivalScan(sc.id); toast('Leitura apagada'); await viewRivals(); } catch (err) { fail(err); }
-    }));
+
+    // Cliques da página num só lugar (as partes redesenhadas continuam funcionando)
+    const say = (t) => { const l = $('#rv-live'); if (l) { l.textContent = ''; l.textContent = t; } };
+    const smooth = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
+    root.addEventListener('input', (e) => { if (e.target.id === 'rv-clan-q') { RIV.clanQ = e.target.value; filterClans(); } });
+    root.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-rv-stat],[data-rv-clan],[data-rv-attr],[data-rv-del],[data-rv-copy]');
+      if (!b || !root.contains(b)) return;
+      if (b.dataset.rvStat) {
+        if (RIV.stat === b.dataset.rvStat) return;
+        RIV.stat = b.dataset.rvStat; await viewRivals(true);
+        say(`Comparando pela ${RIV_STATS[RIV.stat].toLowerCase()}`);
+      } else if (b.dataset.rvAttr) {
+        if (RIV.attr === b.dataset.rvAttr) return;
+        RIV.attr = b.dataset.rvAttr; await viewRivals(true);
+        say(`Top 10 em ${ATTRS.find((a) => a.key === RIV.attr)?.label || ''}`);
+      } else if (b.dataset.rvClan) {
+        e.preventDefault();
+        const go = b.classList.contains('fr-name-btn');
+        RIV.clan = b.dataset.rvClan; await viewRivals(true);
+        const name = $('#rv-sec-dossier .ds-name');
+        say(`Dossiê de ${name?.textContent || ''}`);
+        if (go) { $('#rv-sec-dossier').scrollIntoView({ block: 'start', behavior: smooth() }); name?.focus({ preventScroll: true }); }
+      } else if (b.dataset.rvCopy) {
+        copy(RIV_COPY[b.dataset.rvCopy], 'Texto copiado, pronto para colar no Discord');
+      } else if (b.dataset.rvDel) {
+        const sc = data.scans.find((x) => x.id === Number(b.dataset.rvDel));
+        if (!(await confirmDialog(`Apagar a leitura de ${sc.clan_name} do dia ${dmyS(sc.scanned_on)}? Os jogadores dessa leitura também serão apagados.`, 'Apagar'))) return;
+        try { await api.deleteRivalScan(sc.id); toast('Leitura apagada'); await viewRivals(); } catch (err) { fail(err); }
+      }
+    });
+    railTrack('rivals', root, 'rv-sec-');
     if (keepScroll) window.scrollTo(0, y);
   }
 
@@ -7865,7 +7948,7 @@
     if (state.user && isMember()) await Promise.all([loadRecruits(), loadTickets(), loadBell(), loadBadges(), loadLeaves()]);
     bellOpen = false;
     renderHeader(key);
-    document.body.classList.toggle('route-panel', key === 'panel' && !!state.user && isMember()); // visual próprio da área da liderança
+    document.body.classList.toggle('route-panel', (key === 'panel' || key === 'rivals') && !!state.user && isMember()); // visual próprio da área da liderança
     if (!state.user) return viewLogin();
     if (!isMember()) return state.me?.role === 'former' ? viewFormer() : viewPending();
     if (myLeave()) return viewLeaving();
