@@ -1680,3 +1680,84 @@ body.route-panel .rv-del:hover { opacity: 1; }
 .fr-heat .fr-ours > *, .fr-heat .fr-sel > * { border-radius: 5px; }
 .fr-key-note { color: var(--muted); font-size: .8rem; margin-left: 10px; white-space: nowrap; }
 .fr-key-us::before, .fr-key-them::before { height: 10px; width: 14px; }
+
+/* ===== Membros (área da liderança) ===== */
+.toast.has-act.show { pointer-events: auto; }
+.toast:not(.show) .toast-act { visibility: hidden; }
+.toast-act { margin-left: 10px; background: none; border: 1px solid var(--gold); color: var(--gold); border-radius: 6px; padding: 3px 10px; font: inherit; font-weight: 600; cursor: pointer; }
+.toast-act:hover { background: rgba(220, 170, 82, .12); }
+.toast-act:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+.mb-kpis { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; flex: 1; color: var(--muted); font-size: .9rem; }
+.mb-kpis b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; margin-right: 3px; }
+.mb-kpis .mb-kpi-todo b { color: var(--gold); }
+
+.mb-page h2 { font-family: "Inter", system-ui, sans-serif; letter-spacing: 0; color: var(--text); font-size: 1rem; font-weight: 600; }
+.mb-page .mb-sec > h2 { margin: 26px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+.mb-page .pn-body > .mb-sec:first-child > h2 { margin-top: 0; }
+.mb-page details > summary h2 { display: inline; margin: 0; }
+.mb-page .former-box > summary, .mb-page .stats-box > summary { font-family: "Inter", system-ui, sans-serif; }
+.mb-page .former-box { margin-top: 22px; }
+.mb-page .former-box > summary { padding: 8px 2px; border-bottom: 1px solid var(--border); }
+.mb-page .former-box > summary:hover h2 { color: var(--gold); }
+.mb-page .former-box > summary:focus-visible, .mb-page .stats-box > summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+body.route-panel .mb-page .stats-box { background: var(--panel); margin: 22px 0 0; }
+body.route-panel .mb-page .stats-box > summary::before, .mb-page .former-box > summary::before { color: var(--gold); }
+.mb-page .stats-box > summary h2 { color: var(--text); }
+
+.mb-todo-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); align-items: start; }
+.mb-todo h3 { font-size: .92rem; font-weight: 600; margin: 0 0 6px; }
+.mb-req-actions { display: flex; gap: 8px; margin-left: auto; }
+
+.mb-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.mb-tools .search { margin: 0; flex: 1 1 260px; max-width: 420px; }
+.mb-filters { margin: 0; }
+.mb-f-n { font-variant-numeric: tabular-nums; opacity: .8; margin-left: 2px; }
+.mb-count { margin: 0 0 8px; }
+.mb-count:empty { display: none; }
+.mb-empty { padding: 18px 2px; }
+.mb-list[hidden] { display: none !important; }
+.mb-help { margin-top: 22px; }
+
+.member-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; flex: none; }
+.hist-n { color: var(--gold); font-variant-numeric: tabular-nums; margin-left: 2px; }
+.mb-page .member-link { display: inline-block; padding: 2px 0; min-height: 24px; }
+.mb-page .phone { display: inline-flex; align-items: center; gap: 4px; padding: 4px 0; }
+.mb-page .abs-tag { cursor: default; }
+.abs-why { display: inline-block; max-width: 34ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; margin-left: 6px; font-size: .8rem; color: var(--muted); }
+.mb-page .chip-stats > span, .mb-page .pilot-tag, .mb-page .note-badge { white-space: nowrap; }
+body.route-panel .mb-page .chip-stats, body.route-panel .mb-page .member-build { font-variant-numeric: tabular-nums; }
+
+/* Piso de 12px para os textos pequenos da página */
+.mb-page .chip-stats, .mb-page .pilot-tag, .mb-page .note-badge, .mb-page .abs-tag, .mb-page .medal,
+.mb-page .cls, .mb-page .soon-tag, .mb-page .stack-seg, .mb-page .vcol-label { font-size: .75rem; }
+.mb-page .vbar em { font-size: .75rem; color: var(--text); }
+/* Contraste dos segmentos dos gráficos */
+.mb-page .stack-seg.yes { color: #08130c; }
+.mb-page .stack-seg.no { color: #1c0705; }
+.mb-page .stack-seg.none { color: var(--text); }
+
+/* Telas largas: lista de ativos em duas colunas */
+@media (min-width: 1800px) {
+  .mb-page .mb-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
+  .mb-page .mb-list .member:last-child { border-bottom: 1px solid var(--border); }
+}
+
+/* Toque: alvos de pelo menos 44px */
+@media (pointer: coarse) {
+  .mb-page .btn.small, .mb-page select.inline, .mb-page .evo-tab { min-height: 44px; }
+}
+
+/* Celular: a linha do membro quebra em duas (dados em cima, ações embaixo) */
+@media (max-width: 640px) {
+  .mb-page { padding-bottom: 72px; }
+  .mb-page .member { flex-wrap: wrap; align-items: flex-start; gap: 8px 10px; }
+  .mb-page .member > .avatar.lg { width: 32px; height: 32px; }
+  .mb-page .member .name { flex: 1 1 0; min-width: 0; }
+  .mb-page .member-actions { flex: 1 1 100%; justify-content: flex-start; padding-left: 42px; }
+  .mb-page .member-actions select.inline { flex: 1 1 150px; max-width: 240px; }
+  .mb-page .mb-req-actions { width: 100%; justify-content: flex-end; }
+  .mb-page .mb-tools .search { flex-basis: 100%; max-width: none; }
+  .mb-kpis { font-size: .85rem; gap: 2px 14px; }
+  .abs-why { max-width: 100%; }
+}
