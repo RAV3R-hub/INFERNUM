@@ -1855,3 +1855,5 @@ body.route-panel .btn.danger { color: var(--no-text); }
   .mb-table .mb-c-act { grid-column: 2 / -1; padding-left: 0; min-width: 0; }
 }
 @media (max-width: 1099px) { .mb-sort-sel { display: flex; max-width: 420px; } .mb-sort-sel select { flex: 1 1 0; min-width: 0; } }
+/* Linha escondida pela busca ou filtro: vence o display da grade em qualquer largura */
+.mb-table tr.member[hidden] { display: none !important; }
