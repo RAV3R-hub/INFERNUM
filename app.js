@@ -7278,13 +7278,13 @@
 
   // ---------- Membros ----------
 
-  const M = { q: '', f: '', joinOpen: false, joinBy: '*', pilotOpen: false, formerOpen: false };
+  const M = { q: '', f: '', sort: '', dir: 1, joinOpen: false, joinBy: '*', pilotOpen: false, formerOpen: false };
 
   async function viewMembers(keep) {
     // keep = depois de uma ação: refaz a tela sem o "carregando", na mesma posição e com o foco no mesmo controle
     const keepY = keep ? window.scrollY : 0;
     const ae = document.activeElement;
-    const fKey = keep && ae && main.contains(ae) ? ['data-role', 'data-history', 'data-edit-member', 'data-approve', 'data-readmit', 'data-remove', 'data-mb-f'].find((a) => ae.hasAttribute(a)) : null;
+    const fKey = keep && ae && main.contains(ae) ? ['data-role', 'data-history', 'data-edit-member', 'data-approve', 'data-readmit', 'data-remove', 'data-mb-f', 'data-mb-sort'].find((a) => ae.hasAttribute(a)) : null;
     const fSel = fKey ? `[${fKey}="${CSS.escape(ae.getAttribute(fKey))}"]` : null;
     if (!keep || !main.querySelector('.mb-page')) loading();
     state.members = await api.members();
@@ -7332,7 +7332,7 @@
     const approvalRow = (h) => {
       const m = byIdAll[h.user_id]; const by = byIdAll[h.changed_by];
       const name = m ? displayName(m) : 'Perfil apagado';
-      return `<div class="pilot-row join-row" data-by="${esc(h.changed_by || '')}" data-search="${esc(m ? memberSearchText(m, oldNames(m.id)) : norm(name))}">
+      return `<div class="pilot-row join-row" data-by="${esc(h.changed_by || '')}" data-cls="${esc(m?.char_class || '')}" data-search="${esc(m ? memberSearchText(m, oldNames(m.id)) : norm(name))}">
         ${m ? avatar(m) : ''}<div class="spacer">${m ? `<a class="member-link" href="#/membro/${encodeURIComponent(m.id)}"><b>${esc(name)}</b></a>` : `<b>${esc(name)}</b>`}
           ${h.from_role === 'former' ? '<span class="pilot-tag">readmitido</span>' : ''}${m?.managed ? '<span class="pilot-tag">conta sem login</span>' : ''}${m?.role === 'former' ? '<span class="pilot-tag warn">hoje ex-membro</span>' : ''}
           <div class="muted small">${h.from_role === 'former' ? 'Readmitido' : 'Aprovado'} por ${by ? `<b class="role-tag ${by.role}">${esc(displayName(by))}</b> (${esc(ROLE_LABEL[by.role] || '')})` : h.changed_by ? 'perfil apagado' : 'aprovador não registrado'}
@@ -7362,7 +7362,8 @@
       if (!ph) return '';
       return `<a class="phone" href="tel:${esc(ph.replace(/[^\d+]/g, ''))}">${PHONE_ICON}${esc(ph)}</a>`;
     };
-    const searchText = (m) => memberSearchText(m, oldNames(m.id));
+    const clsLabel = (m) => (CLASS[m.char_class] ? [CLASS[m.char_class].label, CLASS[m.char_class].short] : []);
+    const searchText = (m) => memberSearchText(m, [...oldNames(m.id), ...clsLabel(m)]);
     const formerly = (m) => { const n = [...new Set(oldNames(m.id))].filter((x) => x !== displayName(m) && x !== m.discord_name); return n.length ? `<span class="formerly">antes: ${esc(n.join(', '))}</span>` : ''; };
     const histBtn = (m) => {
       const n = histBy[m.id]?.length;
@@ -7375,12 +7376,27 @@
       noteCount[m.id] && 'note',
       !m.pilot_only && !m.char_class && 'noclass',
     ].filter(Boolean).join(' ');
-    const row = (m, ctrl) => `<div class="member clickable" data-search="${esc(searchText(m))}" data-flags="${flags(m)}" data-profile="${esc(m.id)}" title="Abrir o perfil de ${esc(displayName(m))}">${avatar(m, 'lg')}
+    const row = (m, ctrl) => `<div class="member clickable" data-search="${esc(searchText(m))}" data-flags="${flags(m)}" data-cls="${esc(m.char_class || '')}" data-profile="${esc(m.id)}" title="Abrir o perfil de ${esc(displayName(m))}">${avatar(m, 'lg')}
       <div class="name"><a class="member-link" href="#/membro/${encodeURIComponent(m.id)}">${esc(displayName(m))}</a>${medalsHtml(m.id)} ${absTag(m)} ${noteBadge(m)} ${pilotLabel(m)} ${formerly(m)}
         <small>${m.managed ? 'conta sem login' : (m.game_name ? esc(m.discord_name) : '')} ${phoneLink(m)}</small>
         ${m.pilot_only ? '' : m.char_class ? `<div class="member-build">${classTag(m.char_class)}${CLASS[m.char_class].label !== CLASS[m.char_class].short ? ` <span>${esc(CLASS[m.char_class].label)}</span>` : ''}<span class="chip-stats">${statsLine(m)}</span></div>` : '<div class="member-build muted small">Classe e atributos não informados</div>'}
       </div><div class="member-actions">${canEditMember(m) ? `<button class="btn small ghost" data-edit-member="${esc(m.id)}" title="Editar nick, codinome e atributos de ${esc(displayName(m))}">Editar</button>` : ''}${histBtn(m)}${ctrl}</div></div>`;
 
+    const SORT_ICON = '<svg class="mb-sort-ic" viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="M2 4l3-3 3 3M2 6l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const tRow = (m, i) => {
+      const c = CLASS[m.char_class];
+      return `<tr class="member clickable" data-search="${esc(searchText(m))}" data-flags="${flags(m)}" data-cls="${esc(m.char_class || '')}" data-profile="${esc(m.id)}"
+        data-order="${i}" data-name="${esc(norm(displayName(m)))}" data-clsname="${esc(c ? norm(c.label) : '')}" ${ATTRS.map((a, k) => `data-a${k}="${Number.isFinite(m[a.key]) ? m[a.key] : ''}"`).join(' ')}
+        title="Abrir o perfil de ${esc(displayName(m))}">
+        <td class="mb-c-name"><div class="mb-who">${avatar(m, 'lg')}<div class="name"><a class="member-link" href="#/membro/${encodeURIComponent(m.id)}">${esc(displayName(m))}</a>${medalsHtml(m.id)} ${absTag(m)} ${noteBadge(m)} ${pilotLabel(m)} ${formerly(m)}
+          <small>${m.managed ? 'conta sem login' : (m.game_name ? esc(m.discord_name) : '')} ${phoneLink(m)}</small></div></div></td>
+        <td class="mb-c-cls">${c ? `${classTag(m.char_class)}${c.label !== c.short ? ` <span>${esc(c.label)}</span>` : ''}` : '<span class="muted small">Não informada</span>'}</td>
+        ${ATTRS.map((a) => `<td class="num" data-l="${a.short}">${Number.isFinite(m[a.key]) ? fmtNum(m[a.key]) : '<span class="muted">—</span>'}</td>`).join('')}
+        <td class="mb-c-act"><div class="member-actions">${canEditMember(m) ? `<button class="btn small ghost" data-edit-member="${esc(m.id)}" title="Editar nick, codinome e atributos de ${esc(displayName(m))}">Editar</button>` : ''}${histBtn(m)}${roleControl(m)}</div></td>
+      </tr>`;
+    };
+    const sortTh = (key, label, title) => `<th scope="col" class="${key.startsWith('a') ? 'num' : ''}" aria-sort="${M.sort === key ? (M.dir > 0 ? 'ascending' : 'descending') : 'none'}">
+      <button type="button" class="mb-sort" data-mb-sort="${key}"${title ? ` title="${esc(title)}"` : ''}>${label}${SORT_ICON}</button></th>`;
     const FILTERS = [['officer', 'Oficiais e líder'], ['absent', 'Ausentes hoje'], ['note', 'Com anotação'], ['noclass', 'Sem classe']];
     const fCount = (f) => active.filter((m) => ` ${flags(m)} `.includes(` ${f} `)).length;
     if (M.f && !FILTERS.some(([f]) => f === M.f)) M.f = '';
@@ -7446,14 +7462,23 @@
           <section class="mb-sec" id="mb-sec-list">
             <h2>Membros ativos <span class="muted">(${active.length})</span></h2>
             <div class="mb-tools">
-              ${isOfficer() ? `<label class="sr" for="m-search">Buscar membro</label><input type="search" id="m-search" class="search" placeholder="Buscar por nome atual ou antigo…" value="${esc(M.q)}">` : ''}
+              ${isOfficer() ? `<label class="sr" for="m-search">Buscar membro por nome ou classe</label><input type="search" id="m-search" class="search" placeholder="Buscar por nome ou classe (ex.: Mago)…" value="${esc(M.q)}">` : ''}
               <div class="evo-tabs mb-filters" role="group" aria-label="Filtrar a lista de membros">
                 <button type="button" class="evo-tab" data-mb-f="" aria-pressed="${!M.f}">Todos</button>
                 ${FILTERS.map(([f, label]) => `<button type="button" class="evo-tab" data-mb-f="${f}" aria-pressed="${M.f === f}"${!fCount(f) && M.f !== f ? ' disabled' : ''}>${label} <span class="mb-f-n">${fCount(f)}</span></button>`).join('')}
               </div>
             </div>
             <p class="mb-count muted small" aria-live="polite"></p>
-            <div class="card mb-list">${active.map((m) => row(m, roleControl(m))).join('')}</div>
+            <label class="mb-sort-sel"><span class="muted small">Ordenar por</span>
+              <select id="mb-sort-sel" class="inline">
+                <option value="">Cargo (padrão)</option><option value="name">Nome</option><option value="class">Classe</option>
+                ${ATTRS.map((a, k) => `<option value="a${k}">${esc(a.label)} (maior primeiro)</option>`).join('')}
+              </select></label>
+            <div class="card mb-list"><table class="mb-table">
+              <caption class="sr">Membros ativos: classe e atributos. Os botões do cabeçalho ordenam a lista.</caption>
+              <thead><tr>${sortTh('name', 'Membro')}${sortTh('class', 'Classe')}${ATTRS.map((a, k) => sortTh(`a${k}`, a.short, a.label)).join('')}<th scope="col"><span class="sr">Ações</span></th></tr></thead>
+              <tbody>${active.map(tRow).join('')}</tbody>
+            </table></div>
             <p class="muted mb-empty" hidden><span>Nenhum membro ativo com esse filtro.</span> <button type="button" class="btn small" id="mb-clear">Mostrar todos</button></p>
           </section>
           ${pilotOnly.length ? `<details class="former-box pilot-box mb-sec" id="mb-sec-pilots"${M.q || M.pilotOpen ? ' open' : ''}>
@@ -7484,13 +7509,20 @@
     };
     const applySearch = () => {
       const q = norm(M.q);
+      const clsQ = q ? CLASSES.find((c) => norm(c.label) === q || norm(c.short) === q) : null;
+      const hit = (r) => !q || (clsQ ? r.dataset.cls === clsQ.key : r.dataset.search.includes(q));
       main.querySelectorAll('.member[data-search]').forEach((r) => {
         const inList = !!r.closest('.mb-list');
-        r.hidden = (!!q && !r.dataset.search.includes(q)) || (inList && !!M.f && !` ${r.dataset.flags} `.includes(` ${M.f} `));
+        r.hidden = !hit(r) || (inList && !!M.f && !` ${r.dataset.flags} `.includes(` ${M.f} `));
       });
       // Se a busca encontrar algum ex-membro, abre a lista deles
       const fb = $('#mb-sec-former');
       if (fb && q) fb.open = [...fb.querySelectorAll('.member')].some((r) => !r.hidden);
+      // Histórico de aprovações: filtra pela busca e por quem aprovou
+      const rows = [...main.querySelectorAll('.join-row')];
+      rows.forEach((r) => { r.hidden = !hit(r) || (M.joinBy !== '*' && r.dataset.by !== M.joinBy); });
+      const empty = main.querySelector('.join-empty');
+      if (empty) empty.hidden = rows.some((r) => !r.hidden);
       // Quantos aparecem na lista de ativos
       const listRows = [...main.querySelectorAll('.mb-list .member')];
       const shown = listRows.filter((r) => !r.hidden).length;
@@ -7498,14 +7530,9 @@
       const elsewhere = q ? [['#mb-sec-pilots', 'Só pilotos'], ['#mb-sec-former', 'Ex-membros'], ['#mb-sec-join', 'Aprovações']]
         .map(([sel, label]) => [label, [...(main.querySelector(sel)?.querySelectorAll('.member, .join-row') || [])].filter((r) => !r.hidden).length])
         .filter(([, n]) => n).map(([label, n]) => `${n} em ${label}`) : [];
-      if (cnt) cnt.textContent = q || M.f ? `Mostrando ${shown} de ${listRows.length}${elsewhere.length ? ` · também ${elsewhere.join(', ')}` : ''}` : '';
+      if (cnt) cnt.textContent = q || M.f ? `${clsQ ? `Classe ${clsQ.label}: ` : ''}Mostrando ${shown} de ${listRows.length}${elsewhere.length ? ` · também ${elsewhere.join(', ')}` : ''}` : '';
       main.querySelector('.mb-list').hidden = !shown;
       main.querySelector('.mb-empty').hidden = !!shown;
-      // Histórico de aprovações: filtra pela busca e por quem aprovou
-      const rows = [...main.querySelectorAll('.join-row')];
-      rows.forEach((r) => { r.hidden = (!!q && !r.dataset.search.includes(q)) || (M.joinBy !== '*' && r.dataset.by !== M.joinBy); });
-      const empty = main.querySelector('.join-empty');
-      if (empty) empty.hidden = rows.some((r) => !r.hidden);
     };
     $('#mb-sec-join')?.addEventListener('toggle', (e) => { M.joinOpen = e.target.open; });
     $('#mb-sec-pilots')?.addEventListener('toggle', (e) => { M.pilotOpen = e.target.open; });
@@ -7518,6 +7545,42 @@
       main.querySelectorAll('[data-mb-f]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.mbF === '')));
       applySearch();
       main.querySelector('[data-mb-f=""]')?.focus();
+    });
+    const applySort = () => {
+      const body = main.querySelector('.mb-table tbody');
+      if (!body) return;
+      const k = M.sort;
+      const rowsS = [...body.rows];
+      const val = (r) => (r.dataset[k] === '' ? null : Number(r.dataset[k]));
+      rowsS.sort((a, b) => {
+        if (!k) return a.dataset.order - b.dataset.order;
+        if (k === 'name') return M.dir * a.dataset.name.localeCompare(b.dataset.name, 'pt-BR');
+        if (k === 'class') {
+          if (!a.dataset.clsname !== !b.dataset.clsname) return a.dataset.clsname ? -1 : 1; // sem classe por último
+          return M.dir * a.dataset.clsname.localeCompare(b.dataset.clsname, 'pt-BR') || a.dataset.name.localeCompare(b.dataset.name, 'pt-BR');
+        }
+        const x = val(a); const y = val(b);
+        if (x === null || y === null) return (x === null) - (y === null); // sem valor por último
+        return M.dir * (x - y) || a.dataset.name.localeCompare(b.dataset.name, 'pt-BR');
+      });
+      body.append(...rowsS);
+      main.querySelectorAll('.mb-table th[aria-sort]').forEach((th) => {
+        const key = th.querySelector('[data-mb-sort]')?.dataset.mbSort;
+        th.setAttribute('aria-sort', key === k ? (M.dir > 0 ? 'ascending' : 'descending') : 'none');
+      });
+      // A lista do celular só mostra as ordens "padrão" (atributos do maior para o menor)
+      const sel = $('#mb-sort-sel');
+      if (sel) sel.value = !k || (k.startsWith('a') ? M.dir < 0 : M.dir > 0) ? k : '';
+    };
+    main.querySelectorAll('[data-mb-sort]').forEach((b) => b.addEventListener('click', () => {
+      const k = b.dataset.mbSort;
+      // Atributos começam do maior; nome e classe em ordem alfabética. Clicar de novo inverte.
+      if (M.sort === k) M.dir = -M.dir; else { M.sort = k; M.dir = k.startsWith('a') ? -1 : 1; }
+      applySort();
+    }));
+    $('#mb-sort-sel')?.addEventListener('change', (e) => {
+      M.sort = e.target.value; M.dir = M.sort.startsWith('a') ? -1 : 1;
+      applySort();
     });
     main.querySelectorAll('[data-mb-f]').forEach((b) => b.addEventListener('click', () => {
       M.f = M.f === b.dataset.mbF ? '' : b.dataset.mbF;
@@ -7537,6 +7600,7 @@
       if (e.target.closest('a, button, select, input, label')) return;
       location.hash = `#/membro/${encodeURIComponent(r.dataset.profile)}`;
     }));
+    applySort();
     applySearch();
     railTrack('members', main, 'mb-sec-');
     main.querySelectorAll('[data-history]').forEach((b) => b.addEventListener('click', () => {
