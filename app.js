@@ -3215,7 +3215,9 @@
     const all = await api.history(since);
     const hasUntyped = all.some((e) => !e.type_id);
     if (F.type === 'none' && !hasUntyped) F.type = '';
-    const events = all.filter((e) => !F.type || (F.type === 'none' ? !e.type_id : e.type_id === Number(F.type)));
+    // Torre Amaldiçoada não cabe o clã inteiro: fica fora de "Todos os tipos" (só aparece filtrando por ela)
+    const outOfFreq = (e) => norm(typeName(e.type_id)) === 'torre amaldicoada';
+    const events = all.filter((e) => (!F.type ? !outOfFreq(e) : F.type === 'none' ? !e.type_id : e.type_id === Number(F.type)));
     const typeCount = (id) => all.filter((e) => e.type_id === id).length;
     const filterLabel = !F.type ? 'todos os eventos' : F.type === 'none' ? 'eventos sem tipo' : typeName(Number(F.type));
     const withAtt = events.filter((e) => e.attendance.length);
@@ -3261,7 +3263,7 @@
             ${[[30, 'Últimos 30 dias'], [60, 'Últimos 60 dias'], [90, 'Últimos 90 dias'], [0, 'Todo o histórico']].map(([v, l]) => `<option value="${v}" ${F.days === v ? 'selected' : ''}>${l}</option>`).join('')}
           </select>
           <select class="inline" id="fq-type" aria-label="Tipo de evento">
-            <option value="">Todos os tipos</option>
+            <option value="">Todos os tipos${all.some(outOfFreq) ? ' (sem Torre Amaldiçoada)' : ''}</option>
             ${state.types.map((t) => `<option value="${t.id}" ${F.type === String(t.id) ? 'selected' : ''}>${esc(t.name)} (${typeCount(t.id)})</option>`).join('')}
             ${hasUntyped ? `<option value="none" ${F.type === 'none' ? 'selected' : ''}>Sem tipo</option>` : ''}
           </select>
