@@ -1772,6 +1772,7 @@ body.route-panel .btn.danger { color: var(--no-text); }
 .mb-filters .evo-tab:disabled { opacity: .45; cursor: default; }
 .mb-filters .evo-tab:disabled:hover { color: var(--muted); border-color: var(--border); }
 .mb-empty { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.mb-empty[hidden] { display: none; }
 
 @media (max-width: 640px) {
   body.route-panel .mb-page [id^="mb-sec-"] { scroll-margin-top: 152px; } /* topo fixo mais alto no celular */
