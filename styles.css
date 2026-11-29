@@ -1569,3 +1569,6 @@ body.route-panel .pn-jump .pn-count {
   .pn-shell > .pn-nav { top: 112px; }
   body.route-panel .stats-section[id^="pn-sec-"] { scroll-margin-top: 116px; }
 }
+.pn-gain-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.pn-gain-head h4 { margin: 0 !important; }
+.pn-gain-head select { width: auto; font-size: .85rem; }

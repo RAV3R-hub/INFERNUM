@@ -6271,6 +6271,7 @@
     }
     // Quem mais evoluiu: atributo escolhido no quadro
     const gAttr = ATTRS.find((a) => a.key === PANEL.attr) || ATTRS.find((a) => a.key === 'resonance');
+    const gainHtml = (gAttr) => {
     const gains = members.map((m) => {
       const h = histBy[m.id] || [];
       const before = valueAt(m, gAttr.key, per.from, h); const after = valueAt(m, gAttr.key, tEndEvo, h);
@@ -6279,6 +6280,8 @@
     const gainChart = gains.length ? hbars(gains.map((g) => ({ label: displayName(g.m), labelHtml: link(g.m), value: g.gain, color: 'var(--ember)',
       valHtml: `<b class="c-yes">+${intFmt(g.gain)}</b> <span class="muted">${intFmt(g.before)} → ${intFmt(g.after)}</span>`,
       title: `${displayName(g.m)} · ${gAttr.label}: ${intFmt(g.before)} → ${intFmt(g.after)}` }))) : empty(`Ninguém aumentou ${gAttr.label === 'Perfurar Armadura' ? 'o' : 'a'} ${gAttr.label} no período (ou ainda não atualizou no site).`);
+    return gainChart;
+    };
 
     // ----- Saúde do clã -----
     const span = Math.max(DAY_MS, Math.min(per.to, now) - per.from);
@@ -6456,10 +6459,10 @@
       ${fold('evo', 'Evolução', `· ${esc(per.label)}`, `<div class="chart-grid evo">
           <div class="card chart wide"><h4>Ressonância média do clã</h4>${evoChart}
             <div class="muted small">Considera os membros ativos de hoje. Antes da primeira atualização de cada um, vale o primeiro valor informado.</div></div>
-          <div class="card chart wide"><h4>Quem mais evoluiu no período</h4>
-            <div class="evo-tabs" role="group" aria-label="Atributo">${ATTRS.slice().sort((a, b) => (a.key === 'resonance' ? -1 : b.key === 'resonance' ? 1 : 0))
-              .map((a) => `<button type="button" class="evo-tab" data-pn-attr="${a.key}" aria-pressed="${a.key === gAttr.key}">${esc(a.label)}</button>`).join('')}</div>
-            ${gainChart}</div>
+          <div class="card chart wide"><div class="pn-gain-head"><h4>Quem mais evoluiu no período</h4>
+            <select class="inline" id="pn-attr" aria-label="Atributo">${ATTRS.slice().sort((a, b) => (a.key === 'resonance' ? -1 : b.key === 'resonance' ? 1 : 0))
+              .map((a) => `<option value="${a.key}" ${a.key === gAttr.key ? 'selected' : ''}>${esc(a.label)}</option>`).join('')}</select></div>
+            <div id="pn-gain">${gainHtml(gAttr)}</div></div>
         </div>`)}
       ${fold('health', 'Saúde do clã', `· ${esc(per.label)} · +${M.joins.length} entraram · −${M.exits.length} saíram`, `<div class="chart-grid">
           <div class="card chart wide"><h4>Membros ativos</h4>${healthChart}</div>
@@ -6496,23 +6499,29 @@
       sec.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
     }));
     // Menu lateral: marca a seção que está na tela
-    PANEL.io?.disconnect();
-    if ('IntersectionObserver' in window) {
+    if (PANEL.onScroll) window.removeEventListener('scroll', PANEL.onScroll);
+    {
       const jumps = [...main.querySelectorAll('[data-jump]')];
-      PANEL.io = new IntersectionObserver((entries) => {
-        const vis = entries.filter((en) => en.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-        if (!vis) return;
-        const id = vis.target.id.replace('pn-sec-', '');
+      const secs = [...main.querySelectorAll('.stats-section[id^="pn-sec-"]')];
+      let raf = 0;
+      const mark = () => {
+        raf = 0;
+        if (!secs[0]?.isConnected) { window.removeEventListener('scroll', PANEL.onScroll); PANEL.onScroll = null; return; } // saiu da página
+        // a seção atual é a última cujo título já passou do terço de cima da tela
+        const lim = window.innerHeight * 0.35;
+        const cur = secs.filter((s) => s.getBoundingClientRect().top <= lim).pop() || secs[0];
+        const id = cur.id.replace('pn-sec-', '');
         jumps.forEach((b) => (b.dataset.jump === id ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
-      }, { rootMargin: '-120px 0px -60% 0px' });
-      main.querySelectorAll('.stats-section[id^="pn-sec-"]').forEach((s) => PANEL.io.observe(s));
+      };
+      PANEL.onScroll = () => { if (!raf) raf = requestAnimationFrame(mark); };
+      window.addEventListener('scroll', PANEL.onScroll, { passive: true });
+      mark();
     }
-    main.querySelectorAll('[data-pn-attr]').forEach((b) => b.addEventListener('click', () => {
-      if (PANEL.attr === b.dataset.pnAttr) return;
-      PANEL.attr = b.dataset.pnAttr;
-      const y = window.scrollY;
-      viewPanel().then(() => window.scrollTo(0, y)).catch(fail);
-    }));
+    // Trocar o atributo redesenha só este quadro, sem recarregar a página
+    $('#pn-attr')?.addEventListener('change', (e) => {
+      PANEL.attr = e.target.value;
+      $('#pn-gain').innerHTML = gainHtml(ATTRS.find((a) => a.key === PANEL.attr));
+    });
     $('#pn-copy-pending')?.addEventListener('click', () => {
       copy([`**Ainda não responderam: ${nextEv.title} ${fmtShortDate(nextEv.starts_at)}**`, ...pendingNames.map((m) => `• ${displayName(m)}`)].join('\n'), 'Lista copiada');
     });
