@@ -2864,7 +2864,14 @@
 
   function teamsHtml(ev, people, slots, opts = {}) {
     opts = { size: teamSize(ev), ...opts };
-    const byTeam = (t) => people.filter((p) => slots.get(p.id) === t);
+    // Montagem: cada time do maior para o menor em Ressonância. Página do evento: agrupado por classe.
+    const res = (p) => (Number.isFinite(p.build?.resonance) ? p.build.resonance : -1);
+    const clsName = (p) => CLASS[p.build?.char_class]?.label || '';
+    const order = opts.editable
+      ? (a, b) => res(b) - res(a) || a.name.localeCompare(b.name, 'pt-BR')
+      : (a, b) => (!clsName(a) !== !clsName(b) ? (clsName(a) ? -1 : 1) : clsName(a).localeCompare(clsName(b), 'pt-BR'))
+        || res(b) - res(a) || a.name.localeCompare(b.name, 'pt-BR');
+    const byTeam = (t) => people.filter((p) => slots.get(p.id) === t).sort(order);
     if (ev.team_format === 'guerra') {
       return WAR_GROUPS.map((g) => `<div class="team-group"><h3>${esc(g)}</h3><div class="teams-grid g3">
         ${[1, 2, 3].map((n) => teamCard(`${g} ${n}`, byTeam(`${g} ${n}`), opts)).join('')}</div></div>`).join('');
