@@ -1931,7 +1931,15 @@
     });
   }
   async function copy(text, msg) {
-    try { await navigator.clipboard.writeText(text); toast(msg); } catch { toast('Não foi possível copiar', true); }
+    try { await navigator.clipboard.writeText(text); toast(msg); return; } catch { /* tenta o jeito antigo abaixo */ }
+    // Sem permissão para a área de transferência: copia por um campo de texto temporário
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    document.body.append(ta); ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch { ok = false; }
+    ta.remove();
+    if (ok) toast(msg); else toast('Não foi possível copiar', true);
   }
 
   // Só o líder altera classe e atributos de outras contas (o dono da conta é avisado)
@@ -3277,16 +3285,19 @@
 
   // type: '' = todos, 'none' = eventos sem tipo, ou o id do tipo
   const F = { days: 30, type: '', sort: 'pct', dir: 1 };
+  let FQ_DATA = null; // { days, all }: trocar o tipo ou a ordem não busca de novo
+  const FQ_MIN = 3; // com menos eventos contados, o percentual ainda diz pouco
+  const FQ_SORT_ICON = '<svg class="fq-sort-ic" viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="M2 4l3-3 3 3M2 6l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
   function computeFrequency(events, members) {
     return members.map((m) => {
       const joined = Date.parse(m.created_at || 0) || 0;
-      const row = { m, total: 0, present: 0, confirmed: 0, noShow: 0, declined: 0, noAnswer: 0, last: null, history: [] };
+      const row = { m, total: 0, present: 0, confirmed: 0, noShow: 0, declined: 0, noAnswer: 0, away: 0, last: null, history: [] };
       events.forEach((ev) => {
         if (!ev.attendance.length || Date.parse(ev.starts_at) < joined) return;
         const was = ev.attendance.some((a) => a.user_id === m.id && a.present);
         const r = ev.rsvps.find((x) => x.user_id === m.id);
-        if (r?.absence_id && !was) return; // ausência programada: fica fora da frequência
+        if (r?.absence_id && !was) { row.away++; row.history.push({ ev, away: true }); return; } // ausência programada: fica fora da frequência
         row.total++;
         if (was) { row.present++; if (!row.last) row.last = ev.starts_at; }
         if (r?.going) row.confirmed++;
@@ -3300,21 +3311,36 @@
     });
   }
 
-  async function viewFrequency() {
+  // keep = redesenha a partir dos dados já carregados, mantendo rolagem e foco
+  async function viewFrequency(keep) {
     if (!can('freq_view')) { location.hash = '#/'; return; }
-    loading();
-    const since = F.days ? new Date(Date.now() - F.days * 86400000).toISOString() : null;
-    const all = await api.history(since);
+    const page = main.querySelector('.fq-page');
+    if (!keep || !page || !FQ_DATA || FQ_DATA.days !== F.days) {
+      // Trocar o período mantém a tela antiga, esmaecida, até os dados novos chegarem
+      if (keep && page) { page.setAttribute('aria-busy', 'true'); page.classList.add('is-busy'); } else { keep = false; loading(); }
+      const since = F.days ? new Date(Date.now() - F.days * 86400000).toISOString() : null;
+      try {
+        FQ_DATA = { days: F.days, all: await api.history(since) };
+      } catch (err) {
+        main.innerHTML = `<div class="card empty">Não foi possível carregar a frequência${err?.message ? ` (${esc(err.message)})` : ''}.<br><br><button type="button" class="btn" id="fq-retry">Tentar de novo</button></div>`;
+        $('#fq-retry').addEventListener('click', () => viewFrequency());
+        return;
+      }
+      if (!location.hash.startsWith('#/frequencia')) return; // saiu da página enquanto carregava
+    }
+    const all = FQ_DATA.all;
     const hasUntyped = all.some((e) => !e.type_id);
     if (F.type === 'none' && !hasUntyped) F.type = '';
     // Torre Amaldiçoada não cabe o clã inteiro: fica fora de "Todos os tipos" (só aparece filtrando por ela)
     const outOfFreq = (e) => norm(typeName(e.type_id)) === 'torre amaldicoada';
     const events = all.filter((e) => (!F.type ? !outOfFreq(e) : F.type === 'none' ? !e.type_id : e.type_id === Number(F.type)));
-    const typeCount = (id) => all.filter((e) => e.type_id === id).length;
+    const regCount = (id) => all.filter((e) => e.type_id === id && e.attendance.length).length;
     const filterLabel = !F.type ? 'todos os eventos' : F.type === 'none' ? 'eventos sem tipo' : typeName(Number(F.type));
+    const period = F.days ? `últimos ${F.days} dias` : 'todo o histórico';
     const withAtt = events.filter((e) => e.attendance.length);
     const missing = events.filter((e) => !e.attendance.length);
     const rows = computeFrequency(events, activeMembers());
+    const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
     const dir = F.dir;
     const val = (r) => ({
@@ -3330,91 +3356,168 @@
     });
 
     const counted = rows.filter((r) => r.total);
+    const solid = counted.filter((r) => r.total >= FQ_MIN);
     const avgPct = counted.length ? counted.reduce((s, r) => s + r.pct, 0) / counted.length : null;
-    const low = counted.filter((r) => r.pct < 0.5).length;
+    const low = solid.filter((r) => r.pct < 0.5).length;
     const totalNoShow = rows.reduce((s, r) => s + r.noShow, 0);
-    const pctClass = (p) => (p == null ? 'muted' : p >= 0.75 ? 'c-yes' : p >= 0.5 ? 'c-gold' : 'c-no');
+    // Quem cobrar: abaixo de 50% ou que confirmou e faltou 2+ vezes, com pelo menos FQ_MIN eventos contados
+    const due = solid.filter((r) => r.pct < 0.5 || r.noShow >= 2)
+      .sort((a, b) => a.pct - b.pct || b.noShow - a.noShow || byName(a.m, b.m));
+    const few = (r) => r.total > 0 && r.total < FQ_MIN;
+    const pctClass = (p, r) => (p == null || (r && few(r)) ? 'muted' : p >= 0.75 ? 'c-yes' : p >= 0.5 ? 'c-gold' : 'c-no');
     const pctText = (p) => (p == null ? '—' : `${Math.round(p * 100)}%`);
-    const th = (key, label, cls = '') => {
-      const arrow = F.sort === key ? (F.dir === 1 ? ' ▲' : ' ▼') : '';
-      return `<th class="${cls}"><button class="th-sort" data-sort="${key}">${label}${arrow}</button></th>`;
-    };
-    // Últimos 8 eventos com presença registrada: ● presente, ○ faltou, – não era membro
-    const dots = (r) => withAtt.slice(0, 8).reverse().map((ev) => {
-      const h = r.history.find((x) => x.ev.id === ev.id);
-      if (!h) return `<span class="dot na" title="${esc(ev.title)} ${fmtShortDate(ev.starts_at)}: ainda não era membro">–</span>`;
-      const why = h.was ? 'presente' : h.r?.going ? 'confirmou e faltou' : h.r ? 'avisou que não ia' : 'faltou sem responder';
-      return `<span class="dot ${h.was ? 'yes' : h.r?.going ? 'noshow' : 'no'}" title="${esc(ev.title)} ${fmtShortDate(ev.starts_at)}: ${why}"></span>`;
-    }).join('');
+    const dueWhy = (r) => [r.pct < 0.5 ? `faltou ${r.total - r.present} de ${r.total}` : '', r.noShow ? `confirmou e faltou ${r.noShow}x` : ''].filter(Boolean).join(' · ');
+    const th = (key, label, cls = '') => `<th scope="col" role="columnheader" class="${cls}" aria-sort="${F.sort === key ? (F.dir === 1 ? 'ascending' : 'descending') : 'none'}">
+      <button type="button" class="th-sort" data-sort="${key}">${label}${FQ_SORT_ICON}</button></th>`;
 
-    main.innerHTML = `
-      <div class="page-head">
-        <h1>Frequência</h1>
-        <div class="row">
-          <select class="inline" id="f-days" aria-label="Período">
-            ${[[30, 'Últimos 30 dias'], [60, 'Últimos 60 dias'], [90, 'Últimos 90 dias'], [0, 'Todo o histórico']].map(([v, l]) => `<option value="${v}" ${F.days === v ? 'selected' : ''}>${l}</option>`).join('')}
-          </select>
+    // Últimos 8 eventos com presença registrada, do mais antigo ao mais recente
+    const recent = withAtt.slice(0, 8).reverse();
+    const dotKind = (h) => (!h ? 'na' : h.away ? 'away' : h.was ? 'yes' : h.r?.going ? 'noshow' : 'no');
+    const DOT_WHY = { na: 'ainda não era membro', away: 'ausência programada', yes: 'presente', noshow: 'confirmou e faltou', no: 'faltou' };
+    const dots = (r) => recent.map((ev) => {
+      const h = r.history.find((x) => x.ev.id === ev.id);
+      const k = dotKind(h);
+      const why = k === 'no' ? (h.r ? 'avisou que não ia' : 'faltou sem responder') : DOT_WHY[k];
+      return `<span class="dot ${k}" aria-hidden="true" title="${esc(ev.title)} ${fmtShortDate(ev.starts_at)}: ${why}">${k === 'na' ? '–' : ''}</span>`;
+    }).join('');
+    const dotsLabel = (r) => {
+      const n = {};
+      recent.forEach((ev) => { const k = dotKind(r.history.find((x) => x.ev.id === ev.id)); n[k] = (n[k] || 0) + 1; });
+      const parts = ['yes', 'noshow', 'no', 'away', 'na'].filter((k) => n[k]).map((k) => `${n[k]} ${DOT_WHY[k]}`);
+      return `Últimos ${pl(recent.length, 'evento', 'eventos')}: ${parts.join(', ')}`;
+    };
+
+    // Ordenar no celular e em telas médias (a tabela vira cartões e o cabeçalho some)
+    const SORTS = [['pct:1', 'Frequência (menor primeiro)'], ['pct:-1', 'Frequência (maior primeiro)'], ['name:1', 'Nome'],
+      ['noShow:-1', 'Confirmou e faltou (mais vezes)'], ['noAnswer:-1', 'Sem resposta (mais vezes)'], ['present:-1', 'Presenças (mais)'], ['last:-1', 'Última presença (mais recente)']];
+    const curSort = `${F.sort}:${F.dir}`;
+    const SORT_NAME = { name: 'Nome', pct: 'Frequência', present: 'Presenças', noShow: 'Confirmou e faltou', noAnswer: 'Sem resposta', last: 'Última presença' };
+    const sortOpts = [...SORTS, ...(SORTS.some(([v]) => v === curSort) ? [] : [[curSort, `${SORT_NAME[F.sort]} (${F.dir === 1 ? 'crescente' : 'decrescente'})`]])];
+
+    const y = scrollY;
+    const ae = document.activeElement;
+    const focusSel = !keep || !main.contains(ae) ? null : ae.dataset?.sort ? `[data-sort="${ae.dataset.sort}"]` : ae.dataset?.fqDays != null ? `[data-fq-days="${ae.dataset.fqDays}"]` : ae.id ? `#${ae.id}` : null;
+
+    main.innerHTML = `<div class="fq-page">
+      <header class="pn-head">
+        <div class="pn-title">
+          <span class="pn-seal">${LOCK_ICON}Área restrita · líder e oficiais</span>
+          <h1>Frequência</h1>
+        </div>
+        <p class="mb-kpis">
+          <span><b>${withAtt.length}</b>${missing.length ? ` de ${withAtt.length + missing.length}` : ''} ${withAtt.length === 1 && !missing.length ? 'evento registrado' : 'eventos registrados'}</span>
+          <span><b class="${pctClass(avgPct)}">${pctText(avgPct)}</b> frequência média</span>
+          <span><b class="${low ? 'c-no' : ''}">${low}</b> abaixo de 50%</span>
+          <span><b class="${totalNoShow ? 'c-gold' : ''}">${totalNoShow}</b> ${totalNoShow === 1 ? 'vez' : 'vezes'} que alguém confirmou e faltou</span>
+        </p>
+        <div class="pn-actions">
+          <button type="button" class="btn" id="f-copy" title="Copia a frequência de todos, da menor para a maior, formatada para o Discord">Copiar frequência</button>
+        </div>
+      </header>
+      <div class="fq-filters">
+        <div class="rv-seg" role="group" aria-label="Período">
+          ${[[30, '30 dias'], [60, '60 dias'], [90, '90 dias'], [0, 'Todo o histórico']].map(([v, l]) => `<button type="button" data-fq-days="${v}" aria-pressed="${F.days === v}">${l}</button>`).join('')}
+        </div>
           <select class="inline" id="fq-type" aria-label="Tipo de evento">
             <option value="">Todos os tipos${all.some(outOfFreq) ? ' (sem Torre Amaldiçoada)' : ''}</option>
-            ${state.types.map((t) => `<option value="${t.id}" ${F.type === String(t.id) ? 'selected' : ''}>${esc(t.name)} (${typeCount(t.id)})</option>`).join('')}
+            ${state.types.map((t) => `<option value="${t.id}" ${F.type === String(t.id) ? 'selected' : ''}>${esc(t.name)} (${pl(regCount(t.id), 'registrado', 'registrados')})</option>`).join('')}
             ${hasUntyped ? `<option value="none" ${F.type === 'none' ? 'selected' : ''}>Sem tipo</option>` : ''}
           </select>
-          <button class="btn small" id="f-copy">📋 Copiar</button>
-        </div>
-      </div>
-
-      <div class="stats">
-        <div class="card stat"><div class="stat-num">${withAtt.length}</div><div class="muted small">eventos com presença registrada</div></div>
-        <div class="card stat"><div class="stat-num ${pctClass(avgPct)}">${pctText(avgPct)}</div><div class="muted small">frequência média do clã</div></div>
-        <div class="card stat"><div class="stat-num c-no">${low}</div><div class="muted small">membros abaixo de 50%</div></div>
-        <div class="card stat"><div class="stat-num c-gold">${totalNoShow}</div><div class="muted small">vezes que alguém confirmou e faltou</div></div>
       </div>
 
       ${missing.length ? `<div class="card attend-sum warn">
-        <b>${missing.length} evento(s) sem presença registrada</b> (não entram na conta):
+        <b>${missing.length === 1 ? '1 evento sem presença registrada' : `${missing.length} eventos sem presença registrada`}</b> (não ${missing.length === 1 ? 'entra' : 'entram'} na conta):
         ${missing.map((e) => `<a href="#/evento/${e.id}">${esc(e.title)} ${fmtShortDate(e.starts_at)}</a>`).join(' · ')}
       </div>` : ''}
 
-      ${withAtt.length ? `<div class="card table-wrap">
-        <table class="freq">
-          <thead><tr>
+      ${withAtt.length ? `
+      <section class="fq-sec" aria-labelledby="fq-due-h">
+        <div class="fq-sec-head">
+          <h2 id="fq-due-h">Quem cobrar${due.length ? ` <span class="muted">(${due.length})</span>` : ''}</h2>
+          ${due.length ? '<button type="button" class="btn small" id="fq-copy-due">Copiar lista para o Discord</button>' : ''}
+        </div>
+        <div class="card fq-due">
+        <p class="muted small">Abaixo de 50% de frequência ou que confirmaram e faltaram 2 vezes ou mais, contando só quem tem pelo menos ${FQ_MIN} eventos registrados.</p>
+        ${withAtt.length < FQ_MIN ? `<p class="fq-note">Só ${pl(withAtt.length, 'evento registrado', 'eventos registrados')} neste filtro: ainda é cedo para cobrar alguém. Aumente o período ou escolha outro tipo.</p>`
+          : due.length ? `<ul class="fq-due-list">${due.map((r) => `<li>${avatar(r.m)}<a class="member-link" href="#/membro/${encodeURIComponent(r.m.id)}">${esc(displayName(r.m))}</a>
+            <b class="${pctClass(r.pct)}">${pctText(r.pct)}</b><span class="muted small">${dueWhy(r)}</span></li>`).join('')}</ul>`
+          : '<p class="fq-note">Ninguém para cobrar neste período.</p>'}
+        </div>
+      </section>
+
+      <section class="fq-sec" aria-labelledby="fq-all-h">
+      <div class="fq-sec-head"><h2 id="fq-all-h">Todos os membros <span class="muted">(${rows.length})</span></h2></div>
+
+      <p class="muted small fq-legend">Últimos eventos, do mais antigo ao mais recente:
+        <span><span class="dot yes" aria-hidden="true"></span> presente</span>
+        <span><span class="dot noshow" aria-hidden="true"></span> confirmou e faltou</span>
+        <span><span class="dot no" aria-hidden="true"></span> faltou (avisou ou não respondeu)</span>
+        <span><span class="dot away" aria-hidden="true"></span> ausência programada</span>
+        <span><span class="dot na" aria-hidden="true">–</span> ainda não era membro</span>
+        <span class="fq-rule">Só contam eventos com presença registrada e posteriores à entrada de cada membro. Ausências programadas ficam fora da conta.</span></p>
+
+      <label class="fq-sort-sel"><span class="muted small">Ordenar por</span>
+        <select id="fq-sort-sel" class="inline">${sortOpts.map(([v, l]) => `<option value="${v}" ${v === curSort ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      </label>
+      <div class="card table-wrap fq-wrap">
+        <table class="freq" role="table">
+          <caption class="sr">Frequência de cada membro ativo (${esc(filterLabel)}, ${period}). Os botões do cabeçalho ordenam a lista.</caption>
+          <thead role="rowgroup"><tr role="row">
             ${th('name', 'Membro')}
             ${th('pct', 'Frequência')}
             ${th('present', 'Presenças', 'num')}
             ${th('noShow', 'Confirmou e faltou', 'num')}
             ${th('noAnswer', 'Sem resposta', 'num')}
-            <th>Últimos eventos</th>
+            <th scope="col" role="columnheader"><span class="th-label">Últimos eventos</span></th>
             ${th('last', 'Última presença')}
           </tr></thead>
-          <tbody>
-            ${rows.map((r) => `<tr>
-              <td><div class="row" style="gap:8px;flex-wrap:nowrap">${avatar(r.m)}<span class="name"><a class="member-link" href="#/membro/${encodeURIComponent(r.m.id)}">${esc(displayName(r.m))}</a>${medalsHtml(r.m.id)}${r.m.char_class ? ` ${classTag(r.m.char_class)}` : ''}</span></div></td>
-              <td><div class="pct"><b class="${pctClass(r.pct)}">${pctText(r.pct)}</b><span class="pct-bar"><span class="${pctClass(r.pct)}" style="width:${Math.round((r.pct || 0) * 100)}%"></span></span></div></td>
-              <td class="num">${r.present}<span class="muted">/${r.total}</span></td>
-              <td class="num ${r.noShow ? 'c-no' : 'muted'}">${r.noShow}</td>
-              <td class="num ${r.noAnswer ? '' : 'muted'}">${r.noAnswer}</td>
-              <td><div class="dots">${dots(r)}</div></td>
-              <td class="muted small">${r.last ? fmtShortDate(r.last) : '—'}</td>
+          <tbody role="rowgroup">
+            ${rows.map((r) => `<tr role="row">
+              <th scope="row" role="rowheader" class="fq-c-name"><div class="fq-who">${avatar(r.m)}<span class="name"><a class="member-link" href="#/membro/${encodeURIComponent(r.m.id)}">${esc(displayName(r.m))}</a>${medalsHtml(r.m.id)}${r.m.char_class ? ` ${classTag(r.m.char_class)}` : ''}</span></div></th>
+              <td role="cell" class="fq-c-pct"><div class="pct"><b class="${pctClass(r.pct, r)}">${pctText(r.pct)}</b><span class="pct-bar"><span class="${pctClass(r.pct, r)}" style="width:${Math.round((r.pct || 0) * 100)}%"></span></span></div>${few(r) ? '<small class="muted fq-few">poucos eventos</small>' : !r.total && r.away ? '<small class="muted fq-few">só ausências programadas</small>' : ''}</td>
+              <td role="cell" class="num" data-l="Presenças">${r.present}<span class="muted">/${r.total}</span></td>
+              <td role="cell" class="num ${r.noShow ? 'c-gold' : 'muted'}" data-l="Confirmou e faltou">${r.noShow}</td>
+              <td role="cell" class="num ${r.noAnswer ? '' : 'muted'}" data-l="Sem resposta">${r.noAnswer}</td>
+              <td role="cell" class="fq-c-dots"><div class="dots" role="img" aria-label="${esc(dotsLabel(r))}">${dots(r)}</div></td>
+              <td role="cell" class="muted small fq-c-last" data-l="Última presença">${r.last ? fmtShortDate(r.last) : '—'}</td>
             </tr>`).join('')}
           </tbody>
         </table>
       </div>
-      <p class="muted small">Só contam eventos com presença registrada e posteriores à entrada de cada membro.
-        Legenda: <span class="dot yes"></span> presente · <span class="dot noshow"></span> confirmou e faltou · <span class="dot no"></span> faltou (avisou ou não respondeu) · – ainda não era membro.</p>`
-      : '<div class="card empty">Nenhum evento com presença registrada neste período.<br><br>Abra um evento que já aconteceu e clique em “Registrar presença”.</div>'}`;
+      </section>`
+      : '<div class="card empty">Nenhum evento com presença registrada neste período.<br><br>Abra um evento que já aconteceu e clique em “Registrar presença”.</div>'}
+    </div>`;
 
-    $('#f-days').addEventListener('change', (e) => { F.days = Number(e.target.value); viewFrequency(); });
-    $('#fq-type').addEventListener('change', (e) => { F.type = e.target.value; viewFrequency(); });
+    if (keep) {
+      scrollTo(0, y);
+      if (focusSel) main.querySelector(focusSel)?.focus({ preventScroll: true });
+    }
+
+    main.querySelectorAll('[data-fq-days]').forEach((b) => b.addEventListener('click', () => {
+      if (F.days === Number(b.dataset.fqDays)) return;
+      F.days = Number(b.dataset.fqDays);
+      viewFrequency(true);
+    }));
+    $('#fq-type').addEventListener('change', (e) => { F.type = e.target.value; viewFrequency(true); });
+    $('#fq-sort-sel')?.addEventListener('change', (e) => {
+      const [k, d] = e.target.value.split(':');
+      F.sort = k; F.dir = Number(d);
+      viewFrequency(true);
+    });
     main.querySelectorAll('[data-sort]').forEach((b) => b.addEventListener('click', () => {
       const k = b.dataset.sort;
-      if (F.sort === k) F.dir *= -1; else { F.sort = k; F.dir = k === 'name' ? 1 : -1; }
-      viewFrequency();
+      // Frequência e nome começam do menor; os demais, do maior. Clicar de novo inverte.
+      if (F.sort === k) F.dir *= -1; else { F.sort = k; F.dir = k === 'name' || k === 'pct' ? 1 : -1; }
+      viewFrequency(true);
     }));
+    const head = `${filterLabel}, ${period}, ${pl(withAtt.length, 'evento', 'eventos')}`;
+    const line = (r) => `${displayName(r.m)}: ${pctText(r.pct)} (${r.present}/${r.total})${r.noShow ? ` · confirmou e faltou ${r.noShow}x` : ''}`;
     $('#f-copy').addEventListener('click', () => {
-      const period = F.days ? `últimos ${F.days} dias` : 'todo o histórico';
-      const text = [`**Frequência — ${filterLabel} (${period}, ${withAtt.length} eventos)**`,
-        ...rows.filter((r) => r.total).map((r) => `${displayName(r.m)}: ${pctText(r.pct)} (${r.present}/${r.total})${r.noShow ? ` · confirmou e faltou ${r.noShow}x` : ''}`)].join('\n');
-      copy(text, 'Frequência copiada');
+      const list = counted.slice().sort((a, b) => a.pct - b.pct || byName(a.m, b.m));
+      copy([`**Frequência (${head})**`, ...list.map(line)].join('\n'), 'Frequência copiada');
+    });
+    $('#fq-copy-due')?.addEventListener('click', () => {
+      copy([`**Frequência: quem cobrar (${head})**`, ...due.map(line)].join('\n'), 'Lista de cobrança copiada');
     });
   }
 
@@ -8161,7 +8264,7 @@
     if (state.user && isMember()) await Promise.all([loadRecruits(), loadTickets(), loadBell(), loadBadges(), loadLeaves()]);
     bellOpen = false;
     renderHeader(key);
-    document.body.classList.toggle('route-panel', (key === 'panel' || key === 'rivals' || key === 'members') && !!state.user && isMember()); // visual próprio da área da liderança
+    document.body.classList.toggle('route-panel', (key === 'panel' || key === 'rivals' || key === 'members' || key === 'freq') && !!state.user && isMember()); // visual próprio da área da liderança
     if (!state.user) return viewLogin();
     if (!isMember()) return state.me?.role === 'former' ? viewFormer() : viewPending();
     if (myLeave()) return viewLeaving();
