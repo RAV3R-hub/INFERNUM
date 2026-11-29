@@ -5819,19 +5819,23 @@
   // Colunas verticais: [{ label, title, bars: [{ v, cls }] }]
   function vcols(items) {
     const top = Math.max(1, ...items.flatMap((i) => i.bars.map((b) => b.v)));
-    return `<div class="vcols">${items.map((i) => `<div class="vcol" title="${esc(i.title || i.label)}">
-      <div class="vcol-bars">${i.bars.map((b) => `<span class="vbar ${b.cls || ''}" style="height:${(b.v / top) * 100}%"><em>${b.v || ''}</em></span>`).join('')}</div>
-      <div class="vcol-label">${esc(i.label)}</div></div>`).join('')}</div>`;
+    // Muitas colunas: mostra a data de uma sim, outra não (contando da mais recente) para não cortar o texto
+    const thin = items.length > 8;
+    const last = items.length - 1;
+    return `<div class="vcols">${items.map((i, k) => `<div class="vcol" title="${esc(i.title || i.label)}">
+      <span class="sr">${esc(i.title || i.label)}</span>
+      <div class="vcol-bars" aria-hidden="true">${i.bars.map((b) => `<span class="vbar ${b.cls || ''}" style="height:${(b.v / top) * 100}%"><em>${b.v || ''}</em></span>`).join('')}</div>
+      <div class="vcol-label" aria-hidden="true">${thin && (last - k) % 2 ? '&nbsp;' : esc(i.label)}</div></div>`).join('')}</div>`;
   }
 
   // Barras empilhadas Sim / Não / Sem resposta
   function stackRows(rows) {
     return `<div class="stack-rows">${rows.map((r) => {
       const tot = Math.max(1, r.total);
-      const seg = (n, cls, what) => (n ? `<span class="seg ${cls}" style="width:${(n / tot) * 100}%" title="${n} ${what}">${n / tot >= 0.08 ? n : ''}</span>` : '');
+      const seg = (n, cls, what) => (n ? `<span class="stack-seg ${cls}" style="width:${(n / tot) * 100}%" title="${n} ${what}">${n / tot >= 0.08 ? n : ''}</span>` : '');
       return `<div class="stack-row">
         <span class="stack-label" title="${esc(r.title)}">${r.labelHtml}</span>
-        <span class="stack-track">${seg(r.yes, 'yes', 'vão')}${seg(r.no, 'no', 'não vão')}${seg(r.none, 'none', 'sem resposta')}</span>
+        <span class="stack-track" role="img" aria-label="${r.yes} vão, ${r.no} não vão, ${r.none} sem resposta">${seg(r.yes, 'yes', 'vão')}${seg(r.no, 'no', 'não vão')}${seg(r.none, 'none', 'sem resposta')}</span>
         <span class="stack-val ${r.none ? 'c-no' : 'muted'}" title="Sem resposta">${r.none ? `${r.none} ⏳` : '✓'}</span>
       </div>`;
     }).join('')}</div>`;
@@ -6022,7 +6026,7 @@
   }
 
   // ---------- Estatísticas do clã (por ciclo do jogo; ícone 📊 ao lado do sininho) ----------
-  const PANEL = { sel: 'cur', inactiveN: 3, type: '', attr: 'resonance' };
+  const PANEL = { sel: 'cur', inactiveN: 3, type: '', attr: 'resonance', open: new Set() };
   const SIDE = { shadows: { icon: '🌑', label: 'das Sombras' }, immortal: { icon: '👑', label: 'Imortal' } };
   const DAY_MS = 86400000;
   const dmy = (t) => new Date(t).toLocaleDateString('pt-BR');
@@ -6050,11 +6054,14 @@
   async function viewPanel() {
     if (!can('panel_view')) { location.hash = '#/'; return; }
     loading();
+    // Falha ao carregar uma parte não derruba a tela, mas avisa (senão "sem dados" e "falhou" ficam iguais)
+    const failed = [];
+    const soft = (p, what) => p.catch(() => { failed.push(what); return []; });
     const [cyclesRaw, past, histAll, mlog, upcoming] = await Promise.all([
-      api.cycles().catch(() => []), api.history(null), api.profileHistory().catch(() => []), api.membershipLog().catch(() => []),
-      api.events(false).catch(() => []),
+      soft(api.cycles(), 'ciclos'), api.history(null), soft(api.profileHistory(), 'histórico de atributos'), soft(api.membershipLog(), 'entradas e saídas'),
+      soft(api.events(false), 'próximos eventos'),
     ]);
-    const results = await api.eventResults(past.map((e) => e.id)).catch(() => []);
+    const results = await soft(api.eventResults(past.map((e) => e.id)), 'resultados das Guerras');
     const resBy = Object.fromEntries(results.map((r) => [r.event_id, r]));
     const now = Date.now();
     const cycles = cycleSpans(cyclesRaw);
@@ -6078,6 +6085,8 @@
       prev = { from: now - 90 * DAY_MS, to: now - 45 * DAY_MS };
     }
     const inSpan = (t, p) => t >= p.from && t < p.to;
+    // Igual à Frequência: a Torre Amaldiçoada não cabe o clã inteiro, então fica fora das contas de presença
+    const countsPresence = (e) => norm(typeName(e.type_id)) !== 'torre amaldicoada';
 
     // ----- Indicadores de um período -----
     const histBy = {};
@@ -6086,7 +6095,7 @@
       const evs = past.filter((e) => inSpan(Date.parse(e.starts_at), p));
       const wars = evs.filter((e) => resBy[e.id]).sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
       const wins = wars.filter((e) => resBy[e.id].outcome === 'win').length;
-      const att = evs.filter((e) => e.attendance.length);
+      const att = evs.filter((e) => e.attendance.length && countsPresence(e));
       const rate = att.length ? att.reduce((s, e) => s + e.attendance.filter((a) => a.present).length / e.attendance.length, 0) / att.length : null;
       const joins = mlog.filter((l) => l.to_role === 'member' && ['pending', 'former'].includes(l.from_role) && inSpan(Date.parse(l.changed_at), p));
       const exits = mlog.filter((l) => l.to_role === 'former' && ACTIVE_ROLES.includes(l.from_role) && inSpan(Date.parse(l.changed_at), p));
@@ -6132,8 +6141,20 @@
     </div>`;
 
     // ----- Guerras -----
-    const warRow = (e) => { const r = resBy[e.id]; return `<a class="war-chip ${r.outcome}" href="#/evento/${e.id}" title="${esc(`${fmtShortDate(e.starts_at)} · ${r.outcome === 'win' ? 'Vitória' : 'Derrota'}${r.opponent ? ` contra ${r.opponent}` : ''}${scoreText(r) ? ` · ${scoreText(r)}` : ''}`)}">${r.outcome === 'win' ? 'V' : 'D'}</a>`; };
-    const seq = M.wars.length ? `<div class="war-seq">${M.wars.map(warRow).join('')}</div><div class="muted small">Da mais antiga para a mais recente. Passe o mouse para ver o adversário e o placar.</div>` : empty('Nenhuma Guerra com resultado registrado neste período.');
+    const warText = (e) => { const r = resBy[e.id]; return `${fmtShortDate(e.starts_at)} · ${r.outcome === 'win' ? 'Vitória' : 'Derrota'}${r.opponent ? ` contra ${r.opponent}` : ''}${scoreText(r) ? ` · ${scoreText(r)}` : ''}`; };
+    const warRow = (e) => { const r = resBy[e.id]; return `<a class="war-chip ${r.outcome}" href="#/evento/${e.id}" aria-label="${esc(warText(e))}">${r.outcome === 'win' ? 'V' : 'D'}</a>`; };
+    // Lista visível (sem depender do mouse): as mais recentes primeiro
+    const warList = (rows) => `<ul class="war-list">${rows.map((e) => { const r = resBy[e.id]; return `<li>
+        <a href="#/evento/${e.id}">${fmtShortDate(e.starts_at)}</a>
+        <span class="${r.outcome === 'win' ? 'c-yes' : 'c-no'}">${r.outcome === 'win' ? 'Vitória' : 'Derrota'}</span>
+        <span class="war-opp">${r.opponent ? esc(r.opponent) : '<span class="muted">adversário não informado</span>'}</span>
+        <span class="war-score">${esc(scoreText(r) || '')}</span></li>`; }).join('')}</ul>`;
+    const warsDesc = M.wars.slice().reverse();
+    const seq = M.wars.length ? `<div class="war-seq">${M.wars.map(warRow).join('')}</div>
+      <div class="muted small">Sequência da mais antiga para a mais recente.</div>
+      ${warList(warsDesc.slice(0, 5))}
+      ${warsDesc.length > 5 ? `<details class="more"><summary>Ver as outras ${warsDesc.length - 5}</summary>${warList(warsDesc.slice(5))}</details>` : ''}`
+      : empty('Nenhuma Guerra com resultado registrado neste período.');
     const cycleBars = cycles.length >= 2 ? vcols(cycles.slice(-6).map((c) => {
       const m = metrics({ from: c.from, to: Math.min(c.to, now) });
       return { label: `${SIDE[c.side].icon} ${fmtShortDate(new Date(c.from).toISOString())}`, title: `${cycleName(c)} (${spanText(c)}): ${m.wins} vitória(s), ${m.losses} derrota(s)`,
@@ -6165,24 +6186,28 @@
     const warsAtt = M.wars.filter((e) => e.attendance.length);
     const byOut = (o) => warsAtt.filter((e) => resBy[e.id].outcome === o);
     const wA = byOut('win'); const lA = byOut('loss');
-    const presBox = warsAtt.length ? hbars([
-      { label: 'Vitórias', labelHtml: '<span class="c-yes">Vitórias</span>', value: avg(wA, presOf) || 0, color: 'var(--yes)',
-        valHtml: wA.length ? `<b>${intFmt(avg(wA, presOf))}</b> <span class="muted">presentes · ${intFmt(avg(wA, confOf))} confirmaram</span>` : '—' },
-      { label: 'Derrotas', labelHtml: '<span class="c-no">Derrotas</span>', value: avg(lA, presOf) || 0, color: 'var(--no)',
-        valHtml: lA.length ? `<b>${intFmt(avg(lA, presOf))}</b> <span class="muted">presentes · ${intFmt(avg(lA, confOf))} confirmaram</span>` : '—' },
-    ]) + '<div class="muted small">Média de membros presentes por Guerra (só as Guerras com presença registrada).</div>'
+    // Sem vitórias ou sem derrotas: diz isso em texto em vez de mostrar uma barra vazia com "—"
+    const presRow = (list, label, cls, color) => (list.length
+      ? { label, labelHtml: `<span class="${cls}">${label}</span>`, value: avg(list, presOf), color,
+        valHtml: `<b>${intFmt(avg(list, presOf))}</b> <span class="muted">presentes · ${intFmt(avg(list, confOf))} confirmaram</span>` } : null);
+    const presRows = [presRow(wA, 'Vitórias', 'c-yes', 'var(--yes)'), presRow(lA, 'Derrotas', 'c-no', 'var(--no)')].filter(Boolean);
+    const presBox = warsAtt.length ? hbars(presRows)
+      + (!wA.length || !lA.length ? `<div class="chart-foot">${!lA.length ? 'Nenhuma derrota' : 'Nenhuma vitória'} com presença registrada no período.</div>` : '')
+      + '<div class="muted small">Média de membros presentes por Guerra (só as Guerras com presença registrada).</div>'
       : empty('Registre a presença das Guerras para comparar com o resultado.');
 
     // ----- Engajamento no período (filtrável por tipo) -----
     const typeOk = (e) => !PANEL.type || (PANEL.type === 'none' ? !e.type_id : e.type_id === Number(PANEL.type));
     const evsT = M.evs.filter(typeOk);
-    const withAtt = evsT.filter((e) => e.attendance.length).sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at)).slice(-14);
+    // Presença: em "Todos os tipos" a Torre Amaldiçoada fica de fora (igual à Frequência)
+    const evsP = evsT.filter((e) => PANEL.type || countsPresence(e));
+    const withAtt = evsP.filter((e) => e.attendance.length).sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at)).slice(-10);
     const presenceChart = withAtt.length ? vcols(withAtt.map((e) => ({ label: fmtShortDate(e.starts_at),
       title: `${e.title} ${fmtShortDate(e.starts_at)}: ${confOf(e)} confirmaram, ${presOf(e)} estiveram presentes`,
       bars: [{ v: confOf(e), cls: 'conf' }, { v: presOf(e), cls: 'pres' }] })))
       + '<div class="chart-legend"><span class="lg conf"></span> confirmaram <span class="lg pres"></span> estiveram presentes</div>'
       : empty('Nenhum evento com presença registrada no período.');
-    const freq = computeFrequency(evsT, members).filter((r) => r.total);
+    const freq = computeFrequency(evsP, members).filter((r) => r.total);
     const maxTotal = Math.max(0, ...freq.map((r) => r.total));
     const ranked = freq.filter((r) => r.total >= Math.min(3, maxTotal));
     const byPct = (dir) => (a, b) => dir * (a.pct - b.pct) || dir * (a.present - b.present) || byName(a.m, b.m);
@@ -6204,15 +6229,12 @@
       const rs = e.rsvps.filter((r) => eligIds.has(r.user_id));
       const yes = rs.filter((r) => r.going).length;
       return { total: elig.length, yes, no: rs.length - yes, none: elig.length - rs.length, title: `${e.title} · ${fmtShortDate(e.starts_at)}`,
-        labelHtml: `${soon ? '<span class="soon-tag">próximo</span> ' : ''}<b>${fmtShortDate(e.starts_at)}</b> <span class="muted">${esc(e.title)}</span>` };
-    })) + '<div class="chart-legend"><span class="lg yes"></span> vão <span class="lg no"></span> não vão <span class="lg none"></span> sem resposta</div>'
+        labelHtml: `${soon ? '<span class="soon-dot" title="Próximo evento"></span><span class="sr">Próximo: </span>' : ''}<b>${fmtShortDate(e.starts_at)}</b> <span class="muted">${esc(e.title)}</span>` };
+    })) + `<div class="chart-legend"><span class="lg yes"></span> vão <span class="lg no"></span> não vão <span class="lg none"></span> sem resposta${nextEvs.length ? ' <span class="soon-dot"></span> próximos eventos' : ''}</div>`
       : empty('Nenhum evento no período.');
-    const nextEv = nextEvs[0];
+    // Para fazer: o próximo evento de qualquer tipo (não depende do filtro de Engajamento)
+    const nextEv = per.to >= now - DAY_MS ? upcoming[0] : null;
     const pendingNames = nextEv ? members.filter((m) => !nextEv.rsvps.some((r) => r.user_id === m.id)).sort(byName) : [];
-    const pendingBox = nextEv ? `<div class="pending-answer">
-        <b>Ainda não responderam a <a href="#/evento/${nextEv.id}">${esc(nextEv.title)} ${fmtShortDate(nextEv.starts_at)}</a> (${pendingNames.length}):</b>
-        ${pendingNames.length ? `<div><button class="btn small" id="pn-copy-pending">📋 Copiar lista de membros sem resposta</button></div>` : '<span class="c-yes"> todos responderam! 🎉</span>'}
-      </div>` : '';
     const hasUntyped = past.some((e) => !e.type_id);
 
     // ----- Composição (hoje) -----
@@ -6287,16 +6309,16 @@
     const stale = openTk.filter((t) => ticketPending(t) === 'staff' && now - Date.parse(lastActivity(t)) > 48 * 3600000)
       .sort((a, b) => Date.parse(lastActivity(a)) - Date.parse(lastActivity(b)));
     const resolvedN = M.tks.filter((t) => t.status === 'resolved').length;
-    const supportBox = supportOn() ? `<section class="stats-section">
-        <h3>🎫 Atendimento <span class="muted small">· ${esc(per.label)}</span></h3>
+    const supportBox = supportOn() ? `<details class="stats-section pn-fold" id="pn-sec-support" data-fold="support" ${PANEL.open.has('support') ? 'open' : ''}>
+        <summary><h3>Atendimento <span class="muted small">· ${esc(per.label)}</span></h3></summary>
         <div class="chart-grid">
           <div class="card chart"><h4>Tickets no período</h4>
             <div class="kpi-row"><div><b>${M.tks.length}</b><span class="muted small">abertos</span></div><div><b>${resolvedN}</b><span class="muted small">já resolvidos</span></div>
               <div><b>${fmtHours(M.firstReply)}</b><span class="muted small">até a 1ª resposta (média)</span></div></div></div>
-          <div class="card chart"><h4>⏳ Parados há mais de 48 h <span class="muted small">(esperando a liderança)</span></h4>
+          <div class="card chart"><h4>Parados há mais de 48 h <span class="muted small">(esperando a liderança)</span></h4>
             ${stale.length ? `<ul class="plain-list">${stale.map((t) => `<li><a href="#/ticket/${t.id}">${esc(t.title)}</a> <span class="muted small">· sem resposta há ${fmtHours((now - Date.parse(lastActivity(t))) / 3600000)}</span></li>`).join('')}</ul>`
               : empty('Nenhum ticket parado. 🎉')}</div>
-        </div></section>` : '';
+        </div></details>` : '';
 
     // ----- Perfis incompletos -----
     const lastAttrUpdate = (m) => {
@@ -6315,7 +6337,7 @@
 
     // ----- Inativos -----
     const N = PANEL.inactiveN;
-    const lastN = past.filter((e) => e.attendance.length).sort((a, b) => Date.parse(b.starts_at) - Date.parse(a.starts_at)).slice(0, N);
+    const lastN = past.filter((e) => e.attendance.length && countsPresence(e)).sort((a, b) => Date.parse(b.starts_at) - Date.parse(a.starts_at)).slice(0, N);
     const oldest = lastN.length ? Date.parse(lastN[lastN.length - 1].starts_at) : 0;
     const lastPresence = (m) => past.filter((e) => e.attendance.some((a) => a.user_id === m.id && a.present)).map((e) => Date.parse(e.starts_at)).sort((a, b) => b - a)[0];
     const inactive = lastN.length < N ? [] : members.filter((m) => (Date.parse(m.created_at || 0) || 0) < oldest
@@ -6325,100 +6347,166 @@
       .sort((a, b) => (a.last || 0) - (b.last || 0) || byName(a.m, b.m));
 
     // ----- Tela -----
-    const cycleOpts = cycles.slice().reverse().map((c, i) => `<option value="${i === 0 ? 'cur' : c.id}" ${(i === 0 ? PANEL.sel === 'cur' : String(PANEL.sel) === String(c.id)) ? 'selected' : ''}>${esc(`${cycleName(c)} · ${spanText(c)}${i === 0 ? ' (atual)' : ''}`)}</option>`).join('');
+    const shortSide = { shadows: 'Sombras', immortal: 'Imortal' };
+    const ddmm = (t) => fmtShortDate(new Date(t).toISOString());
+    const cycleOpt = (c, cur) => `${SIDE[c.side]?.icon || ''} ${shortSide[c.side] || 'Ciclo'} · ${ddmm(c.from)} → ${cur || c.to === Infinity || c.to > now ? 'hoje' : ddmm(c.to - 1)}${cur ? ' (atual)' : ''}`;
+    const cycleOpts = cycles.slice().reverse().map((c, i) => `<option value="${i === 0 ? 'cur' : c.id}" ${(i === 0 ? PANEL.sel === 'cur' : String(PANEL.sel) === String(c.id)) ? 'selected' : ''}>${esc(cycleOpt(c, i === 0))}</option>`).join('');
     const weekN = per.cycle ? Math.floor((Math.min(per.to, now) - per.from) / (7 * DAY_MS)) + 1 : null;
+
+    // Lista curta com o resto recolhido (sem cortar ninguém)
+    const SHOW = 6;
+    const foldList = (rows, li, more) => `<ul class="plain-list">${rows.slice(0, SHOW).map(li).join('')}</ul>
+      ${rows.length > SHOW ? `<details class="more"><summary>${more(rows.length - SHOW)}</summary><ul class="plain-list">${rows.slice(SHOW).map(li).join('')}</ul></details>` : ''}`;
+    const todoPending = nextEv ? `<div class="card todo-item">
+        <div class="todo-head"><span class="todo-n ${pendingNames.length ? 'c-no' : 'c-yes'}">${pendingNames.length}</span>
+          <span>${pendingNames.length === 1 ? 'membro ainda não respondeu' : 'membros ainda não responderam'} a
+            <a href="#/evento/${nextEv.id}">${esc(nextEv.title)} ${fmtShortDate(nextEv.starts_at)}</a></span></div>
+        ${pendingNames.length ? `<div class="name-chips">${pendingNames.slice(0, 24).map((m) => `<span class="name-chip">${esc(displayName(m))}</span>`).join('')}
+            ${pendingNames.length > 24 ? `<span class="muted small">e mais ${pendingNames.length - 24}</span>` : ''}</div>
+          <button class="btn small" id="pn-copy-pending">📋 Copiar quem não respondeu</button>`
+          : '<div class="muted small">Todos os membros ativos já responderam. 🎉</div>'}
+      </div>` : '';
+    const todoInactive = `<div class="card todo-item">
+        <div class="todo-head"><span class="todo-n ${inactive.length ? 'c-no' : 'c-yes'}">${lastN.length < N ? '—' : inactive.length}</span>
+          <span>inativos: faltaram os últimos
+            <input type="number" id="pn-n" min="2" max="15" value="${N}" class="inline-num" aria-label="Quantidade de eventos para considerar inativo">
+            eventos com presença</span></div>
+        ${lastN.length < N ? `<div class="muted small">Ainda não há ${N} eventos com presença registrada.</div>`
+          : inactive.length ? `${foldList(inactive, (r) => `<li>${link(r.m)} <span class="muted small">· última presença: ${r.last ? dmy(r.last) : 'nunca'}${r.answered ? ` · respondeu ${r.answered} de ${N}` : ' · não respondeu nenhum'}</span></li>`, (n) => `Ver mais ${n}`)}
+            <button class="btn small" id="pn-copy-inactive">📋 Copiar lista</button>`
+          : '<div class="muted small">Ninguém faltou a todos esses eventos. 🎉</div>'}
+        <div class="muted small todo-note">Não conta ausência programada, quem entrou depois desses eventos nem a Torre Amaldiçoada.</div>
+      </div>`;
+    const todoProfiles = `<div class="card todo-item">
+        <div class="todo-head"><span class="todo-n ${incomplete.length ? 'c-gold' : 'c-yes'}">${incomplete.length}</span>
+          <span>${incomplete.length === 1 ? 'perfil incompleto ou desatualizado' : 'perfis incompletos ou desatualizados'}</span></div>
+        ${incomplete.length ? `${foldList(incomplete, (r) => `<li>${link(r.m)} <span class="muted small">· ${esc(r.miss.join(' · '))}</span></li>`, (n) => `Ver mais ${n}`)}
+            <button class="btn small" id="pn-copy-incomplete">📋 Copiar lista</button>`
+          : '<div class="muted small">Todos os perfis estão completos e atualizados. 🎉</div>'}
+        <div class="muted small todo-note">Desatualizado: atributos sem nenhuma alteração há mais de 30 dias.</div>
+      </div>`;
+
+    // Seções longas de retrospectiva: recolhíveis (lembra o que ficou aberto)
+    const fold = (id, title, sub, body) => `<details class="stats-section pn-fold" id="pn-sec-${id}" data-fold="${id}" ${PANEL.open.has(id) ? 'open' : ''}>
+        <summary><h3>${title} <span class="muted small">${sub}</span></h3></summary>${body}</details>`;
+    const sections = [['todo', 'Para fazer'], ['wars', 'Guerras'], ['eng', 'Engajamento'], ['comp', 'Composição'], ['evo', 'Evolução'], ['health', 'Saúde'],
+      ...(supportOn() ? [['support', 'Atendimento']] : [])];
+
+    const todoTotal = pendingNames.length + inactive.length + incomplete.length;
+    const lockIcon = '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M8 1a3.5 3.5 0 0 0-3.5 3.5V7H4a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1h-.5V4.5A3.5 3.5 0 0 0 8 1Zm2 6H6V4.5a2 2 0 1 1 4 0V7Z"/></svg>';
+
     main.innerHTML = `
-      <div class="page-head"><h1>Estatísticas do clã</h1>
-        ${can('rivals_view') ? '<a class="btn" href="#/rivais">🛡️ Clãs rivais</a>' : ''}
-        ${can('cycles') ? '<button class="btn" id="pn-cycles">🗓 Ciclos</button>' : ''}</div>
-      <div class="card panel-period">
-        <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center">
-          <label for="pn-sel" class="muted small">Período</label>
-          <select id="pn-sel">${cycleOpts}<option value="all" ${PANEL.sel === 'all' ? 'selected' : ''}>Todos os ciclos</option></select>
+      <header class="pn-head">
+        <div class="pn-title">
+          <span class="pn-seal">${lockIcon}Área restrita · líder e oficiais</span>
+          <h1>Estatísticas do clã</h1>
         </div>
-        <div class="panel-cycle">${cycles.length ? `<b>${esc(per.label)}</b> <span class="muted">· ${per.cycle ? spanText(per.cycle) : `${dmy(per.from)} → hoje`}</span>
-          ${per.cur ? ` <span class="badge">Semana ${weekN}</span>` : ''}${prev ? '<div class="muted small">As setas comparam com o ciclo anterior.</div>' : ''}`
-          : `<span class="c-no">Nenhum ciclo cadastrado.</span> <span class="muted small">Mostrando os últimos 45 dias.${can('cycles') ? ' Cadastre o ciclo atual em 🗓 Ciclos.' : ''}</span>`}</div>
-      </div>
+        <div class="pn-period">
+          <div class="pn-period-row">
+            <label for="pn-sel" class="muted small">Período</label>
+            <select id="pn-sel">${cycleOpts}<option value="all" ${PANEL.sel === 'all' ? 'selected' : ''}>Todos os ciclos</option></select>
+          </div>
+          <div class="panel-cycle">${cycles.length ? `<b>${esc(per.label)}</b> <span class="muted">· ${per.cycle ? spanText(per.cycle) : `${dmy(per.from)} → hoje`}</span>
+            ${per.cur ? ` <span class="badge">Semana ${weekN}</span>` : ''}${prev ? ' <span class="muted small">· ▲▼ comparam com o ciclo anterior</span>' : ''}`
+            : `<span class="c-no">Nenhum ciclo cadastrado.</span> <span class="muted small">Mostrando os últimos 45 dias.${can('cycles') ? ' Cadastre o ciclo atual em 🗓 Ciclos.' : ''}</span>`}</div>
+        </div>
+        <div class="pn-actions">
+          ${can('rivals_view') ? '<a class="btn" href="#/rivais">🛡️ Clãs rivais</a>' : ''}
+          ${can('cycles') ? '<button class="btn" id="pn-cycles">🗓 Ciclos</button>' : ''}
+        </div>
+      </header>
+      ${failed.length ? `<div class="card pn-warn" role="alert">⚠️ Não foi possível carregar: ${esc(failed.join(', '))}. Alguns números abaixo podem estar incompletos. <button class="btn small" id="pn-retry">Tentar de novo</button></div>` : ''}
+      <div class="pn-shell">
+      <nav class="pn-nav" aria-label="Seções das estatísticas">${sections.map(([id, label]) => `<button type="button" class="pn-jump" data-jump="${id}"><span>${label}</span>${id === 'todo' && todoTotal ? `<span class="pn-count" aria-label="${todoTotal} itens">${todoTotal}</span>` : ''}</button>`).join('')}</nav>
+      <div class="pn-body">
       ${kpis}
-      <section class="stats-section">
-        <h3>⚔️ Guerras <span class="muted small">· ${esc(per.label)}</span></h3>
+      <section class="stats-section todo" id="pn-sec-todo">
+        <h3>Para fazer</h3>
+        <div class="todo-grid">${todoPending}${todoInactive}${todoProfiles}</div>
+      </section>
+      <section class="stats-section" id="pn-sec-wars">
+        <h3>Guerras <span class="muted small">· ${esc(per.label)}</span></h3>
         <div class="chart-grid">
           <div class="card chart"><h4>Resultados</h4>${seq}</div>
           ${cycleBars ? `<div class="card chart"><h4>Vitórias e derrotas por ciclo</h4>${cycleBars}</div>` : ''}
-          <div class="card chart"><h4>🛡️ Adversários</h4>${oppTable}</div>
-          <div class="card chart"><h4>🎯 Placar</h4>${scoreBox}</div>
-          <div class="card chart"><h4>👥 Presença × resultado</h4>${presBox}</div>
+          <div class="card chart"><h4>Adversários</h4>${oppTable}</div>
+          <div class="card chart"><h4>Placar</h4>${scoreBox}</div>
+          <div class="card chart"><h4>Presença × resultado</h4>${presBox}</div>
         </div>
       </section>
-      <section class="stats-section">
-        <h3>📈 Engajamento <span class="muted small">· ${esc(per.label)}</span>
-          <select class="inline" id="pn-type" aria-label="Tipo de evento">
-            <option value="">Todos os tipos</option>
+      <section class="stats-section" id="pn-sec-eng">
+        <h3>Engajamento <span class="muted small">· ${esc(per.label)}</span>
+          <span class="pn-filter"><select class="inline" id="pn-type" aria-label="Tipo de evento (filtra só o Engajamento)">
+            <option value="">Todos os tipos${state.types.some((t) => norm(t.name) === 'torre amaldicoada') ? ' (presença sem Torre)' : ''}</option>
             ${state.types.map((t) => `<option value="${t.id}" ${PANEL.type === String(t.id) ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}
             ${hasUntyped ? `<option value="none" ${PANEL.type === 'none' ? 'selected' : ''}>Sem tipo</option>` : ''}
-          </select></h3>
+          </select><span class="muted small">filtra só esta seção</span></span></h3>
         <div class="chart-grid">
           <div class="card chart"><h4>Presença por evento</h4>${presenceChart}</div>
-          <div class="card chart"><h4>Respostas por evento</h4>${respChart}${pendingBox}</div>
-          <div class="card chart"><h4>🏆 Mais presentes</h4>${best.length ? rankBars(best) : empty('Sem presença registrada no período.')}</div>
-          <div class="card chart"><h4>⚠️ Mais faltam</h4>${worst.length ? rankBars(worst) : empty(best.length ? 'Todos já aparecem no ranking ao lado.' : 'Sem presença registrada no período.')}</div>
+          <div class="card chart"><h4>Respostas por evento</h4>${respChart}</div>
+          <div class="card chart"><h4>Mais presentes</h4>${best.length ? rankBars(best) : empty('Sem presença registrada no período.')}</div>
+          <div class="card chart"><h4>Mais faltam</h4>${worst.length ? rankBars(worst) : empty(best.length ? 'Todos já aparecem no ranking ao lado.' : 'Sem presença registrada no período.')}</div>
         </div>
       </section>
-      <section class="stats-section">
-        <h3>🧙 Composição do clã <span class="muted small">· hoje · ${members.length} membros ativos</span></h3>
-        <div class="chart-grid">
+      ${fold('comp', 'Composição do clã', `· hoje · ${members.length} membros ativos`, `<div class="chart-grid">
           <div class="card chart"><h4>Membros por classe</h4>${classChart}
             ${noClass ? `<div class="chart-foot">${noClass} membro(s) ainda sem classe informada</div>` : ''}</div>
           <div class="card chart"><h4>Distribuição de Ressonância</h4>${resChart}${resSummary}</div>
-        </div>
-      </section>
-      <section class="stats-section">
-        <h3>💪 Evolução <span class="muted small">· ${esc(per.label)}</span></h3>
-        <div class="chart-grid evo">
+        </div>`)}
+      ${fold('evo', 'Evolução', `· ${esc(per.label)}`, `<div class="chart-grid evo">
           <div class="card chart wide"><h4>Ressonância média do clã</h4>${evoChart}
             <div class="muted small">Considera os membros ativos de hoje. Antes da primeira atualização de cada um, vale o primeiro valor informado.</div></div>
-          <div class="card chart wide"><h4>🔥 Quem mais evoluiu no período</h4>
-            <div class="evo-tabs" role="tablist">${ATTRS.slice().sort((a, b) => (a.key === 'resonance' ? -1 : b.key === 'resonance' ? 1 : 0))
-              .map((a) => `<button type="button" class="evo-tab" role="tab" data-pn-attr="${a.key}" aria-selected="${a.key === gAttr.key}">${esc(a.label)}</button>`).join('')}</div>
+          <div class="card chart wide"><h4>Quem mais evoluiu no período</h4>
+            <div class="evo-tabs" role="group" aria-label="Atributo">${ATTRS.slice().sort((a, b) => (a.key === 'resonance' ? -1 : b.key === 'resonance' ? 1 : 0))
+              .map((a) => `<button type="button" class="evo-tab" data-pn-attr="${a.key}" aria-pressed="${a.key === gAttr.key}">${esc(a.label)}</button>`).join('')}</div>
             ${gainChart}</div>
-        </div>
-      </section>
-      <section class="stats-section">
-        <h3>🫀 Saúde do clã <span class="muted small">· ${esc(per.label)}</span></h3>
-        <div class="chart-grid">
+        </div>`)}
+      ${fold('health', 'Saúde do clã', `· ${esc(per.label)} · +${M.joins.length} entraram · −${M.exits.length} saíram`, `<div class="chart-grid">
           <div class="card chart wide"><h4>Membros ativos</h4>${healthChart}</div>
-          <div class="card chart"><h4>✅ Entraram (${M.joins.length})</h4>${moveList(M.joins, 'in')}</div>
-          <div class="card chart"><h4>🚪 Saíram (${M.exits.length})</h4>${moveList(M.exits, 'out')}</div>
-        </div>
-      </section>
+          <div class="card chart"><h4>Entraram (${M.joins.length})</h4>${moveList(M.joins, 'in')}</div>
+          <div class="card chart"><h4>Saíram (${M.exits.length})</h4>${moveList(M.exits, 'out')}</div>
+        </div>`)}
       ${supportBox}
-      <section class="stats-section">
-        <h3>🔎 Atenção</h3>
-        <div class="chart-grid">
-          <div class="card chart"><h4>💤 Inativos
-              <span class="muted small">· faltaram os últimos <input type="number" id="pn-n" min="2" max="15" value="${N}" class="inline-num"> eventos com presença</span></h4>
-            ${lastN.length < N ? empty(`Ainda não há ${N} eventos com presença registrada.`) : inactive.length
-              ? `<ul class="plain-list">${inactive.map((r) => `<li>${link(r.m)} <span class="muted small">· última presença: ${r.last ? dmy(r.last) : 'nunca'}${r.answered ? ` · respondeu ${r.answered} de ${N}` : ' · não respondeu nenhum'}</span></li>`).join('')}</ul>
-                <button class="btn small" id="pn-copy-inactive">📋 Copiar lista</button>`
-              : empty('Ninguém faltou a todos esses eventos. 🎉')}
-            <div class="muted small">Não conta quem tinha ausência programada nem quem entrou depois desses eventos.</div></div>
-          <div class="card chart"><h4>📝 Perfis incompletos ou desatualizados (${incomplete.length})</h4>
-            ${incomplete.length ? `<ul class="plain-list">${incomplete.slice(0, 30).map((r) => `<li>${link(r.m)} <span class="muted small">· ${esc(r.miss.join(' · '))}</span></li>`).join('')}</ul>
-              ${incomplete.length > 30 ? `<div class="muted small">e mais ${incomplete.length - 30}…</div>` : ''}<button class="btn small" id="pn-copy-incomplete">📋 Copiar lista</button>`
-              : empty('Todos os perfis estão completos e atualizados. 🎉')}
-            <div class="muted small">Desatualizado: atributos sem nenhuma alteração há mais de 30 dias.</div></div>
-        </div>
-      </section>`;
+      </div></div>`;
 
+    $('#pn-retry')?.addEventListener('click', () => viewPanel().catch(fail));
     $('#pn-sel').addEventListener('change', (e) => { PANEL.sel = e.target.value; viewPanel().catch(fail); });
-    $('#pn-n')?.addEventListener('change', (e) => { PANEL.inactiveN = Math.min(15, Math.max(2, Number(e.target.value) || 3)); viewPanel().catch(fail); });
+    $('#pn-n')?.addEventListener('change', (e) => {
+      PANEL.inactiveN = Math.min(15, Math.max(2, Number(e.target.value) || 3));
+      const y = window.scrollY;
+      viewPanel().then(() => window.scrollTo(0, y)).catch(fail);
+    });
     $('#pn-cycles')?.addEventListener('click', () => openCyclesDialog(cycles, () => viewPanel()));
     $('#pn-copy-inactive')?.addEventListener('click', () => copy([`**Inativos: faltaram os últimos ${N} eventos**`, ...inactive.map((r) => `• ${displayName(r.m)}`)].join('\n'), 'Lista copiada'));
     $('#pn-copy-incomplete')?.addEventListener('click', () => copy(['**Perfis para atualizar no site**', ...incomplete.map((r) => `• ${displayName(r.m)} (${r.miss.join(', ')})`)].join('\n'), 'Lista copiada'));
     $('#pn-copy-in')?.addEventListener('click', () => copy(moveCopy(M.joins, 'in'), 'Lista copiada'));
     $('#pn-copy-out')?.addEventListener('click', () => copy(moveCopy(M.exits, 'out'), 'Lista copiada'));
-    $('#pn-type').addEventListener('change', (e) => { PANEL.type = e.target.value; viewPanel().catch(fail); });
+    $('#pn-type').addEventListener('change', (e) => {
+      PANEL.type = e.target.value;
+      const y = window.scrollY;
+      viewPanel().then(() => window.scrollTo(0, y)).catch(fail);
+    });
+    main.querySelectorAll('[data-fold]').forEach((d) => d.addEventListener('toggle', () => {
+      if (d.open) PANEL.open.add(d.dataset.fold); else PANEL.open.delete(d.dataset.fold);
+    }));
+    main.querySelectorAll('[data-jump]').forEach((b) => b.addEventListener('click', () => {
+      const sec = $(`#pn-sec-${b.dataset.jump}`);
+      if (!sec) return;
+      if (sec.tagName === 'DETAILS') sec.open = true;
+      sec.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    }));
+    // Menu lateral: marca a seção que está na tela
+    PANEL.io?.disconnect();
+    if ('IntersectionObserver' in window) {
+      const jumps = [...main.querySelectorAll('[data-jump]')];
+      PANEL.io = new IntersectionObserver((entries) => {
+        const vis = entries.filter((en) => en.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+        if (!vis) return;
+        const id = vis.target.id.replace('pn-sec-', '');
+        jumps.forEach((b) => (b.dataset.jump === id ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
+      }, { rootMargin: '-120px 0px -60% 0px' });
+      main.querySelectorAll('.stats-section[id^="pn-sec-"]').forEach((s) => PANEL.io.observe(s));
+    }
     main.querySelectorAll('[data-pn-attr]').forEach((b) => b.addEventListener('click', () => {
       if (PANEL.attr === b.dataset.pnAttr) return;
       PANEL.attr = b.dataset.pnAttr;
@@ -7753,6 +7841,7 @@
     if (state.user && isMember()) await Promise.all([loadRecruits(), loadTickets(), loadBell(), loadBadges(), loadLeaves()]);
     bellOpen = false;
     renderHeader(key);
+    document.body.classList.toggle('route-panel', key === 'panel' && !!state.user && isMember()); // visual próprio da área da liderança
     if (!state.user) return viewLogin();
     if (!isMember()) return state.me?.role === 'former' ? viewFormer() : viewPending();
     if (myLeave()) return viewLeaving();
