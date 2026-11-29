@@ -1572,3 +1572,18 @@ body.route-panel .pn-jump .pn-count {
 .pn-gain-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
 .pn-gain-head h4 { margin: 0 !important; }
 .pn-gain-head select { width: auto; font-size: .85rem; }
+/* Para fazer: quadros da mesma altura, botões sempre no rodapé */
+body.route-panel .todo-grid { align-items: stretch; }
+body.route-panel .todo-item { display: flex; flex-direction: column; gap: 10px; }
+body.route-panel .todo-foot { margin-top: auto; }
+body.route-panel .todo-foot + .todo-note { margin-top: 0; }
+.more-chip { cursor: pointer; font: inherit; font-size: .85rem; font-weight: 600; color: var(--gold); border-color: rgba(220, 170, 82, .45); background: rgba(220, 170, 82, .08); }
+.more-chip:hover { background: rgba(220, 170, 82, .16); }
+.more-chip:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.pn-all { max-height: min(60vh, 520px); overflow: auto; margin: 6px 0 14px; }
+.pn-all .plain-list { margin: 0; }
+body.route-panel .todo-item > .todo-head { order: 0; }
+body.route-panel .todo-item > .todo-note { order: 1; margin-top: -4px; }
+body.route-panel .todo-item > * { order: 2; }
+body.route-panel .todo-item > .todo-head, body.route-panel .todo-item > .todo-note { order: 0; }
+body.route-panel #dlg h3 { font-family: "Inter", system-ui, sans-serif; letter-spacing: 0; font-size: 1.05rem; padding-right: 32px; }

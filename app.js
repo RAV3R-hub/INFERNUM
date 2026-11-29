@@ -6356,17 +6356,21 @@
     const cycleOpts = cycles.slice().reverse().map((c, i) => `<option value="${i === 0 ? 'cur' : c.id}" ${(i === 0 ? PANEL.sel === 'cur' : String(PANEL.sel) === String(c.id)) ? 'selected' : ''}>${esc(cycleOpt(c, i === 0))}</option>`).join('');
     const weekN = per.cycle ? Math.floor((Math.min(per.to, now) - per.from) / (7 * DAY_MS)) + 1 : null;
 
-    // Lista curta com o resto recolhido (sem cortar ninguém)
-    const SHOW = 6;
-    const foldList = (rows, li, more) => `<ul class="plain-list">${rows.slice(0, SHOW).map(li).join('')}</ul>
-      ${rows.length > SHOW ? `<details class="more"><summary>${more(rows.length - SHOW)}</summary><ul class="plain-list">${rows.slice(SHOW).map(li).join('')}</ul></details>` : ''}`;
+    // Quadros de mesma altura: mostra só o começo da lista e um "+N" que abre o resto num popup
+    const CHIP_MAX = 12; const LIST_MAX = 4;
+    const moreBtn = (n, id) => `<button type="button" class="name-chip more-chip" id="${id}" aria-label="Ver os outros ${n}">+${n}</button>`;
+    const shortList = (rows, li, id) => `<ul class="plain-list">${rows.slice(0, LIST_MAX).map(li).join('')}</ul>
+      ${rows.length > LIST_MAX ? `<div>${moreBtn(rows.length - LIST_MAX, id)}</div>` : ''}`;
+    const inactiveLi = (r) => `<li>${link(r.m)} <span class="muted small">· última presença: ${r.last ? dmy(r.last) : 'nunca'}${r.answered ? ` · respondeu ${r.answered} de ${N}` : ' · não respondeu nenhum'}</span></li>`;
+    const incompleteLi = (r) => `<li>${link(r.m)} <span class="muted small">· ${esc(r.miss.join(' · '))}</span></li>`;
+    const pendingChip = (m) => `<span class="name-chip">${esc(displayName(m))}</span>`;
     const todoPending = nextEv ? `<div class="card todo-item">
         <div class="todo-head"><span class="todo-n ${pendingNames.length ? 'c-no' : 'c-yes'}">${pendingNames.length}</span>
           <span>${pendingNames.length === 1 ? 'membro ainda não respondeu' : 'membros ainda não responderam'} a
             <a href="#/evento/${nextEv.id}">${esc(nextEv.title)} ${fmtShortDate(nextEv.starts_at)}</a></span></div>
-        ${pendingNames.length ? `<div class="name-chips">${pendingNames.slice(0, 24).map((m) => `<span class="name-chip">${esc(displayName(m))}</span>`).join('')}
-            ${pendingNames.length > 24 ? `<span class="muted small">e mais ${pendingNames.length - 24}</span>` : ''}</div>
-          <button class="btn small" id="pn-copy-pending">📋 Copiar quem não respondeu</button>`
+        ${pendingNames.length ? `<div class="name-chips">${pendingNames.slice(0, CHIP_MAX).map(pendingChip).join('')}
+            ${pendingNames.length > CHIP_MAX ? moreBtn(pendingNames.length - CHIP_MAX, 'pn-more-pending') : ''}</div>
+          <div class="todo-foot"><button class="btn small" id="pn-copy-pending">📋 Copiar quem não respondeu</button></div>`
           : '<div class="muted small">Todos os membros ativos já responderam. 🎉</div>'}
       </div>` : '';
     const todoInactive = `<div class="card todo-item">
@@ -6375,16 +6379,16 @@
             <input type="number" id="pn-n" min="2" max="15" value="${N}" class="inline-num" aria-label="Quantidade de eventos para considerar inativo">
             eventos com presença</span></div>
         ${lastN.length < N ? `<div class="muted small">Ainda não há ${N} eventos com presença registrada.</div>`
-          : inactive.length ? `${foldList(inactive, (r) => `<li>${link(r.m)} <span class="muted small">· última presença: ${r.last ? dmy(r.last) : 'nunca'}${r.answered ? ` · respondeu ${r.answered} de ${N}` : ' · não respondeu nenhum'}</span></li>`, (n) => `Ver mais ${n}`)}
-            <button class="btn small" id="pn-copy-inactive">📋 Copiar lista</button>`
+          : inactive.length ? `${shortList(inactive, inactiveLi, 'pn-more-inactive')}
+            <div class="todo-foot"><button class="btn small" id="pn-copy-inactive">📋 Copiar lista</button></div>`
           : '<div class="muted small">Ninguém faltou a todos esses eventos. 🎉</div>'}
         <div class="muted small todo-note">Não conta ausência programada, quem entrou depois desses eventos nem a Torre Amaldiçoada.</div>
       </div>`;
     const todoProfiles = `<div class="card todo-item">
         <div class="todo-head"><span class="todo-n ${incomplete.length ? 'c-gold' : 'c-yes'}">${incomplete.length}</span>
           <span>${incomplete.length === 1 ? 'perfil incompleto ou desatualizado' : 'perfis incompletos ou desatualizados'}</span></div>
-        ${incomplete.length ? `${foldList(incomplete, (r) => `<li>${link(r.m)} <span class="muted small">· ${esc(r.miss.join(' · '))}</span></li>`, (n) => `Ver mais ${n}`)}
-            <button class="btn small" id="pn-copy-incomplete">📋 Copiar lista</button>`
+        ${incomplete.length ? `${shortList(incomplete, incompleteLi, 'pn-more-incomplete')}
+            <div class="todo-foot"><button class="btn small" id="pn-copy-incomplete">📋 Copiar lista</button></div>`
           : '<div class="muted small">Todos os perfis estão completos e atualizados. 🎉</div>'}
         <div class="muted small todo-note">Desatualizado: atributos sem nenhuma alteração há mais de 30 dias.</div>
       </div>`;
@@ -6522,9 +6526,20 @@
       PANEL.attr = e.target.value;
       $('#pn-gain').innerHTML = gainHtml(ATTRS.find((a) => a.key === PANEL.attr));
     });
-    $('#pn-copy-pending')?.addEventListener('click', () => {
-      copy([`**Ainda não responderam: ${nextEv.title} ${fmtShortDate(nextEv.starts_at)}**`, ...pendingNames.map((m) => `• ${displayName(m)}`)].join('\n'), 'Lista copiada');
+    const copyPending = () => copy([`**Ainda não responderam: ${nextEv.title} ${fmtShortDate(nextEv.starts_at)}**`, ...pendingNames.map((m) => `• ${displayName(m)}`)].join('\n'), 'Lista copiada');
+    $('#pn-copy-pending')?.addEventListener('click', copyPending);
+    // "+N": lista completa num popup centralizado, com o mesmo botão de copiar
+    const showAll = (title, body, onCopy) => openDialog(`<h3>${title}</h3><div class="pn-all">${body}</div>
+        <div class="row end"><button class="btn ghost" data-close>Fechar</button><button class="btn" id="pn-all-copy">📋 Copiar lista</button></div>`, (d) => {
+      $('#pn-all-copy', d).addEventListener('click', onCopy);
+      d.querySelectorAll('.pn-all a').forEach((a) => a.addEventListener('click', () => d.close()));
     });
+    $('#pn-more-pending')?.addEventListener('click', () => showAll(`${pendingNames.length} ainda não responderam a ${esc(nextEv.title)} ${fmtShortDate(nextEv.starts_at)}`,
+      `<div class="name-chips">${pendingNames.map(pendingChip).join('')}</div>`, copyPending));
+    $('#pn-more-inactive')?.addEventListener('click', () => showAll(`${inactive.length} inativos: faltaram os últimos ${N} eventos`,
+      `<ul class="plain-list">${inactive.map(inactiveLi).join('')}</ul>`, () => $('#pn-copy-inactive').click()));
+    $('#pn-more-incomplete')?.addEventListener('click', () => showAll(`${incomplete.length} perfis incompletos ou desatualizados`,
+      `<ul class="plain-list">${incomplete.map(incompleteLi).join('')}</ul>`, () => $('#pn-copy-incomplete').click()));
   }
 
   // Segundas-feiras para o início do ciclo: da desta semana até 1 ano atrás
