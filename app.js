@@ -5948,7 +5948,7 @@
     const pendingNames = nextEv ? members.filter((m) => !nextEv.rsvps.some((r) => r.user_id === m.id)).sort(byName) : [];
     const pendingBox = nextEv ? `<div class="pending-answer">
         <b>Ainda não responderam a <a href="#/evento/${nextEv.id}">${esc(nextEv.title)} ${fmtShortDate(nextEv.starts_at)}</a> (${pendingNames.length}):</b>
-        ${pendingNames.length ? `<div><button class="btn small" id="st-copy-pending">📋 Copiar lista de membros sem resposta</button></div>` : '<span class="c-yes"> todos responderam! 🎉</span>'}
+        ${pendingNames.length ? `<div><button class="btn small" id="st-copy-pending">Copiar lista de membros sem resposta</button></div>` : '<span class="c-yes"> todos responderam! 🎉</span>'}
       </div>` : '';
 
     const freq = computeFrequency(evs, members).filter((r) => r.total);
@@ -6431,7 +6431,7 @@
       </header>
       ${failed.length ? `<div class="card pn-warn" role="alert">⚠️ Não foi possível carregar: ${esc(failed.join(', '))}. Alguns números abaixo podem estar incompletos. <button class="btn small" id="pn-retry">Tentar de novo</button></div>` : ''}
       <div class="pn-shell">
-      <nav class="pn-nav" aria-label="Seções das estatísticas">${sections.map(([id, label]) => `<button type="button" class="pn-jump" data-jump="${id}"><span>${label}</span>${id === 'todo' && todoTotal ? `<span class="pn-count" aria-label="${todoTotal} itens">${todoTotal}</span>` : ''}</button>`).join('')}</nav>
+      <nav class="pn-nav" aria-label="Seções das estatísticas">${sections.map(([id, label]) => `<button type="button" class="pn-jump" data-jump="${id}"><span>${label}</span>${id === 'todo' && todoTotal ? `<span class="pn-count" aria-hidden="true">${todoTotal}</span><span class="sr">, ${todoTotal} itens</span>` : ''}</button>`).join('')}</nav>
       <div class="pn-body">
       ${kpis}
       <section class="stats-section todo" id="pn-sec-todo">
@@ -6763,9 +6763,16 @@
   function railTrack(name, root, prefix) {
     const jumps = [...root.querySelectorAll('[data-jump]')];
     const secs = [...root.querySelectorAll(`[id^="${prefix}"]`)];
+    let lock = null; let lockT = 0;
+    const setCur = (id) => jumps.forEach((x) => (x.dataset.jump === id ? x.setAttribute('aria-current', 'true') : x.removeAttribute('aria-current')));
     jumps.forEach((b) => b.addEventListener('click', () => {
       const sec = document.getElementById(prefix + b.dataset.jump);
       if (!sec) return;
+      lock = b.dataset.jump; setCur(lock);
+      clearTimeout(lockT);
+      const unlock = () => { clearTimeout(lockT); lockT = setTimeout(() => { lock = null; }, 150); };
+      window.addEventListener('scrollend', unlock, { once: true });
+      lockT = setTimeout(() => { lock = null; }, 1500);
       if (sec.tagName === 'DETAILS') sec.open = true;
       sec.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
     }));
@@ -6779,10 +6786,11 @@
         return;
       }
       // a seção atual é a última cujo título já passou do terço de cima da tela
+      if (lock) { setCur(lock); return; }
       const lim = window.innerHeight * 0.35;
-      const cur = secs.filter((s) => s.getBoundingClientRect().top <= lim).pop() || secs[0];
-      const id = cur.id.slice(prefix.length);
-      jumps.forEach((b) => (b.dataset.jump === id ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
+      const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      const cur = (atEnd && window.scrollY > 0 ? secs[secs.length - 1] : null) || secs.filter((s) => s.getBoundingClientRect().top <= lim).pop() || secs[0];
+      setCur(cur.id.slice(prefix.length));
     };
     const handler = () => { if (!raf) raf = requestAnimationFrame(mark); };
     RAIL[name] = handler;
@@ -7394,9 +7402,9 @@
           <h1>Membros</h1>
         </div>
         <p class="mb-kpis">
-          <span><b>${active.length}</b> ativos</span>
+          <span><b>${active.length}</b> ${active.length === 1 ? 'ativo' : 'ativos'}</span>
           <span><b>${active.filter((m) => ['officer', 'leader'].includes(m.role)).length}</b> na liderança</span>
-          <span><b>${fCount('absent')}</b> ausentes hoje</span>
+          <span><b>${fCount('absent')}</b> ${fCount('absent') === 1 ? 'ausente' : 'ausentes'} hoje</span>
           ${todoTotal ? `<span class="mb-kpi-todo"><b>${todoTotal}</b> ${todoTotal > 1 ? 'pendências' : 'pendência'}</span>` : ''}
         </p>
         <div class="pn-actions">
@@ -7404,7 +7412,7 @@
         </div>
       </header>
       <div class="pn-shell">
-        <nav class="pn-nav" aria-label="Seções de Membros">${sections.map(([id, label]) => `<button type="button" class="pn-jump" data-jump="${id}"><span>${label}</span>${id === 'todo' ? `<span class="pn-count" aria-label="${todoTotal} itens">${todoTotal}</span>` : ''}</button>`).join('')}</nav>
+        <nav class="pn-nav" aria-label="Seções de Membros">${sections.map(([id, label]) => `<button type="button" class="pn-jump" data-jump="${id}"><span>${label}</span>${id === 'todo' ? `<span class="pn-count" aria-hidden="true">${todoTotal}</span><span class="sr">, ${todoTotal} ${todoTotal > 1 ? 'pendências' : 'pendência'}</span>` : ''}</button>`).join('')}</nav>
         <div class="pn-body">
           ${todoTotal ? `<section class="mb-sec" id="mb-sec-todo">
             <h2>Pendências</h2>
@@ -7441,12 +7449,12 @@
               ${isOfficer() ? `<label class="sr" for="m-search">Buscar membro</label><input type="search" id="m-search" class="search" placeholder="Buscar por nome atual ou antigo…" value="${esc(M.q)}">` : ''}
               <div class="evo-tabs mb-filters" role="group" aria-label="Filtrar a lista de membros">
                 <button type="button" class="evo-tab" data-mb-f="" aria-pressed="${!M.f}">Todos</button>
-                ${FILTERS.map(([f, label]) => `<button type="button" class="evo-tab" data-mb-f="${f}" aria-pressed="${M.f === f}">${label} <span class="mb-f-n">${fCount(f)}</span></button>`).join('')}
+                ${FILTERS.map(([f, label]) => `<button type="button" class="evo-tab" data-mb-f="${f}" aria-pressed="${M.f === f}"${!fCount(f) && M.f !== f ? ' disabled' : ''}>${label} <span class="mb-f-n">${fCount(f)}</span></button>`).join('')}
               </div>
             </div>
             <p class="mb-count muted small" aria-live="polite"></p>
             <div class="card mb-list">${active.map((m) => row(m, roleControl(m))).join('')}</div>
-            <p class="muted mb-empty" hidden>Nenhum membro ativo com esse filtro.</p>
+            <p class="muted mb-empty" hidden><span>Nenhum membro ativo com esse filtro.</span> <button type="button" class="btn small" id="mb-clear">Mostrar todos</button></p>
           </section>
           ${pilotOnly.length ? `<details class="former-box pilot-box mb-sec" id="mb-sec-pilots"${M.q || M.pilotOpen ? ' open' : ''}>
             <summary><h2>Só pilotos (${pilotOnly.length})</h2> <span class="muted small">· respondem só pelas contas que pilotam e não contam como membros</span></summary>
@@ -7487,7 +7495,10 @@
       const listRows = [...main.querySelectorAll('.mb-list .member')];
       const shown = listRows.filter((r) => !r.hidden).length;
       const cnt = main.querySelector('.mb-count');
-      if (cnt) cnt.textContent = q || M.f ? `Mostrando ${shown} de ${listRows.length}` : '';
+      const elsewhere = q ? [['#mb-sec-pilots', 'Só pilotos'], ['#mb-sec-former', 'Ex-membros'], ['#mb-sec-join', 'Aprovações']]
+        .map(([sel, label]) => [label, [...(main.querySelector(sel)?.querySelectorAll('.member, .join-row') || [])].filter((r) => !r.hidden).length])
+        .filter(([, n]) => n).map(([label, n]) => `${n} em ${label}`) : [];
+      if (cnt) cnt.textContent = q || M.f ? `Mostrando ${shown} de ${listRows.length}${elsewhere.length ? ` · também ${elsewhere.join(', ')}` : ''}` : '';
       main.querySelector('.mb-list').hidden = !shown;
       main.querySelector('.mb-empty').hidden = !!shown;
       // Histórico de aprovações: filtra pela busca e por quem aprovou
@@ -7501,6 +7512,13 @@
     $('#mb-sec-former')?.addEventListener('toggle', (e) => { M.formerOpen = e.target.open; });
     $('#join-by')?.addEventListener('change', (e) => { M.joinBy = e.target.value; applySearch(); });
     $('#m-search')?.addEventListener('input', (e) => { M.q = e.target.value; applySearch(); });
+    $('#mb-clear')?.addEventListener('click', () => {
+      M.f = ''; M.q = '';
+      const si = $('#m-search'); if (si) si.value = '';
+      main.querySelectorAll('[data-mb-f]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.mbF === '')));
+      applySearch();
+      main.querySelector('[data-mb-f=""]')?.focus();
+    });
     main.querySelectorAll('[data-mb-f]').forEach((b) => b.addEventListener('click', () => {
       M.f = M.f === b.dataset.mbF ? '' : b.dataset.mbF;
       main.querySelectorAll('[data-mb-f]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.mbF === M.f)));
