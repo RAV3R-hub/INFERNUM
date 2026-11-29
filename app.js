@@ -5912,7 +5912,7 @@
       const step = [100, 250, 500, 1000, 2000, 5000].find((s) => Math.floor(hi / s) - Math.floor(lo / s) + 1 <= 8) || 10000;
       const bins = [];
       for (let b = Math.floor(lo / step) * step; b <= hi; b += step) bins.push({ from: b, to: b + step - 1, n: res.filter((v) => v >= b && v < b + step).length });
-      resChart = vcols(bins.map((b) => ({ label: intFmt(b.from), title: `${intFmt(b.from)} a ${intFmt(b.to)}: ${b.n} membro(s)`, bars: [{ v: b.n, cls: 'pres' }] })));
+      resChart = vcols(bins.map((b) => ({ label: intFmt(b.from), title: `${intFmt(b.from)} a ${intFmt(b.to)}: ${b.n} ${b.n === 1 ? 'membro' : 'membros'}`, bars: [{ v: b.n, cls: 'pres' }] })));
       const median = res.length % 2 ? res[(res.length - 1) / 2] : (res[res.length / 2 - 1] + res[res.length / 2]) / 2;
       resSummary = `<div class="chart-foot">Média <b>${intFmt(res.reduce((s, v) => s + v, 0) / res.length)}</b> · Mediana <b>${intFmt(median)}</b> · Menor <b>${intFmt(lo)}</b> · Maior <b>${intFmt(hi)}</b></div>`;
     }
@@ -5998,7 +5998,7 @@
         <h3>Composição do clã <span class="muted small">· ${members.length} membros ativos</span></h3>
         <div class="chart-grid">
           <div class="card chart"><h4>Membros por classe</h4>${classChart}
-            ${noClass ? `<div class="chart-foot">${noClass} membro(s) ainda sem classe informada</div>` : ''}</div>
+            ${noClass ? `<div class="chart-foot">${noClass} ${noClass === 1 ? 'membro' : 'membros'} ainda sem classe informada</div>` : ''}</div>
           <div class="card chart"><h4>Distribuição de Ressonância</h4>${resChart}${resSummary}</div>
         </div>
       </section>
@@ -6248,7 +6248,7 @@
     const counts = CLASSES.map((c) => ({ c, n: members.filter((m) => m.char_class === c.key).length }))
       .sort((a, b) => b.n - a.n || a.c.label.localeCompare(b.c.label, 'pt-BR'));
     const noClass = members.filter((m) => !CLASS[m.char_class]).length;
-    const classChart = hbars(counts.map(({ c, n }) => ({ label: c.label, labelHtml: `${classTag(c.key)} ${esc(c.label)}`, value: n, color: c.color, title: `${c.label}: ${n} membro(s)` })));
+    const classChart = hbars(counts.map(({ c, n }) => ({ label: c.label, labelHtml: `${classTag(c.key)} ${esc(c.label)}`, value: n, color: c.color, title: `${c.label}: ${n} ${n === 1 ? 'membro' : 'membros'}` })));
     const res = members.map((m) => Number(m.resonance)).filter((v) => Number.isFinite(v) && v > 0).sort((a, b) => a - b);
     let resChart = empty('Ninguém informou a Ressonância ainda.');
     let resSummary = '';
@@ -6257,7 +6257,7 @@
       const step = [100, 250, 500, 1000, 2000, 5000].find((s) => Math.floor(hi / s) - Math.floor(lo / s) + 1 <= 8) || 10000;
       const bins = [];
       for (let b = Math.floor(lo / step) * step; b <= hi; b += step) bins.push({ from: b, to: b + step - 1, n: res.filter((v) => v >= b && v < b + step).length });
-      resChart = vcols(bins.map((b) => ({ label: intFmt(b.from), title: `${intFmt(b.from)} a ${intFmt(b.to)}: ${b.n} membro(s)`, bars: [{ v: b.n, cls: 'pres' }] })));
+      resChart = vcols(bins.map((b) => ({ label: intFmt(b.from), title: `${intFmt(b.from)} a ${intFmt(b.to)}: ${b.n} ${b.n === 1 ? 'membro' : 'membros'}`, bars: [{ v: b.n, cls: 'pres' }] })));
       const median = res.length % 2 ? res[(res.length - 1) / 2] : (res[res.length / 2 - 1] + res[res.length / 2]) / 2;
       resSummary = `<div class="chart-foot">Média <b>${intFmt(res.reduce((s, v) => s + v, 0) / res.length)}</b> · Mediana <b>${intFmt(median)}</b> · Menor <b>${intFmt(lo)}</b> · Maior <b>${intFmt(hi)}</b></div>`;
     }
@@ -6464,7 +6464,7 @@
       </section>
       ${fold('comp', 'Composição do clã', `· hoje · ${members.length} membros ativos`, `<div class="chart-grid">
           <div class="card chart"><h4>Membros por classe</h4>${classChart}
-            ${noClass ? `<div class="chart-foot">${noClass} membro(s) ainda sem classe informada</div>` : ''}</div>
+            ${noClass ? `<div class="chart-foot">${noClass} ${noClass === 1 ? 'membro' : 'membros'} ainda sem classe informada</div>` : ''}</div>
           <div class="card chart"><h4>Distribuição de Ressonância</h4>${resChart}${resSummary}</div>
         </div>`)}
       ${fold('evo', 'Evolução', `· ${esc(per.label)}`, `<div class="chart-grid evo">
@@ -6771,8 +6771,8 @@
       lock = b.dataset.jump; setCur(lock);
       clearTimeout(lockT);
       const unlock = () => { clearTimeout(lockT); lockT = setTimeout(() => { lock = null; }, 150); };
-      window.addEventListener('scrollend', unlock, { once: true });
-      lockT = setTimeout(() => { lock = null; }, 1500);
+      if ('onscrollend' in window) window.addEventListener('scrollend', unlock, { once: true });
+      lockT = setTimeout(() => { lock = null; }, 3000);
       if (sec.tagName === 'DETAILS') sec.open = true;
       sec.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
     }));
@@ -6787,7 +6787,8 @@
       }
       // a seção atual é a última cujo título já passou do terço de cima da tela
       if (lock) { setCur(lock); return; }
-      const lim = window.innerHeight * 0.35;
+      const top = $('.topbar')?.offsetHeight || 64;
+      const lim = Math.min(window.innerHeight * 0.35, top + 140);
       const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
       const cur = (atEnd && window.scrollY > 0 ? secs[secs.length - 1] : null) || secs.filter((s) => s.getBoundingClientRect().top <= lim).pop() || secs[0];
       setCur(cur.id.slice(prefix.length));
@@ -7385,17 +7386,17 @@
     const SORT_ICON = '<svg class="mb-sort-ic" viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="M2 4l3-3 3 3M2 6l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     const tRow = (m, i) => {
       const c = CLASS[m.char_class];
-      return `<tr class="member clickable" data-search="${esc(searchText(m))}" data-flags="${flags(m)}" data-cls="${esc(m.char_class || '')}" data-profile="${esc(m.id)}"
+      return `<tr role="row" class="member clickable" data-search="${esc(searchText(m))}" data-flags="${flags(m)}" data-cls="${esc(m.char_class || '')}" data-profile="${esc(m.id)}"
         data-order="${i}" data-name="${esc(norm(displayName(m)))}" data-clsname="${esc(c ? norm(c.label) : '')}" ${ATTRS.map((a, k) => `data-a${k}="${Number.isFinite(m[a.key]) ? m[a.key] : ''}"`).join(' ')}
         title="Abrir o perfil de ${esc(displayName(m))}">
-        <td class="mb-c-name"><div class="mb-who">${avatar(m, 'lg')}<div class="name"><a class="member-link" href="#/membro/${encodeURIComponent(m.id)}">${esc(displayName(m))}</a>${medalsHtml(m.id)} ${absTag(m)} ${noteBadge(m)} ${pilotLabel(m)} ${formerly(m)}
-          <small>${m.managed ? 'conta sem login' : (m.game_name ? esc(m.discord_name) : '')} ${phoneLink(m)}</small></div></div></td>
-        <td class="mb-c-cls">${c ? classTag(m.char_class) : '<span class="muted small">Não informada</span>'}</td>
-        ${ATTRS.map((a) => `<td class="num" data-l="${a.short}">${Number.isFinite(m[a.key]) ? fmtNum(m[a.key]) : '<span class="muted">—</span>'}</td>`).join('')}
-        <td class="mb-c-act"><div class="member-actions">${canEditMember(m) ? `<button class="btn small ghost" data-edit-member="${esc(m.id)}" title="Editar nick, codinome e atributos de ${esc(displayName(m))}">Editar</button>` : ''}${histBtn(m)}${roleControl(m)}</div></td>
+        <th scope="row" role="rowheader" class="mb-c-name"><div class="mb-who">${avatar(m, 'lg')}<div class="name"><a class="member-link" href="#/membro/${encodeURIComponent(m.id)}">${esc(displayName(m))}</a>${medalsHtml(m.id)} ${absTag(m)} ${noteBadge(m)} ${pilotLabel(m)} ${formerly(m)}
+          <small>${m.managed ? 'conta sem login' : (m.game_name ? esc(m.discord_name) : '')} ${phoneLink(m)}</small></div></div></th>
+        <td role="cell" class="mb-c-cls">${c ? classTag(m.char_class) : '<span class="muted small">Não informada</span>'}</td>
+        ${ATTRS.map((a) => `<td role="cell" class="num" data-l="${a.short}" aria-label="${esc(a.label)}: ${Number.isFinite(m[a.key]) ? fmtNum(m[a.key]) : 'não informado'}">${Number.isFinite(m[a.key]) ? fmtNum(m[a.key]) : '<span class="muted">—</span>'}</td>`).join('')}
+        <td role="cell" class="mb-c-act"><div class="member-actions">${canEditMember(m) ? `<button class="btn small ghost" data-edit-member="${esc(m.id)}" title="Editar nick, codinome e atributos de ${esc(displayName(m))}">Editar</button>` : ''}${histBtn(m)}${roleControl(m)}</div></td>
       </tr>`;
     };
-    const sortTh = (key, label, title) => `<th scope="col" class="${key.startsWith('a') ? 'num' : ''}" aria-sort="${M.sort === key ? (M.dir > 0 ? 'ascending' : 'descending') : 'none'}">
+    const sortTh = (key, label, title) => `<th scope="col" role="columnheader" class="${key.startsWith('a') ? 'num' : ''}" aria-sort="${M.sort === key ? (M.dir > 0 ? 'ascending' : 'descending') : 'none'}">
       <button type="button" class="mb-sort" data-mb-sort="${key}"${title ? ` title="${esc(title)}"` : ''}>${label}${SORT_ICON}</button></th>`;
     const FILTERS = [['officer', 'Oficiais e líder'], ['absent', 'Ausentes hoje'], ['note', 'Com anotação'], ['noclass', 'Sem classe']];
     const fCount = (f) => active.filter((m) => ` ${flags(m)} `.includes(` ${f} `)).length;
@@ -7471,13 +7472,13 @@
             <p class="mb-count muted small" aria-live="polite"></p>
             <label class="mb-sort-sel"><span class="muted small">Ordenar por</span>
               <select id="mb-sort-sel" class="inline">
-                <option value="">Cargo (padrão)</option><option value="name">Nome</option><option value="class">Classe</option>
+                <option value="">Cargo (padrão)</option><option value="__rev" hidden></option><option value="name">Nome</option><option value="class">Classe</option>
                 ${ATTRS.map((a, k) => `<option value="a${k}">${esc(a.label)} (maior primeiro)</option>`).join('')}
               </select></label>
-            <div class="card mb-list"><table class="mb-table">
+            <div class="card mb-list"><table class="mb-table" role="table">
               <caption class="sr">Membros ativos: classe e atributos. Os botões do cabeçalho ordenam a lista.</caption>
-              <thead><tr>${sortTh('name', 'Membro')}${sortTh('class', 'Classe')}${ATTRS.map((a, k) => sortTh(`a${k}`, a.short, a.label)).join('')}<th scope="col"><span class="sr">Ações</span></th></tr></thead>
-              <tbody>${active.map(tRow).join('')}</tbody>
+              <thead role="rowgroup"><tr role="row">${sortTh('name', 'Membro')}${sortTh('class', 'Classe')}${ATTRS.map((a, k) => sortTh(`a${k}`, a.short, a.label)).join('')}<th scope="col" role="columnheader"><span class="sr">Ações</span></th></tr></thead>
+              <tbody role="rowgroup">${active.map(tRow).join('')}</tbody>
             </table></div>
             <p class="muted mb-empty" hidden><span>Nenhum membro ativo com esse filtro.</span> <button type="button" class="btn small" id="mb-clear">Mostrar todos</button></p>
           </section>
@@ -7527,10 +7528,24 @@
       const listRows = [...main.querySelectorAll('.mb-list .member')];
       const shown = listRows.filter((r) => !r.hidden).length;
       const cnt = main.querySelector('.mb-count');
-      const elsewhere = q ? [['#mb-sec-pilots', 'Só pilotos'], ['#mb-sec-former', 'Ex-membros'], ['#mb-sec-join', 'Aprovações']]
-        .map(([sel, label]) => [label, [...(main.querySelector(sel)?.querySelectorAll('.member, .join-row') || [])].filter((r) => !r.hidden).length])
-        .filter(([, n]) => n).map(([label, n]) => `${n} em ${label}`) : [];
-      if (cnt) cnt.textContent = q || M.f ? `${clsQ ? `Classe ${clsQ.label}: ` : ''}Mostrando ${shown} de ${listRows.length}${elsewhere.length ? ` · também ${elsewhere.join(', ')}` : ''}` : '';
+      const elsewhere = q ? [['pilots', 'Só pilotos'], ['former', 'Ex-membros'], ['join', 'Aprovações']]
+        .map(([id, label]) => [label, [...(main.querySelector(`#mb-sec-${id}`)?.querySelectorAll('.member, .join-row') || [])].filter((r) => !r.hidden).length, id])
+        .filter(([, n]) => n) : [];
+      const fLabel = M.f ? FILTERS.find(([f]) => f === M.f)?.[1] : '';
+      const qLabel = clsQ ? `Classe ${clsQ.label}` : (q ? `“${M.q.trim()}”` : '');
+      const why = [fLabel, qLabel].filter(Boolean).join(' + ');
+      if (cnt) {
+        cnt.innerHTML = q || M.f ? `${esc(why)}: mostrando ${shown} de ${listRows.length}${elsewhere.length ? ` · também ${elsewhere.map(([label, n, id]) => `<button type="button" class="mb-goto" data-mb-goto="${id}">${n} em ${esc(label)}</button>`).join(', ')}` : ''}` : '';
+        cnt.querySelectorAll('[data-mb-goto]').forEach((b) => b.addEventListener('click', () => {
+          const sec = $(`#mb-sec-${b.dataset.mbGoto}`);
+          if (!sec) return;
+          if (sec.tagName === 'DETAILS') sec.open = true;
+          sec.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+        }));
+      }
+      const emptyTxt = main.querySelector('.mb-empty > span');
+      const who = clsQ ? `da classe ${clsQ.label}` : `com ${qLabel}`;
+      if (emptyTxt) emptyTxt.textContent = q && M.f ? `Ninguém ${who} no filtro “${fLabel}”.` : q ? `Nenhum membro ativo ${who}.` : 'Nenhum membro ativo com esse filtro.';
       main.querySelector('.mb-list').hidden = !shown;
       main.querySelector('.mb-empty').hidden = !!shown;
     };
@@ -7570,7 +7585,12 @@
       });
       // A lista do celular só mostra as ordens "padrão" (atributos do maior para o menor)
       const sel = $('#mb-sort-sel');
-      if (sel) sel.value = !k || (k.startsWith('a') ? M.dir < 0 : M.dir > 0) ? k : '';
+      if (sel) {
+        const plain = !k || (k.startsWith('a') ? M.dir < 0 : M.dir > 0);
+        const rev = sel.querySelector('option[value="__rev"]');
+        if (!plain && rev) rev.textContent = k.startsWith('a') ? `${ATTRS[+k.slice(1)].label} (menor primeiro)` : `${k === 'name' ? 'Nome' : 'Classe'} (Z–A)`;
+        sel.value = plain ? k : '__rev';
+      }
     };
     main.querySelectorAll('[data-mb-sort]').forEach((b) => b.addEventListener('click', () => {
       const k = b.dataset.mbSort;
@@ -7581,6 +7601,7 @@
       applySort();
     }));
     $('#mb-sort-sel')?.addEventListener('change', (e) => {
+      if (e.target.value === '__rev') return;
       M.sort = e.target.value; M.dir = M.sort.startsWith('a') ? -1 : 1;
       applySort();
     });
@@ -8222,6 +8243,10 @@
   }
 
   // Avisa antes de sair do painel de times com alterações não salvas
+  const topbarEl = document.querySelector('.topbar');
+  if (topbarEl && 'ResizeObserver' in window) {
+    new ResizeObserver(() => document.documentElement.style.setProperty('--topbar-h', `${Math.ceil(topbarEl.getBoundingClientRect().height)}px`)).observe(topbarEl);
+  }
   let lastHash = location.hash;
   const onTeamsPage = (h) => /^#\/evento\/\d+\/times$/.test(h);
   window.addEventListener('hashchange', async () => {

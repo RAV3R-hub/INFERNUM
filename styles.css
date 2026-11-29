@@ -1857,3 +1857,41 @@ body.route-panel .btn.danger { color: var(--no-text); }
 @media (max-width: 1099px) { .mb-sort-sel { display: flex; max-width: 420px; } .mb-sort-sel select { flex: 1 1 0; min-width: 0; } }
 /* Linha escondida pela busca ou filtro: vence o display da grade em qualquer largura */
 .mb-table tr.member[hidden] { display: none !important; }
+
+/* Membros: ajustes da terceira crítica */
+/* Topo do site entre o celular e telas largas: menu numa linha própria, deslizando para o lado */
+@media (min-width: 641px) and (max-width: 1279px) {
+  .topbar { row-gap: 2px; padding-bottom: 0; }
+  .topbar .nav { order: 3; flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 6px; }
+  .topbar .nav::-webkit-scrollbar { display: none; }
+  .topbar .nav a { flex: none; white-space: nowrap; }
+  .topbar .userbox { margin-left: auto; }
+}
+/* Saltos do trilho param logo abaixo do topo, seja qual for a altura dele */
+body.route-panel .mb-page [id^="mb-sec-"],
+body.route-panel .stats-section[id^="pn-sec-"],
+body.route-panel .rv-sec[id^="rv-sec-"] { scroll-margin-top: calc(var(--topbar-h, 64px) + 16px); }
+/* Campos das áreas da liderança no mesmo tom dos cartões; dica do campo legível */
+body.route-panel input, body.route-panel select, body.route-panel textarea { background: var(--bg); }
+body.route-panel input::placeholder, body.route-panel textarea::placeholder { color: var(--muted); opacity: 1; }
+/* Siglas de classe mais claras: todas passam de 4,5:1 sobre o fundo tingido */
+.cls { color: color-mix(in srgb, var(--c) 78%, #fff); }
+/* Nome do membro como cabeçalho da linha, com a mesma cara das outras células */
+.mb-table tbody th { font: inherit; color: inherit; white-space: normal; text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.mb-table tbody tr:last-child th { border-bottom: 0; }
+/* Cabeçalho da tabela fica preso no topo ao rolar a lista */
+@media (min-width: 1100px) {
+  .mb-table thead th { position: sticky; top: var(--topbar-h, 64px); z-index: 2; background: var(--panel); box-shadow: 0 1px 0 var(--border); }
+}
+/* Coluna ordenada em dourado, não só a seta */
+.mb-table th[aria-sort="ascending"] .mb-sort, .mb-table th[aria-sort="descending"] .mb-sort { color: var(--gold); font-weight: 700; }
+/* "também N em ..." do contador leva à seção */
+.mb-goto { background: none; border: 0; padding: 0; font: inherit; color: var(--gold); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.mb-goto:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 2px; }
+@media (max-width: 1099px) {
+  .mb-table tbody th { display: block; padding: 0; border: 0; }
+}
+/* Celular: espaço no fim para o botão de atendimento não cobrir o último botão */
+@media (max-width: 640px) {
+  .mb-page { padding-bottom: 80px; }
+}
