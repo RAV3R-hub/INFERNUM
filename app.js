@@ -5155,7 +5155,8 @@
     if (!me) { main.innerHTML = '<div class="card empty">Membro não encontrado.<br><br><a href="#/membros">Voltar</a></div>'; return; }
     const phone = !self && can('view_phone') ? (await api.contacts()).find((c) => c.user_id === me.id)?.phone : null;
     const who = displayName(me);
-    const [f] = computeFrequency(past, [me]);
+    // Igual à Frequência: a Torre Amaldiçoada não cabe o clã inteiro, então fica fora da frequência do perfil
+    const [f] = computeFrequency(past.filter((e) => norm(typeName(e.type_id)) !== 'torre amaldicoada'), [me]);
     const myChanges = changes.filter((h) => h.user_id === me.id);
     const teamIn = (ev) => ev.team_slots?.find((s) => s.user_id === me.id)?.team;
 
