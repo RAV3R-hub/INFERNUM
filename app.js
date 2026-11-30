@@ -2462,6 +2462,36 @@
     </div>`;
   }
 
+  // Página do evento: faixa "Sua resposta" com o estado em palavras e os dois botões grandes
+  function rsvpStrip(ev) {
+    const mine = myRsvp(ev);
+    const team = myTeam(ev);
+    const d = rsvpDeadline(ev);
+    const other = actingId() !== state.user?.id ? displayName(memberById(actingId())) : '';
+    let title = 'Sua resposta';
+    let detail = '';
+    let cls = '';
+    if (!pilotOnlyMe() && canChangeRsvp(ev)) {
+      if (!mine) {
+        title = other ? `${other} ainda não respondeu` : 'Você ainda não respondeu';
+        detail = d && rsvpOpen(ev) ? `Responda até ${fmtDeadline(d)}` : '';
+        cls = 'todo';
+      } else if (mine.going) {
+        title = other ? `${other} vai` : 'Você vai';
+        detail = team ? `Time ${team}` : 'Ainda sem time';
+        cls = 'yes';
+      } else {
+        title = other ? `${other} não vai` : 'Você não vai';
+        detail = 'Mudou de ideia? Toque em “Vou”.';
+        cls = 'no';
+      }
+    }
+    return `<section class="rsvp-strip ${cls}" aria-labelledby="rsvp-h">
+      <div class="rsvp-state"><h2 id="rsvp-h">${esc(title)}</h2>${detail ? `<span class="small">${esc(detail)}</span>` : ''}</div>
+      ${rsvpButtons(ev)}
+    </section>`;
+  }
+
   // Selo do resultado na lista de eventos
   function resultBadge(r) {
     const win = r.outcome === 'win';
@@ -2734,12 +2764,13 @@
       const ev = events.find((x) => x.id === Number(b.dataset.rsvp));
       if (!ev) return;
       if (b.dataset.going === '1') { openRsvpDialog(ev, rerender); return; }
-      const already = b.classList.contains('on');
+      // "Não vou" já marcado: tocar de novo não muda nada (para trocar, toca em "Vou")
+      if (b.classList.contains('on')) return;
       const team = myTeam(ev);
-      if (!already && team && !(await confirmDialog(`Você está no time ${team}. Ao marcar “Não vou”, você sai do time. Continuar?`, 'Não vou'))) return;
+      if (team && !(await confirmDialog(`Você está no time ${team}. Ao marcar “Não vou”, você sai do time. Continuar?`, 'Não vou'))) return;
       root.querySelectorAll(`[data-rsvp="${ev.id}"]`).forEach((x) => { x.disabled = true; });
       try {
-        if (already) { await api.clearRsvp(ev.id, actingId()); toast('Resposta removida'); } else { await api.setRsvp(ev.id, false, null, actingId()); toast('Ausência registrada'); }
+        await api.setRsvp(ev.id, false, null, actingId()); toast('Ausência registrada');
         await rerender();
       } catch (e) { fail(e); root.querySelectorAll(`[data-rsvp="${ev.id}"]`).forEach((x) => { x.disabled = false; }); }
     }));
@@ -3084,27 +3115,45 @@
     const log = officer ? await api.eventLog(ev.id).catch((e) => { console.warn('histórico do evento', e); return []; }) : [];
     const edits = lastRoomEdits(log);
 
-    // Resumo da presença real (oficiais)
-    let attendanceBox = '';
-    if (can('attendance') && hasStarted(ev)) {
+    const finished = !isOpen(ev);
+    // Depois do evento (oficiais): um bloco com os passos na ordem, 1 presença e 2 resultado.
+    // Só o próximo passo pendente fica em destaque.
+    let afterBox = '';
+    const canAtt = can('attendance') && hasStarted(ev);
+    const canRes = can('results') && hasStarted(ev) && !result;
+    if (canAtt || canRes) {
       const att = ev.attendance || [];
-      if (att.length) {
-        const present = att.filter((a) => a.present).length;
-        const noShow = yes.filter((x) => !att.find((a) => a.user_id === x.p.id && a.present)).length;
-        attendanceBox = `<div class="card attend-sum row">
-          <span>📋 Presença registrada: <b class="c-yes">${present}</b> compareceram${noShow ? ` · <b class="c-no">${noShow}</b> confirmaram e faltaram` : ''}</span>
-          <span class="spacer"></span><button class="btn small" id="btn-attend">Editar presença</button></div>`;
-      } else {
-        attendanceBox = `<div class="card attend-sum warn row">
-          <span>O evento já começou. Registre quem realmente compareceu para calcular a frequência.</span>
-          <span class="spacer"></span><button class="btn small primary" id="btn-attend">📋 Registrar presença</button></div>`;
+      const attDone = att.length > 0;
+      const steps = [];
+      if (canAtt) {
+        if (attDone) {
+          const present = att.filter((a) => a.present).length;
+          const noShow = yes.filter((x) => !att.find((a) => a.user_id === x.p.id && a.present)).length;
+          steps.push(`<li class="done"><span class="step-n" aria-hidden="true">✔</span>
+            <span class="step-txt">Presença registrada: <b class="c-yes">${present}</b> compareceram${noShow ? ` · <b class="c-no">${noShow}</b> confirmaram e faltaram` : ''}</span>
+            <button class="btn small ghost" id="btn-attend">Editar presença</button></li>`);
+        } else {
+          steps.push(`<li><span class="step-n" aria-hidden="true">1</span>
+            <span class="step-txt">Registre quem realmente compareceu. É isso que calcula a frequência.</span>
+            <button class="btn small primary" id="btn-attend">📋 Registrar presença</button></li>`);
+        }
       }
+      if (canRes) {
+        steps.push(`<li><span class="step-n" aria-hidden="true">${canAtt ? 2 : 1}</span>
+          <span class="step-txt">Registre o resultado: vitória ou derrota, contra quem e o placar.</span>
+          <button class="btn small ${!canAtt || attDone ? 'primary' : ''}" id="btn-result">🏆 Registrar resultado</button></li>`);
+      }
+      afterBox = `<section class="card after-ev" aria-labelledby="after-h">
+          <h2 id="after-h">Depois do evento</h2>
+          <p class="muted small">${finished ? 'O evento terminou.' : 'O evento já começou.'}${steps.length > 1 && !attDone ? ' Comece pela presença.' : ''}</p>
+          <ol class="after-steps">${steps.join('')}</ol>
+        </section>`;
     }
 
     // Pedidos de saída (oficiais e líder decidem)
     const requests = can('withdraw_decide') ? ev.rsvps.filter((r) => r.going && r.withdraw_requested_at).map(withP).filter((x) => x.p) : [];
     const wdBox = requests.length ? `<div class="card withdraw-box">
-        <h3>⚠ Pedidos de saída (${requests.length})</h3>
+        <h2>⚠ Pedidos de saída (${requests.length})</h2>
         ${requests.map(({ p, r }) => `<div class="wd-row">
           ${avatar(p)}
           <div class="wd-info"><b>${esc(displayName(p))}</b>${slots.get(p.id) ? ` <span class="muted small">· 🛡 ${esc(slots.get(p.id))}</span>` : ''}
@@ -3114,44 +3163,56 @@
         </div>`).join('')}
       </div>` : '';
 
-    const finished = !isOpen(ev);
-    const resultBox = resultCard(ev, result);
+    const resultBox = result ? resultCard(ev, result) : '';
+    // A faixa de resposta já diz o time de quem vai; o cartão do time aparece quando ela não diz
+    const stripShowsTeam = isOpen(ev) && !pilotOnlyMe() && canChangeRsvp(ev) && !!myRsvp(ev)?.going;
+    // Quem ainda não respondeu vê o prazo na faixa de resposta: o cabeçalho não repete
+    const stripShowsDeadline = isOpen(ev) && !pilotOnlyMe() && canChangeRsvp(ev) && !myRsvp(ev) && rsvpOpen(ev) && !!rsvpDeadline(ev);
+    const dl = stripShowsDeadline ? '' : deadlineTag(ev);
+    // Oficial: fora "Montar times" e "Copiar lista", as ações ficam no menu "Mais" (Apagar separado no fim)
+    const moreItems = isOfficer() ? [
+      '<button class="btn small ghost" id="btn-history" role="menuitem" title="Quem alterou o evento e cada sala">🕘 Histórico de alterações</button>',
+      can('event_edit') ? '<button class="btn small ghost" id="btn-edit" role="menuitem">✏️ Editar evento</button>' : '',
+      can('event_create') ? '<button class="btn small ghost" id="btn-dup" role="menuitem">🔁 Repetir na próxima semana</button>' : '',
+      can('event_delete') ? '<hr class="menu-sep"><button class="btn small ghost danger" id="btn-del" role="menuitem">🗑 Apagar evento</button>' : '',
+    ].join('') : '';
     main.innerHTML = `
-      <p><a href="${finished ? '#/passados' : '#/'}" class="small">← Voltar${finished ? ' aos eventos passados' : ''}</a></p>
+      <p class="ev-back"><a href="${finished ? '#/passados' : '#/'}" class="small">← Voltar${finished ? ' aos eventos passados' : ''}</a></p>
       <div class="card stack">
         <div class="row ev-head">
           <div class="spacer">
             <h1>${esc(ev.title)}</h1>
-            <div class="muted">${esc(fmtDay(ev.starts_at))} · ${fmtTime(ev.starts_at)}${typeName(ev.type_id) ? ` · <span class="type-tag">${esc(typeName(ev.type_id))}</span>` : ''}</div>
-            ${deadlineTag(ev) || ev.teams_locked ? `<div class="row" style="gap:8px;margin-top:6px">${deadlineTag(ev)}${ev.teams_locked && isOpen(ev) ? '<span class="badge lock">🔒 Times travados</span>' : ''}</div>` : ''}
+            <div class="muted">${esc(fmtDay(ev.starts_at))} · ${fmtTime(ev.starts_at)}${typeName(ev.type_id) && norm(typeName(ev.type_id)) !== norm(ev.title) ? ` · <span class="type-tag">${esc(typeName(ev.type_id))}</span>` : ''}</div>
+            ${(dl || ev.teams_locked) ? `<div class="row" style="gap:8px;margin-top:6px">${dl}${ev.teams_locked && isOpen(ev) ? '<span class="badge lock">🔒 Times travados</span>' : ''}</div>` : ''}
           </div>
-          ${isOpen(ev) ? rsvpButtons(ev) : '<span class="muted small">Evento encerrado</span>'}
+          ${isOpen(ev) ? '' : '<span class="muted small">Evento encerrado</span>'}
         </div>
+        ${isOpen(ev) ? rsvpStrip(ev) : ''}
         ${ev.description ? `<div class="desc" style="white-space:pre-line">${esc(ev.description)}</div>` : ''}
-        <div class="row">
+        <div class="row ev-actions">
           <button class="btn small ghost" id="btn-copy">🔗 Copiar link</button>${calBtn(ev)}
           ${isOfficer() ? `<button class="btn small ghost" id="btn-copy-list">📋 Copiar lista</button>
-            <button class="btn small ghost" id="btn-history" title="Quem alterou o evento e cada sala">🕘 Histórico de alterações</button>
             <span class="spacer"></span>
-            ${can('teams_build') ? `<a class="btn small primary" id="btn-teams" href="#/evento/${ev.id}/times">⚔ ${finished ? 'Revisar times' : 'Montar times'}</a>` : ''}
-            ${can('event_edit') ? '<button class="btn small" id="btn-edit">Editar</button>' : ''}
-            ${can('event_create') ? '<button class="btn small" id="btn-dup">Repetir na próxima semana</button>' : ''}
-            ${can('event_delete') ? '<button class="btn small danger" id="btn-del">Apagar</button>' : ''}` : ''}
+            ${can('teams_build') ? `<a class="btn small ${finished ? '' : 'primary'}" id="btn-teams" href="#/evento/${ev.id}/times">⚔ ${finished ? 'Revisar times' : 'Montar times'}</a>` : ''}
+            <details class="tm-more ev-more">
+              <summary class="btn small" aria-label="Mais ações do evento">Mais ▾</summary>
+              <div class="tm-menu" role="menu">${moreItems}</div>
+            </details>` : ''}
         </div>
       </div>
       ${resultBox}
+      ${afterBox}
       ${wdBox}
-      ${myTeam(ev) ? `<div class="card my-team row">
+      ${myTeam(ev) && !stripShowsTeam ? `<div class="card my-team row">
           <span class="my-team-icon" aria-hidden="true">🛡</span>
           <span>Você está no time <b>${esc(myTeam(ev))}</b>${ev.team_format ? ` <span class="muted">· ${FORMAT_LABEL[ev.team_format]}</span>` : ''}</span>
         </div>` : ''}
-      ${attendanceBox}
       ${!showTeams ? '' : officer
         ? `<div class="section-head"><h2>Times · ${FORMAT_LABEL[ev.team_format]}</h2>
             <div class="seg" role="group" aria-label="Mostrar nos times">
-              <button class="${aggMode() === 'avg' ? 'on' : ''}" data-agg="avg" title="Média dos atributos de cada time">Média</button>
-              <button class="${aggMode() === 'sum' ? 'on' : ''}" data-agg="sum" title="Soma dos atributos de cada time">Totalizador</button>
-              <button class="${aggMode() === 'hide' ? 'on' : ''}" data-agg="hide" title="Mostrar só nome e classe de cada membro">Ocultar</button>
+              <button class="${aggMode() === 'avg' ? 'on' : ''}" data-agg="avg" aria-pressed="${aggMode() === 'avg'}" title="Média dos atributos de cada time">Média</button>
+              <button class="${aggMode() === 'sum' ? 'on' : ''}" data-agg="sum" aria-pressed="${aggMode() === 'sum'}" title="Soma dos atributos de cada time">Totalizador</button>
+              <button class="${aggMode() === 'hide' ? 'on' : ''}" data-agg="hide" aria-pressed="${aggMode() === 'hide'}" title="Mostrar só nome e classe de cada membro">Ocultar</button>
             </div>
             <button class="btn small ghost" id="btn-copy-teams">📋 Copiar times</button></div>
           <div id="ev-teams">${teamsHtml(ev, people, slots, { edits })}</div>`
@@ -3166,6 +3227,14 @@
       </div>` : ''}`;
 
     bindRsvp(main, [ev], () => viewEvent(id));
+    // Menu "Mais": fecha ao clicar fora, ao escolher uma ação ou com Esc (o foco volta ao botão)
+    const more = main.querySelector('.ev-more');
+    if (more) {
+      more.querySelectorAll('.tm-menu .btn').forEach((b) => b.addEventListener('click', () => more.removeAttribute('open')));
+      more.addEventListener('keydown', (e) => { if (e.key === 'Escape' && more.open) { more.removeAttribute('open'); more.querySelector('summary').focus(); } });
+      const away = (e) => { if (!document.body.contains(more)) { document.removeEventListener('click', away); return; } if (more.open && !more.contains(e.target)) more.removeAttribute('open'); };
+      document.addEventListener('click', away);
+    }
     $('#btn-copy').addEventListener('click', () => copy(location.href, 'Link copiado'));
     $('#btn-copy-teams')?.addEventListener('click', () => copy(teamsText(ev, people, slots), 'Times copiados — é só colar no WhatsApp'));
     $('#btn-history')?.addEventListener('click', () => openEventLog(ev, log));
@@ -3208,7 +3277,7 @@
     main.querySelectorAll('[data-agg]').forEach((b) => b.addEventListener('click', () => {
       setAggMode(b.dataset.agg);
       $('#ev-teams').innerHTML = teamsHtml(ev, people, slots, { edits });
-      main.querySelectorAll('[data-agg]').forEach((x) => x.classList.toggle('on', x.dataset.agg === aggMode()));
+      main.querySelectorAll('[data-agg]').forEach((x) => { x.classList.toggle('on', x.dataset.agg === aggMode()); x.setAttribute('aria-pressed', x.dataset.agg === aggMode()); });
     }));
     $('#btn-attend')?.addEventListener('click', () => openAttendanceDialog(ev, () => viewEvent(id)));
     $('#btn-result')?.addEventListener('click', () => openResultDialog(ev, result, () => viewEvent(id)));
@@ -3231,6 +3300,8 @@
       });
       $('#btn-dup')?.addEventListener('click', async () => {
         const d = new Date(ev.starts_at); d.setDate(d.getDate() + 7);
+        main.querySelector('.ev-more')?.removeAttribute('open');
+        if (!(await confirmDialog(`Criar “${ev.title}” para ${fmtDay(d.toISOString())} às ${fmtTime(d.toISOString())}?`, 'Criar evento'))) return;
         try {
           await api.createEvents([{ title: ev.title, description: ev.description || null, type_id: ev.type_id ?? null, rsvp_close_minutes: ev.rsvp_close_minutes ?? null, starts_at: d.toISOString(), team_format: ev.team_format, team_count: ev.team_count, ...(ev.team_names?.some(Boolean) ? { team_names: ev.team_names } : {}) }]);
           toast(`Criado para ${d.toLocaleDateString('pt-BR')}`);

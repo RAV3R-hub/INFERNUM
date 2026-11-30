@@ -447,7 +447,7 @@ h1 { background: linear-gradient(180deg, #fff1da, #e3b878); -webkit-background-c
 .lock-banner { margin: -4px 0 12px; padding: 8px 12px; border-radius: 10px; font-size: .88rem; background: #22180c; border: 1px solid #6b4a12; color: #f3d699; }
 .lock-banner.warn { background: #2a1210; border-color: #7a2a20; color: #ffc9c0; }
 .withdraw-box { margin-top: 12px; border-color: #7a2a20; background: linear-gradient(180deg, #2a1210, #1c0d0b); }
-.withdraw-box h3 { color: #ffb3a7; font-family: "Cinzel", serif; margin-bottom: 8px; }
+.withdraw-box h2, .withdraw-box h3 { font-size: 1.15rem; margin-top: 0; color: #ffb3a7; font-family: "Cinzel", serif; margin-bottom: 8px; }
 .wd-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid rgba(122, 42, 32, .5); flex-wrap: wrap; }
 .wd-info { flex: 1; min-width: 180px; }
 .wd-flag { color: #ff9b8a; cursor: help; }
@@ -2220,4 +2220,60 @@ body.route-panel .tm-page .chip.sel { background: rgba(220, 170, 82, .14); }
   .pool-adv { gap: 6px; padding: 8px; }
   .tm-page .pool { overflow-y: auto; }
   .tm-page .pool-list { min-height: 190px; flex: 1 1 auto; }
+}
+
+/* Página do evento: crítica de 30/11 */
+/* Faixa "Sua resposta": o estado em palavras e os dois botões em tamanho cheio */
+.rsvp-strip {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; padding: 12px 14px;
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel-2);
+}
+.rsvp-strip.todo { border-color: rgba(220, 170, 82, .55); background: rgba(220, 170, 82, .08); }
+.rsvp-strip.yes { border-color: rgba(79, 176, 109, .5); background: var(--yes-bg); }
+.rsvp-strip.no { border-color: rgba(217, 83, 74, .45); background: rgba(217, 83, 74, .08); }
+.rsvp-state { flex: 1 1 220px; min-width: 0; display: grid; gap: 2px; }
+.rsvp-state h2 { margin: 0; font-family: "Inter", system-ui, sans-serif; font-size: 1.05rem; font-weight: 700; letter-spacing: 0; color: var(--text); }
+.rsvp-strip.todo .rsvp-state h2 { color: var(--gold); }
+.rsvp-strip.yes .rsvp-state h2 { color: var(--yes); }
+.rsvp-state .small { color: var(--muted); }
+.rsvp-strip > .actions { display: flex; gap: 8px; }
+.rsvp-strip > .actions .btn { min-height: 44px; min-width: 120px; padding: 0 18px; font-size: .98rem; justify-content: center; }
+.rsvp-strip > .rsvp-locked { align-items: flex-start; text-align: left; max-width: none; flex: 1 1 260px; }
+.rsvp-strip > .rsvp-locked .btn { min-height: 44px; }
+
+/* Ações do evento: menu "Mais" com Apagar separado */
+.ev-actions { align-items: center; }
+.ev-more .tm-menu { min-width: 240px; display: grid; gap: 2px; }
+.ev-more .menu-sep { border: 0; border-top: 1px solid var(--border); margin: 4px 0; }
+.ev-more > summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* Depois do evento: passos na ordem */
+.after-ev { margin-top: 12px; border-color: rgba(220, 170, 82, .35); }
+.after-ev h2 { margin: 0 0 2px; font-size: 1.15rem; }
+.after-ev > p { margin: 0 0 10px; }
+.after-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.after-steps li { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel-2); }
+.after-steps .step-n {
+  flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+  border: 1px solid var(--gold); color: var(--gold); font-weight: 700; font-size: .85rem;
+}
+.after-steps li.done .step-n { border-color: var(--yes); background: var(--yes); color: #08130c; }
+.after-steps .step-txt { flex: 1 1 240px; min-width: 0; }
+
+/* Celular: régua inteira, alvos de 44px */
+@media (max-width: 640px) {
+  .rsvp-strip > .actions { width: 100%; }
+  .rsvp-strip > .actions .btn { flex: 1; min-width: 0; }
+  .ev-back a { display: inline-flex; align-items: center; min-height: 44px; }
+  .ev-actions .btn, .ev-more > summary, .ev-more .tm-menu .btn, .withdraw-box .btn, .after-steps .btn { min-height: 44px; }
+  .ev-actions { position: relative; }
+  .ev-more { position: static; }
+  .ev-more .tm-menu { left: 0; right: 0; min-width: 0; }
+  .section-head { flex-wrap: wrap; }
+  .section-head h2 { flex: 1 1 100%; }
+  .section-head .seg { flex: 1 1 100%; }
+  .section-head .seg button { flex: 1; min-height: 44px; padding: 0 8px; }
+  .section-head > .btn { min-height: 44px; }
+  .people li .mv-btn { min-width: 44px; min-height: 44px; padding: 0; display: inline-grid; place-items: center; margin-top: -8px; margin-bottom: -8px; }
+  .after-steps .btn { width: 100%; justify-content: center; }
 }
