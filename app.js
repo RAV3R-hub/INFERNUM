@@ -2817,7 +2817,7 @@
     const short = `${p.name}, ${CLASS[p.build.char_class]?.label || 'sem classe'}, Ressonância ${Number.isFinite(p.build.resonance) ? fmtNum(p.build.resonance) : 'não informada'}`;
     return `<div class="chip${selected ? ' sel' : ''}${mine ? ' mine' : ''}${compact ? ' compact' : ''}${bare ? ' bare' : ''}" data-uid="${esc(p.id)}" title="${esc(bare ? who : `${who}\n${full}`)}" ${draggable ? 'draggable="true"' : ''}>
       ${draggable ? `<button type="button" class="chip-main" aria-pressed="${selected}" aria-label="${esc(short)}">` : ''}${classTag(p.build.char_class)}
-      <${tag} class="chip-body"><${tag} class="chip-name">${esc(p.name)}${medals ? medalsHtml(p.id) : ''}${p.discord ? ` ${dcIcon}` : ''}${p.wd && isOfficer() ? ` <span class="wd-flag" title="Pediu para sair: ${esc(p.wd)}">⚠</span>` : ''}${isOfficer() && approvedPilotIds(p.id).length ? ` <span class="pilot-flag" title="Pilotada por ${esc(approvedPilotIds(p.id).map((i) => displayName(memberById(i))).join(', '))}">🧑‍✈️</span>` : ''}</${tag}>${bare ? `<${tag} class="chip-class">${esc(CLASS[p.build.char_class]?.label || 'Sem classe')}</${tag}>` : `<${tag} class="chip-stats">${stats}</${tag}>`}</${tag}>${draggable ? '</button>' : ''}
+      <${tag} class="chip-body"><${tag} class="chip-name">${esc(p.name)}${medals ? medalsHtml(p.id) : ''}${p.discord ? ` ${dcIcon}` : ''}${p.wd && isOfficer() ? ` <span class="wd-flag" title="Pediu para sair: ${esc(p.wd)}">⚠</span>` : ''}${isOfficer() && approvedPilotIds(p.id).length ? ` <span class="pilot-flag" title="Pilotada por ${esc(approvedPilotIds(p.id).map((i) => displayName(memberById(i))).join(', '))}">🧑‍✈️</span>` : ''}</${tag}>${bare ? `<${tag} class="chip-class">${esc(CLASS[p.build.char_class]?.label || 'Sem classe')}</${tag}>` : `<${tag} class="chip-stats">${stats}</${tag}>`}</${tag}>${draggable && selected ? '<span class="chip-selmark" aria-hidden="true">✓ Selecionado</span>' : ''}${draggable ? '</button>' : ''}
       ${removable ? `<button class="chip-x" data-unassign="${esc(p.id)}" title="Tirar do time" aria-label="Tirar ${esc(p.name)} do time">×</button>` : ''}
     </div>`;
   }
@@ -3576,6 +3576,10 @@
     } else empty?.remove();
     const cnt = $('#adv-count');
     if (cnt) cnt.textContent = n ? `Mostrando ${shown} de ${chips.length}` : '';
+    // Com filtro (classe ou avançado), o título diz quantos aparecem do total sem time
+    const total = T.people.filter((p) => !T.slots.has(p.id)).length;
+    const h = $('#pool-h');
+    if (h) h.textContent = (T.cls || n) && shown !== total ? `Sem time (${shown} de ${total})` : `Sem time (${total})`;
     const tg = $('#pool-adv-toggle');
     if (tg) tg.textContent = `Filtro avançado${n ? ` (${n})` : ''}`;
     $('#adv-clear')?.toggleAttribute('hidden', !n);
@@ -3643,6 +3647,8 @@
     loading();
     const ev = await api.event(id);
     if (!ev) { main.innerHTML = '<div class="card empty">Evento não encontrado.<br><br><a href="#/">Voltar</a></div>'; return; }
+    // Outro evento: os filtros da lista "Sem time" começam limpos (no mesmo evento, continuam como estavam)
+    if (T.ev?.id !== ev.id) { T.cls = ''; T.q = ''; T.min = {}; T.adv = false; }
     T.ev = ev;
     state.pilots = await api.pilots().catch(() => state.pilots || []);
     T.people = goingPeople(ev);
@@ -3759,12 +3765,13 @@
           </div>
           <div class="pool-list">
             ${pool.map((p) => chip(p, { draggable: true, selected: T.sel === p.id, medals: true })).join('')
-              || `<p class="muted small center">${T.people.length ? 'Todos os confirmados já estão em times.' : 'Ninguém confirmou presença ainda.'}</p>`}
+              || `<p class="muted small center">${!T.people.length ? 'Ninguém confirmou presença ainda.' : T.cls && T.people.length > assigned ? `Ninguém de ${esc(CLASS[T.cls]?.label || 'esta classe')} sem time.` : 'Todos os confirmados já estão em times.'}</p>`}
           </div>
           ${classSummary()}
         </aside>
         <section class="teams-area" aria-label="Times">${teamsHtml(ev, T.people, T.slots, { editable: true, sel: T.sel, renamable: ev.team_format === 'rito', edits: lastRoomEdits(T.log) })}</section>
-      </div></div>`;
+      </div>${selBar()}</div>`;
+    main.querySelector('.tm-page').classList.toggle('has-sel', !!T.sel);
     // Destaca quem foi movido e ainda não foi salvo; quem acabou de entrar pisca uma vez
     main.querySelectorAll('.chip[data-uid]').forEach((c) => {
       if ((T.orig.get(c.dataset.uid) ?? null) !== (T.slots.get(c.dataset.uid) ?? null)) c.classList.add('changed');
@@ -3901,6 +3908,32 @@
       <span class="spacer"></span>
       <button class="btn small ghost" id="btn-discard" ${n ? '' : 'disabled'}>Descartar</button>
       <button class="btn small primary" id="btn-save" ${n ? '' : 'disabled'}>💾 Salvar</button>
+    </div>`;
+  }
+
+  // Celular: com um membro selecionado, uma faixa presa embaixo escolhe o time sem rolar a página até ele
+  function selBar() {
+    const p = T.sel && T.people.find((x) => x.id === T.sel);
+    if (!p) return '';
+    const size = teamSize(T.ev);
+    const count = (t) => [...T.slots.values()].filter((x) => x === t).length;
+    const here = T.slots.get(p.id);
+    const opt = (t) => {
+      const n = count(t);
+      return `<option value="${esc(t)}" ${t === here || n >= size ? 'disabled' : ''}>${esc(t)} (${n}/${size})${t === here ? ' · está aqui' : n >= size ? ' · cheio' : ''}</option>`;
+    };
+    const names = teamNames(T.ev);
+    const groups = T.ev.team_format === 'guerra'
+      ? [...new Set(names.map((t) => t.replace(/\s+\d+$/, '')))].map((g) => `<optgroup label="${esc(g)}">${names.filter((t) => t.replace(/\s+\d+$/, '') === g).map(opt).join('')}</optgroup>`).join('')
+      : names.map(opt).join('');
+    return `<div class="tm-selbar" role="region" aria-label="Membro selecionado">
+      <span class="tm-selbar-who"><small>Selecionado</small><b>${esc(p.name)}</b></span>
+      <select class="inline" id="sel-put" aria-label="Colocar ${esc(p.name)} em">
+        <option value="" selected disabled>Colocar em…</option>
+        ${here ? '<option value="__pool">Sem time (tirar do time)</option>' : ''}
+        ${groups}
+      </select>
+      <button type="button" class="btn small ghost" id="sel-cancel" aria-label="Soltar ${esc(p.name)}">×</button>
     </div>`;
   }
 
@@ -4084,6 +4117,17 @@
     main.querySelectorAll('[data-unassign]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); unassign(b.dataset.unassign); }));
 
     main.querySelectorAll('[data-put]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); if (T.sel) assign(T.sel, b.dataset.put); }));
+    // Faixa do celular: a escolha leva o membro direto, e um aviso confirma onde ele ficou
+    $('#sel-put')?.addEventListener('change', (e) => {
+      const uid = T.sel;
+      const name = T.people.find((p) => p.id === uid)?.name || 'Membro';
+      if (!uid || !e.target.value) return;
+      if (e.target.value === '__pool') { unassign(uid); toast(`${name} voltou para Sem time`); return; }
+      const team = e.target.value;
+      assign(uid, team);
+      if (T.slots.get(uid) === team) toast(`${name} em ${team} (${[...T.slots.values()].filter((t) => t === team).length}/${teamSize(T.ev)})`);
+    });
+    $('#sel-cancel')?.addEventListener('click', () => { const uid = T.sel; T.sel = null; T.focus = chipFocus(uid); renderTeams(); });
     main.querySelectorAll('.team-put[aria-disabled="true"]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); toast(`${b.closest('.team').dataset.team} já está completo`, true); }));
     main.querySelectorAll('.team[data-team]').forEach((t) => {
       t.addEventListener('click', () => { if (T.sel && !t.classList.contains('full')) assign(T.sel, t.dataset.team); });

@@ -2176,3 +2176,48 @@ body.route-panel .tm-page .avg-grid span { background: var(--bg); border-color: 
   /* "Tudo salvo" não precisa ficar preso no topo do celular, cobrindo a lista */
   .tm-page .savebar:not(.dirty) { position: static; }
 }
+
+/* Montagem de times: ajustes da segunda crítica */
+/* Selecionado tem fundo e marca próprios; o foco do teclado é um anel claro (não se confundem) */
+.tm-page .chip.sel { position: relative; border-color: var(--gold); background: rgba(220, 170, 82, .14); box-shadow: 0 0 0 1px var(--gold); }
+body.route-panel .tm-page .chip.sel { background: rgba(220, 170, 82, .14); }
+.chip-selmark {
+  position: absolute; top: -9px; right: 8px; padding: 1px 7px; border-radius: 999px;
+  background: var(--gold); color: #1a1206; font-size: .68rem; font-weight: 700; line-height: 1.4; white-space: nowrap; pointer-events: none;
+}
+.tm-page .chip-main:focus-visible, .tm-page .chip-x:focus-visible, .tm-page .team-put:focus-visible, .tm-page .team-rename:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+.tm-page .pool-list { padding-top: 10px; }
+
+/* Faixa "Colocar em…": só no celular, presa embaixo enquanto há um membro selecionado */
+.tm-selbar { display: none; }
+@media (max-width: 760px) {
+  .tm-selbar {
+    display: flex; align-items: center; gap: 8px; position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 21;
+    padding: 8px 10px; border: 1px solid var(--gold); border-radius: var(--radius); background: #221a0c; color: #f3d699; box-shadow: 0 6px 20px rgba(0, 0, 0, .45);
+  }
+  .tm-selbar-who { flex: 1; min-width: 0; display: grid; line-height: 1.25; }
+  .tm-selbar-who small { font-size: .7rem; color: var(--muted); }
+  .tm-selbar-who b { font-size: .95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tm-selbar select { flex: none; max-width: 46%; min-height: 44px; border-color: var(--gold); color: var(--gold); font-weight: 600; }
+  .tm-selbar .btn { flex: none; min-width: 44px; min-height: 44px; font-size: 1.2rem; }
+  /* Enquanto escolhe o time, a faixa ocupa o lugar da barra de salvar */
+  .tm-page.has-sel .savebar.dirty { display: none; }
+}
+
+/* Topo do site no celular: a área da conta encolhe (o nome da conta corta com "…") em vez de estourar a tela */
+@media (max-width: 640px) {
+  .topbar .userbox { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+  .topbar .acting { flex: 0 1 auto; min-width: 0; }
+  .topbar .acting select { min-width: 0; max-width: 100%; width: 100%; text-overflow: ellipsis; }
+  .topbar .userbox > :not(.acting) { flex: none; }
+}
+
+/* Filtro avançado no PC: os 5 mínimos numa linha e a lista nunca fica espremida */
+@media (min-width: 761px) {
+  .adv-min { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+  .adv-min label { font-size: .68rem; }
+  .adv-min input { padding: 4px 5px; font-size: .82rem; }
+  .pool-adv { gap: 6px; padding: 8px; }
+  .tm-page .pool { overflow-y: auto; }
+  .tm-page .pool-list { min-height: 190px; flex: 1 1 auto; }
+}
