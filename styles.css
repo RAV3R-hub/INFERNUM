@@ -257,7 +257,7 @@ textarea { min-height: 80px; resize: vertical; }
 
 /* Montagem de times */
 .tb { display: grid; grid-template-columns: 320px 1fr; gap: 16px; align-items: start; }
-.pool { position: sticky; top: 70px; max-height: calc(100vh - 90px); display: flex; flex-direction: column; padding: 12px; }
+.pool { position: sticky; top: calc(var(--topbar-h, 62px) + 76px); max-height: calc(100vh - var(--topbar-h, 62px) - 96px); display: flex; flex-direction: column; padding: 12px; }
 .pool-head { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
 .pool-head select { flex: 1; min-width: 0; }
 .pool-list { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 2px; flex: 1; min-height: 60px; }
@@ -596,14 +596,15 @@ h1 { background: linear-gradient(180deg, #fff1da, #e3b878); -webkit-background-c
 
 /* Barra "Salvar" do painel de times */
 .savebar {
-  position: sticky; top: 62px; z-index: 5;
+  position: sticky; top: calc(var(--topbar-h, 62px) + 8px); z-index: 5;
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
   padding: 10px 14px; margin-bottom: 12px; border-radius: 10px;
   background: #15100c; border: 1px solid var(--border); font-size: .9rem; color: var(--muted);
 }
 .savebar.dirty { background: linear-gradient(180deg, #2c1d0c, #1e140a); border-color: #8a5a1c; color: #ffe2a8; box-shadow: 0 6px 20px rgba(0, 0, 0, .45); }
-.chip.changed { box-shadow: inset 3px 0 0 var(--gold); }
-.chip.changed.sel { box-shadow: inset 3px 0 0 var(--gold), 0 0 0 2px rgba(214, 166, 80, .35); }
+/* Movido e ainda não salvo: borda tracejada dourada (selecionado continua com borda cheia e anel) */
+.chip.changed { border-style: dashed; border-color: rgba(220, 170, 82, .75); }
+.chip.changed.sel { border-style: solid; border-color: var(--gold); box-shadow: 0 0 0 2px rgba(214, 166, 80, .35); }
 
 /* "Você está no time X" na página do evento */
 .my-team { margin-top: 12px; border-color: var(--gold); background: linear-gradient(180deg, #2a1d0e, #1a120a); font-size: 1.05rem; }
@@ -2008,4 +2009,122 @@ body.route-panel .th-sort, body.route-panel .th-label { letter-spacing: .02em; }
   .fq-page .pn-actions { width: 100%; }
   .fq-page .mb-kpis { flex-basis: 100%; }
   .fq-page .pn-actions .btn { flex: 1; }
+}
+
+/* ===== Montagem de times: visual da liderança e ajustes da crítica ===== */
+.tm-back { margin: 0 0 6px; }
+.tm-back a { display: inline-block; padding: 8px 0; font-size: .88rem; }
+.tm-head .pn-title > .small { font-size: .85rem; }
+.tm-head .mb-kpis { flex: 1; }
+.tm-head .pn-actions { align-items: center; }
+.tm-more { position: relative; }
+.tm-more > summary { list-style: none; min-width: 40px; justify-content: center; }
+.tm-more > summary::-webkit-details-marker { display: none; }
+.tm-menu {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 8; min-width: 210px; padding: 6px;
+  background: var(--panel-2); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 10px 24px rgba(0, 0, 0, .45);
+}
+.tm-menu .btn { width: 100%; justify-content: flex-start; }
+.tm-tools { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 18px; margin: -6px 0 12px; }
+.tm-config > summary {
+  cursor: pointer; font-size: .86rem; color: var(--muted); padding: 6px 10px; min-height: 34px; box-sizing: border-box;
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel);
+}
+.tm-config > summary b { color: var(--text); font-weight: 600; }
+.tm-config[open] > summary { color: var(--text); }
+.tm-config-body { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 10px 2px 2px; }
+.tm-view { display: flex; align-items: center; gap: 8px; }
+.tm-flags { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+.tm-flag { border: 1px solid rgba(220, 170, 82, .45); background: rgba(220, 170, 82, .08); color: #f3d699; border-radius: var(--radius); font-size: .84rem; max-width: 64ch; }
+.tm-flag.warn { border-color: rgba(224, 108, 92, .5); background: rgba(224, 108, 92, .08); color: #ffc9c0; }
+.tm-flag > summary { cursor: pointer; padding: 6px 10px; font-weight: 600; }
+.tm-flag > div { padding: 0 10px 8px; line-height: 1.45; }
+.tm-flag a { color: inherit; text-decoration: underline; }
+.tm-config > summary:focus-visible, .tm-flag > summary:focus-visible, .tm-more > summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+body.route-panel .savebar { background: var(--panel-2); border-color: var(--border); }
+body.route-panel .savebar.dirty { background: #221a0c; border-color: #8a6a1c; color: #f3d699; }
+
+/* Lista "Sem time" */
+.tm-page .tb { grid-template-columns: 340px minmax(0, 1fr); }
+.tm-page .pool-title { margin: 0; font-family: "Inter", system-ui, sans-serif; font-size: .95rem; font-weight: 600; letter-spacing: 0; color: var(--text); }
+.tm-page .pool-head .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* Chip da montagem: o botão interno ocupa o chip; o × fica ao lado */
+.chip-main {
+  display: flex; align-items: center; gap: inherit; flex: 1; min-width: 0;
+  margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 6px;
+}
+.chip-main .chip-body, .chip-main .chip-name, .chip-main .chip-class { display: block; }
+.chip-main:focus-visible, .chip-x:focus-visible, .team-put:focus-visible, .team-rename:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.tm-page .chip.compact .chip-stats { font-size: .76rem; }
+.tm-page .chip-stats, .tm-page .avg-grid b, .tm-page .team-count, .tm-head .mb-kpis b { font-variant-numeric: tabular-nums; }
+.chip.just-in { animation: tm-just-in 1.4s cubic-bezier(.16, 1, .3, 1); }
+@keyframes tm-just-in {
+  from { background: rgba(220, 170, 82, .22); box-shadow: 0 0 0 3px rgba(220, 170, 82, .55); }
+  to { background: #140f0d; box-shadow: 0 0 0 0 rgba(220, 170, 82, 0); }
+}
+body.route-panel .chip.just-in { animation-name: tm-just-in-panel; }
+@keyframes tm-just-in-panel {
+  from { background: rgba(220, 170, 82, .22); box-shadow: 0 0 0 3px rgba(220, 170, 82, .55); }
+  to { background: var(--panel); box-shadow: 0 0 0 0 rgba(220, 170, 82, 0); }
+}
+@media (prefers-reduced-motion: reduce) { .chip.just-in { animation: none; } }
+
+/* Times: título de verdade, contagem e "Colocar aqui" */
+.tm-page .team-group h2 {
+  margin: 4px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border);
+  font-family: "Inter", system-ui, sans-serif; font-size: .95rem; font-weight: 600; letter-spacing: 0; color: var(--gold);
+}
+.tm-page .team-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; }
+.tm-page .team-name { margin: 0; font-family: "Inter", system-ui, sans-serif; font-size: .95rem; font-weight: 600; letter-spacing: 0; color: var(--text); background: none; }
+.tm-page .team-count { margin-left: auto; }
+.tm-page .team.full .team-count { color: var(--yes); }
+.team-put {
+  font: inherit; font-size: .8rem; font-weight: 600; line-height: 1.2; padding: 5px 10px; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--gold); background: rgba(220, 170, 82, .12); color: var(--gold);
+}
+.team-put:hover { background: rgba(220, 170, 82, .22); }
+.team-put[aria-disabled="true"] { border-color: var(--border); background: none; color: var(--muted); cursor: not-allowed; }
+.team-put.is-here { border-style: dashed; border-color: var(--border); background: none; color: var(--muted); cursor: default; }
+.tm-page .team.full { cursor: default; }
+.tm-page .slot-empty { border-color: var(--border); color: var(--muted); font-size: .78rem; }
+body.route-panel .tm-page .team { background: var(--panel); }
+body.route-panel .tm-page .chip { background: var(--bg); }
+body.route-panel .tm-page .chip.mine { background: var(--panel-2); }
+body.route-panel .tm-page .avg-grid span { background: var(--bg); border-color: var(--border); }
+
+/* Celular: barra de salvar presa embaixo quando há alteração, alvos de toque de 44px */
+@media (max-width: 760px) {
+  .tm-head .mb-kpis { flex-basis: 100%; }
+  .tm-head .pn-actions { width: 100%; }
+  .tm-head .pn-actions > .btn { flex: 1; }
+  .tm-tools { flex-direction: column; align-items: stretch; }
+  .tm-view .rv-seg { flex: 1; }
+  .tm-page .savebar.dirty { position: fixed; top: auto; left: 12px; right: 12px; bottom: 12px; z-index: 20; margin: 0; }
+  .tm-page .btn.small, .tm-page select.inline, .tm-page .rv-seg button, .tm-config > summary, .tm-flag > summary, .team-put { min-height: 44px; }
+  .tm-page .chip-x { width: 44px; height: 44px; margin: -8px -6px -8px 0; font-size: 1.25rem; }
+  .tm-page .team-rename { display: inline-grid; place-items: center; width: 44px; height: 44px; margin: -10px 0; }
+  .tm-page .pool { max-height: 46vh; }
+  .tm-page .tb { grid-template-columns: 1fr; }
+}
+/* A lista fixa cabe abaixo da barra de salvar até o fim da página (não sobe por baixo dela) */
+@media (min-width: 761px) {
+  .tm-page .pool { max-height: calc(100vh - var(--topbar-h, 62px) - 170px); }
+}
+@media (max-width: 760px) {
+  .tm-back a { padding: 12px 0; }
+  .tm-more > summary { min-width: 44px; }
+  .tm-head .pn-actions { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; }
+  .tm-head .pn-actions > :first-child { grid-column: 1 / -1; }
+  .tm-head .pn-actions > .btn { white-space: nowrap; }
+  .tm-page .savebar.dirty { padding: 8px 10px; gap: 8px; }
+  .tm-page .savebar .sb-more { display: none; }
+  .tm-page { padding-bottom: 72px; }
+}
+@media (max-width: 760px) {
+  .tm-page .savebar.dirty { flex-wrap: nowrap; }
+  .tm-page .savebar.dirty > span:first-child { flex: 1; min-width: 0; font-size: .85rem; line-height: 1.3; }
+  .tm-page .savebar.dirty .spacer { display: none; }
+  .tm-page .savebar.dirty .btn { flex: none; }
 }

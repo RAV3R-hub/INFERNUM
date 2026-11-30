@@ -2812,9 +2812,12 @@
     // Oficiais e líder veem os 5 atributos (também nos times); a dica (title) repete os nomes completos
     const full = ATTRS.map((a) => `${a.label}: ${fmtNum(p.build[a.key])}`).join('\n');
     const stats = bare ? '' : statsLine(p.build);
-    return `<div class="chip${selected ? ' sel' : ''}${mine ? ' mine' : ''}${compact ? ' compact' : ''}${bare ? ' bare' : ''}" data-uid="${esc(p.id)}" title="${esc(bare ? who : `${who}\n${full}`)}" ${draggable ? 'draggable="true" tabindex="0" role="button"' : ''}>
-      ${classTag(p.build.char_class)}
-      <div class="chip-body"><div class="chip-name">${esc(p.name)}${medals ? medalsHtml(p.id) : ''}${p.discord ? ` ${dcIcon}` : ''}${p.wd && isOfficer() ? ` <span class="wd-flag" title="Pediu para sair: ${esc(p.wd)}">⚠</span>` : ''}${isOfficer() && approvedPilotIds(p.id).length ? ` <span class="pilot-flag" title="Pilotada por ${esc(approvedPilotIds(p.id).map((i) => displayName(memberById(i))).join(', '))}">🧑‍✈️</span>` : ''}</div>${bare ? `<div class="chip-class">${esc(CLASS[p.build.char_class]?.label || 'Sem classe')}</div>` : `<div class="chip-stats">${stats}</div>`}</div>
+    // Na montagem, o chip tem um botão por dentro (o × fica ao lado, nunca dentro dele)
+    const tag = draggable ? 'span' : 'div';
+    const short = `${p.name}, ${CLASS[p.build.char_class]?.label || 'sem classe'}, Ressonância ${Number.isFinite(p.build.resonance) ? fmtNum(p.build.resonance) : 'não informada'}`;
+    return `<div class="chip${selected ? ' sel' : ''}${mine ? ' mine' : ''}${compact ? ' compact' : ''}${bare ? ' bare' : ''}" data-uid="${esc(p.id)}" title="${esc(bare ? who : `${who}\n${full}`)}" ${draggable ? 'draggable="true"' : ''}>
+      ${draggable ? `<button type="button" class="chip-main" aria-pressed="${selected}" aria-label="${esc(short)}">` : ''}${classTag(p.build.char_class)}
+      <${tag} class="chip-body"><${tag} class="chip-name">${esc(p.name)}${medals ? medalsHtml(p.id) : ''}${p.discord ? ` ${dcIcon}` : ''}${p.wd && isOfficer() ? ` <span class="wd-flag" title="Pediu para sair: ${esc(p.wd)}">⚠</span>` : ''}${isOfficer() && approvedPilotIds(p.id).length ? ` <span class="pilot-flag" title="Pilotada por ${esc(approvedPilotIds(p.id).map((i) => displayName(memberById(i))).join(', '))}">🧑‍✈️</span>` : ''}</${tag}>${bare ? `<${tag} class="chip-class">${esc(CLASS[p.build.char_class]?.label || 'Sem classe')}</${tag}>` : `<${tag} class="chip-stats">${stats}</${tag}>`}</${tag}>${draggable ? '</button>' : ''}
       ${removable ? `<button class="chip-x" data-unassign="${esc(p.id)}" title="Tirar do time" aria-label="Tirar ${esc(p.name)} do time">×</button>` : ''}
     </div>`;
   }
@@ -2850,12 +2853,19 @@
   }
   const editTag = (x) => (x ? `<div class="team-edit" title="Último oficial ou líder a alterar esta sala">✎ ${esc(nameOf(x.actor))} · ${esc(fmtShortDate(x.at))} ${esc(fmtTime(x.at))}</div>` : '');
 
-  function teamCard(name, people, { editable = false, sel = null, showFoot = true, bare = false, renameIndex = null, edits = null, size = TEAM_SIZE } = {}) {
+  function teamCard(name, people, { editable = false, sel = null, showFoot = true, bare = false, renameIndex = null, edits = null, size = TEAM_SIZE, hTag = 'strong' } = {}) {
     const hide = bare || aggMode() === 'hide';
     const mineHere = people.some((p) => p.id === actingId());
-    const empties = editable ? Array.from({ length: Math.max(0, size - people.length) }, () => '<div class="slot-empty">vazio</div>').join('') : '';
-    return `<div class="team${mineHere ? ' mine' : ''}${people.length >= size ? ' full' : ''}${editable && sel ? ' target' : ''}" data-team="${esc(name)}">
-      <div class="team-head"><strong>${esc(name)}${renameIndex !== null ? ` <button type="button" class="team-rename" data-rename="${renameIndex}" title="Renomear este time" aria-label="Renomear ${esc(name)}">✏️</button>` : ''}</strong><span class="muted small">${people.some((p) => p.discord) ? `<span class="dc-count" title="Integrantes no Discord">🎧 ${people.filter((p) => p.discord).length}</span> · ` : ''}${people.length}/${size}</span></div>
+    const full = people.length >= size;
+    const free = Math.max(0, size - people.length);
+    const empties = editable && free ? `<div class="slot-empty">+ ${free} ${free === 1 ? 'vaga' : 'vagas'}</div>` : '';
+    const selHere = sel && people.some((p) => p.id === sel);
+    const selName = sel ? T.people.find((p) => p.id === sel)?.name : '';
+    const put = editable && sel ? (selHere ? '<span class="team-put is-here">Está aqui</span>'
+      : full ? `<button type="button" class="team-put" aria-disabled="true" aria-label="${esc(name)} está cheio (${people.length}/${size})">Cheio</button>`
+        : `<button type="button" class="team-put" data-put="${esc(name)}" aria-label="Colocar ${esc(selName)} em ${esc(name)} (${people.length}/${size})">Colocar aqui</button>`) : '';
+    return `<div class="team${mineHere ? ' mine' : ''}${full ? ' full' : ''}${editable && sel && !full && !selHere ? ' target' : ''}" data-team="${esc(name)}">
+      <div class="team-head"><${hTag} class="team-name">${esc(name)}</${hTag}>${renameIndex !== null ? `<button type="button" class="team-rename" data-rename="${renameIndex}" title="Renomear este time" aria-label="Renomear ${esc(name)}">✏️</button>` : ''}<span class="muted small team-count">${people.some((p) => p.discord) ? `<span class="dc-count" title="Integrantes no Discord">🎧 ${people.filter((p) => p.discord).length}</span> · ` : ''}${people.length}/${size}${editable && full ? ' · cheio' : ''}</span>${put}</div>
       ${edits ? editTag(edits[name]) : ''}
       <div class="team-slots">${people.map((p) => chip(p, { draggable: editable, removable: editable, selected: sel === p.id, compact: true, bare: hide, medals: true })).join('')}${empties}</div>
       ${people.length && showFoot && !hide ? teamFoot(people) : ''}
@@ -2873,12 +2883,14 @@
         || res(b) - res(a) || a.name.localeCompare(b.name, 'pt-BR');
     const byTeam = (t) => people.filter((p) => slots.get(p.id) === t).sort(order);
     if (ev.team_format === 'guerra') {
-      return WAR_GROUPS.map((g) => `<div class="team-group"><h3>${esc(g)}</h3><div class="teams-grid g3">
-        ${[1, 2, 3].map((n) => teamCard(`${g} ${n}`, byTeam(`${g} ${n}`), opts)).join('')}</div></div>`).join('');
+      // Na montagem: categoria em h2 e sala em h3 (a página tem h1)
+      const gh = opts.editable ? 'h2' : 'h3';
+      return WAR_GROUPS.map((g) => `<div class="team-group"><${gh}>${esc(g)}</${gh}><div class="teams-grid g3">
+        ${[1, 2, 3].map((n) => teamCard(`${g} ${n}`, byTeam(`${g} ${n}`), { ...opts, hTag: opts.editable ? 'h3' : 'strong' })).join('')}</div></div>`).join('');
     }
     const names = teamNames(ev);
     const shown = names.map((t, i) => [t, i]).filter(([t]) => opts.editable || byTeam(t).length);
-    return `<div class="teams-grid">${shown.map(([t, i]) => teamCard(t, byTeam(t), { ...opts, renameIndex: opts.renamable ? i : null })).join('')}</div>`;
+    return `<div class="teams-grid">${shown.map(([t, i]) => teamCard(t, byTeam(t), { ...opts, renameIndex: opts.renamable ? i : null, hTag: opts.editable ? 'h2' : 'strong' })).join('')}</div>`;
   }
 
   // Texto para colar no grupo do WhatsApp: um nome por linha, com um ponto (•) na frente
@@ -3531,7 +3543,7 @@
   // ---------- Painel de montagem de times ----------
 
   // slots = rascunho atual; orig = o que está salvo no banco
-  const T = { ev: null, people: [], slots: new Map(), orig: new Map(), sel: null, sort: 'potency', cls: '' };
+  const T = { ev: null, people: [], slots: new Map(), orig: new Map(), sel: null, sort: 'resonance', cls: '', focus: null, flash: null };
 
   // Alerta: a mesma pessoa controla 2+ contas confirmadas neste evento (dono e/ou piloto)
   function samePilotBanner() {
@@ -3542,10 +3554,10 @@
     }));
     const multi = [...byPerson].filter(([, accs]) => accs.length > 1);
     if (!multi.length) return '';
-    return `<div class="lock-banner warn">🧑‍✈️ <b>Mesmo piloto em mais de uma conta:</b> ${multi.map(([c, accs]) => {
+    return `<details class="tm-flag warn"><summary>🧑‍✈️ Mesmo piloto em ${multi.length === 1 ? 'mais de uma conta' : `${multi.length} grupos de contas`}</summary><div>${multi.map(([c, accs]) => {
       const where = accs.map((a) => `${esc(a.name)}${T.slots.get(a.id) ? ` <span class="muted">(${esc(T.slots.get(a.id))})</span>` : ''}`).join(', ');
       return `${esc(displayName(memberById(c)))} controla ${accs.length} contas confirmadas: ${where}`;
-    }).join(' · ')}. Confira se ele consegue jogar com todas ao mesmo tempo.</div>`;
+    }).join(' · ')}. Confira se ele consegue jogar com todas ao mesmo tempo.</div></details>`;
   }
 
   async function viewTeams(id) {
@@ -3584,54 +3596,80 @@
     const capacity = teamNames(ev).length * teamSize(ev);
     const finished = !isOpen(ev);
 
+    const free = Math.max(0, capacity - assigned);
+    const nWd = T.people.filter((p) => p.wd).length;
+    const unassigned = T.people.length - assigned;
+    const flags = [
+      samePilotBanner(),
+      ev.teams_locked ? '<details class="tm-flag"><summary>🔒 Times travados</summary><div>Quem está escalado não consegue sair sozinho: precisa enviar um pedido de saída, que aparece na página do evento. Você continua podendo editar os times.</div></details>' : '',
+      nWd ? `<details class="tm-flag warn"><summary>⚠ ${nWd} ${nWd === 1 ? 'pedido de saída' : 'pedidos de saída'}</summary><div>${nWd === 1 ? '1 membro pediu' : `${nWd} membros pediram`} para sair. Decida na <a href="#/evento/${ev.id}">página do evento</a>.</div></details>` : '',
+    ].filter(Boolean).join('');
     const head = `
-      <p><a href="#/evento/${ev.id}" class="small">← Voltar ao evento</a></p>
+      <p class="tm-back"><a href="#/evento/${ev.id}">← Voltar ao evento</a></p>
       ${finished ? '<div class="lock-banner warn finished-banner">⚠ <b>Evento já finalizado.</b> Você está revisando os times de um evento encerrado. O que for salvo aqui altera o histórico de quem participou de cada time.</div>' : ''}
-      <div class="page-head">
-        <div style="flex:1;min-width:200px">
-          <h1 style="margin:0">${finished ? 'Revisar times' : 'Times'} · ${esc(ev.title)}</h1>
-          <div class="muted small">${esc(fmtDay(ev.starts_at))} · ${fmtTime(ev.starts_at)} · ${T.people.length} confirmados · ${assigned} em times${capacity ? ` · ${capacity} vagas` : ''}</div>
+      <header class="pn-head tm-head">
+        <div class="pn-title">
+          <span class="pn-seal">${LOCK_ICON}Área restrita · líder e oficiais</span>
+          <h1>${finished ? 'Revisar times' : 'Times'} · ${esc(ev.title)}</h1>
+          <span class="muted small">${esc(fmtDay(ev.starts_at))} · ${fmtTime(ev.starts_at)}</span>
         </div>
-        <div class="row">
-          <div class="seg" role="group" aria-label="Formato">
-            <button class="${ev.team_format === 'guerra' ? 'on' : ''}" data-format="guerra">Guerra</button>
-            <button class="${ev.team_format === 'rito' ? 'on' : ''}" data-format="rito">Outros</button>
-          </div>
-          ${ev.team_format === 'rito' ? `<label class="inline-label">Times
-            <select class="inline" id="rite-count">${Array.from({ length: RITE_MAX }, (_, i) => i + 1).map((n) => `<option ${n === (ev.team_count || RITE_MAX) ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
-          ${ev.team_format ? `<div class="seg" role="group" aria-label="Mostrar nos times">
-              <button class="${aggMode() === 'avg' ? 'on' : ''}" data-agg="avg" title="Média dos atributos de cada time">Média</button>
-              <button class="${aggMode() === 'sum' ? 'on' : ''}" data-agg="sum" title="Soma dos atributos de cada time">Totalizador</button>
-              <button class="${aggMode() === 'hide' ? 'on' : ''}" data-agg="hide" title="Mostrar só nome e classe de cada membro">Ocultar</button>
+        <p class="mb-kpis">
+          <span><b>${T.people.length}</b> ${T.people.length === 1 ? 'confirmado' : 'confirmados'}</span>
+          ${ev.team_format ? `<span><b>${assigned}</b> em times</span>
+          <span class="${unassigned ? 'mb-kpi-todo' : ''}"><b>${unassigned}</b> sem time</span>
+          <span><b>${free}</b> ${free === 1 ? 'vaga livre' : 'vagas livres'}</span>` : ''}
+        </p>
+        ${ev.team_format ? `<div class="pn-actions">
+          <button type="button" class="btn small primary" id="btn-suggest" title="Monta uma sugestão de times pela Ressonância">✨ Sugerir times</button>
+          <button type="button" class="btn small" id="btn-copy-teams">📋 Copiar times</button>
+          ${can('teams_lock') ? `<button type="button" class="btn small ${ev.teams_locked ? 'locked' : ''}" id="btn-lock" aria-pressed="${!!ev.teams_locked}" title="${ev.teams_locked ? 'Destravar: membros voltam a poder sair sozinhos' : 'Travar: quem está escalado só sai pedindo ao oficial'}">${ev.teams_locked ? '🔒 Travados' : '🔓 Travar times'}</button>` : ''}
+          <details class="tm-more">
+            <summary class="btn small ghost" aria-label="Mais ações">⋯</summary>
+            <div class="tm-menu"><button type="button" class="btn small ghost danger" id="btn-clear">Tirar todos dos times</button></div>
+          </details>
+        </div>` : ''}
+      </header>
+      ${ev.team_format ? `<div class="tm-tools">
+        <details class="tm-config">
+          <summary>Formato: <b>${esc(FORMAT_LABEL[ev.team_format] || ev.team_format)}</b> · ${teamNames(ev).length} ${teamNames(ev).length === 1 ? 'time' : 'times'} de ${teamSize(ev)}</summary>
+          <div class="tm-config-body">
+            <div class="rv-seg" role="group" aria-label="Formato">
+              <button type="button" data-format="guerra" aria-pressed="${ev.team_format === 'guerra'}">Guerra</button>
+              <button type="button" data-format="rito" aria-pressed="${ev.team_format === 'rito'}">Outros</button>
             </div>
-            <button class="btn small primary" id="btn-suggest" title="Monta uma sugestão de times pela Ressonância">✨ Sugerir times</button>
-            <button class="btn small" id="btn-copy-teams">📋 Copiar times</button>
-            <button class="btn small ghost danger" id="btn-clear">Limpar</button>
-            ${can('teams_lock') ? '' : '<!--'}<button class="btn small ${ev.teams_locked ? 'locked' : ''}" id="btn-lock" title="${ev.teams_locked ? 'Destravar: membros voltam a poder sair sozinhos' : 'Travar: quem está escalado só sai pedindo ao oficial'}">${ev.teams_locked ? '🔒 Travados' : '🔓 Travar times'}</button>${can('teams_lock') ? '' : '-->'}` : ''}
+            ${ev.team_format === 'rito' ? `<label class="inline-label">Times
+              <select class="inline" id="rite-count">${Array.from({ length: RITE_MAX }, (_, i) => i + 1).map((n) => `<option ${n === (ev.team_count || RITE_MAX) ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
+          </div>
+        </details>
+        <div class="tm-view">
+          <span class="muted small" id="tm-view-l">Nos times:</span>
+          <div class="rv-seg" role="group" aria-labelledby="tm-view-l">
+            <button type="button" data-agg="avg" aria-pressed="${aggMode() === 'avg'}" title="Média dos atributos de cada time">Média</button>
+            <button type="button" data-agg="sum" aria-pressed="${aggMode() === 'sum'}" title="Soma dos atributos de cada time">Totalizador</button>
+            <button type="button" data-agg="hide" aria-pressed="${aggMode() === 'hide'}" title="Mostrar só nome e classe de cada membro">Ocultar</button>
+          </div>
         </div>
+        ${flags ? `<div class="tm-flags">${flags}</div>` : ''}
       </div>
-      ${ev.team_format ? saveBar() : ''}
-      ${samePilotBanner()}
-      ${ev.teams_locked ? `<div class="lock-banner">🔒 <b>Times travados.</b> Quem está escalado não consegue sair sozinho: precisa enviar um pedido de saída, que aparece na página do evento. Você continua podendo editar os times.</div>` : ''}
-      ${T.people.some((p) => p.wd) ? `<div class="lock-banner warn">⚠ ${T.people.filter((p) => p.wd).length} membro(s) pediram para sair. Decida na <a href="#/evento/${ev.id}">página do evento</a>.</div>` : ''}`;
+      ${saveBar()}` : ''}`;
 
     if (!ev.team_format) {
-      main.innerHTML = `${head}<div class="card empty">
+      main.innerHTML = `<div class="tm-page">${head}<div class="card empty">
         <p>Escolha o formato dos times para este evento:</p>
         <div class="row" style="justify-content:center;gap:16px;margin-top:12px">
           <button class="btn primary big" data-format="guerra">Guerra<small>12 times · Exaltação, Eminência, Renome, Orgulho</small></button>
-          <button class="btn primary big" data-format="rito">Outros<small>até 10 times de 8 · nomes editáveis</small></button>
-        </div></div>`;
+          <button class="btn primary big" data-format="rito">Outros<small>até 10 times · nomes editáveis</small></button>
+        </div></div></div>`;
       bindTeamControls();
       return;
     }
 
-    main.innerHTML = `${head}
-      <p class="muted small hint">Clique em um membro e depois no time (ou arraste). Para tirar do time, clique no × ou arraste de volta para a lista.${ev.team_format === 'rito' ? ' Para renomear um time (ex.: “Revenge”), clique no ✏️ ao lado do nome.' : ''}</p>
+    main.innerHTML = `<div class="tm-page">${head}
+      <p class="muted small hint">Clique em um membro e depois em <b>Colocar aqui</b> no time (ou arraste). Esc solta a seleção. Para tirar do time, use o × ou arraste de volta para a lista.${ev.team_format === 'rito' ? ' Para renomear um time (ex.: “Revenge”), clique no ✏️ ao lado do nome.' : ''}</p>
       <div class="tb">
-        <aside class="pool card${T.sel && T.slots.has(T.sel) ? ' target' : ''}" id="pool">
+        <aside class="pool card${T.sel && T.slots.has(T.sel) ? ' target' : ''}" id="pool" aria-labelledby="pool-h">
           <div class="pool-head">
-            <strong>Sem time (${T.people.length - assigned})</strong>
+            <h2 id="pool-h" class="pool-title">Sem time (${T.people.length - assigned})</h2>
             <div class="row">
               <select class="inline" id="pool-sort" aria-label="Ordenar">
                 ${ATTRS.map((a) => `<option value="${a.key}" ${T.sort === a.key ? 'selected' : ''}>${a.label}</option>`).join('')}
@@ -3639,7 +3677,7 @@
                 <option value="name" ${T.sort === 'name' ? 'selected' : ''}>Nome</option>
               </select>
               <select class="inline" id="pool-class" aria-label="Filtrar classe">
-                <option value="">Todas as classes</option>
+                <option value="">Classe: todas</option>
                 ${CLASSES.map((c) => `<option value="${c.key}" ${T.cls === c.key ? 'selected' : ''}>${esc(c.label)}</option>`).join('')}
               </select>
             </div>
@@ -3650,13 +3688,16 @@
           </div>
           ${classSummary()}
         </aside>
-        <section class="teams-area">${teamsHtml(ev, T.people, T.slots, { editable: true, sel: T.sel, renamable: ev.team_format === 'rito', edits: lastRoomEdits(T.log) })}</section>
-      </div>`;
-    // Destaca quem foi movido e ainda não foi salvo
+        <section class="teams-area" aria-label="Times">${teamsHtml(ev, T.people, T.slots, { editable: true, sel: T.sel, renamable: ev.team_format === 'rito', edits: lastRoomEdits(T.log) })}</section>
+      </div></div>`;
+    // Destaca quem foi movido e ainda não foi salvo; quem acabou de entrar pisca uma vez
     main.querySelectorAll('.chip[data-uid]').forEach((c) => {
       if ((T.orig.get(c.dataset.uid) ?? null) !== (T.slots.get(c.dataset.uid) ?? null)) c.classList.add('changed');
+      if (T.flash && c.dataset.uid === T.flash) c.classList.add('just-in');
     });
+    T.flash = null;
     bindTeamControls();
+    if (T.focus) { main.querySelector(T.focus)?.focus({ preventScroll: true }); T.focus = null; }
   }
 
   // ---------- Sugestão automática de times ----------
@@ -3779,7 +3820,7 @@
     const n = dirtyCount();
     return `<div class="savebar${n ? ' dirty' : ''}">
       <span>${n
-        ? `⚠ <b>${n}</b> ${n === 1 ? 'alteração não salva' : 'alterações não salvas'}. Os membros só veem os times depois de salvar.`
+        ? `⚠ <b>${n}</b> ${n === 1 ? 'alteração não salva' : 'alterações não salvas'}.<span class="sb-more"> Os membros só veem os times depois de salvar.</span>`
         : '✔ Tudo salvo. Os membros já veem estes times.'}</span>
       <span class="spacer"></span>
       <button class="btn small ghost" id="btn-discard" ${n ? '' : 'disabled'}>Descartar</button>
@@ -3821,20 +3862,41 @@
   }
 
   // As mudanças ficam só no rascunho até clicar em "Salvar"
+  const chipFocus = (uid) => `.chip[data-uid="${CSS.escape(uid)}"] .chip-main`;
+  // Região "ao vivo" fora do conteúdo que é redesenhado, para o leitor de tela ouvir cada movimento
+  function teamsSay(msg) {
+    let el = document.getElementById('tm-live');
+    if (!el) { el = document.createElement('p'); el.id = 'tm-live'; el.className = 'sr'; el.setAttribute('aria-live', 'polite'); document.body.append(el); }
+    el.textContent = '';
+    setTimeout(() => { el.textContent = msg; }, 30);
+  }
   function assign(uid, team) {
-    if (T.slots.get(uid) === team) { T.sel = null; renderTeams(); return; }
+    if (T.slots.get(uid) === team) { T.sel = null; T.focus = chipFocus(uid); renderTeams(); return; }
     const count = [...T.slots.values()].filter((t) => t === team).length;
     if (count >= teamSize(T.ev)) { toast(`${team} já está completo (${count}/${teamSize(T.ev)})`, true); return; }
     T.slots.set(uid, team);
     T.sel = null;
+    T.flash = uid;
+    T.focus = chipFocus(uid);
     renderTeams();
+    teamsSay(`${T.people.find((p) => p.id === uid)?.name || 'Membro'} em ${team} (${count + 1}/${teamSize(T.ev)}). Ainda não salvo.`);
   }
   function unassign(uid) {
     if (!T.slots.has(uid)) return;
     T.slots.delete(uid);
     T.sel = null;
+    T.flash = uid;
+    T.focus = chipFocus(uid);
     renderTeams();
+    teamsSay(`${T.people.find((p) => p.id === uid)?.name || 'Membro'} voltou para Sem time. Ainda não salvo.`);
   }
+  // Esc solta o membro selecionado
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !T.sel || !main.querySelector('.tm-page') || document.querySelector('dialog[open]')) return;
+    const uid = T.sel;
+    T.sel = null; T.focus = chipFocus(uid);
+    renderTeams();
+  });
 
   // Formato "Outros": renomear um time (vale na hora; quem está no time continua nele)
   function openRenameTeam(index) {
@@ -3904,7 +3966,8 @@
     $('#pool-class')?.addEventListener('change', (e) => { T.cls = e.target.value; renderTeams(); });
     $('#btn-copy-teams')?.addEventListener('click', () => copy(teamsText(T.ev, T.people, T.slots), 'Times copiados — é só colar no WhatsApp'));
     $('#btn-clear')?.addEventListener('click', async () => {
-      if (!T.slots.size) return;
+      $('.tm-more')?.removeAttribute('open');
+      if (!T.slots.size) { toast('Ninguém está em time ainda'); return; }
       if (!(await confirmDialog('Tirar todos os membros dos times? (Só vale depois de clicar em Salvar.)', 'Limpar'))) return;
       T.slots.clear(); T.sel = null; renderTeams();
     });
@@ -3928,21 +3991,25 @@
 
     // Clique: seleciona um membro; depois clique no time para colocá-lo lá
     main.querySelectorAll('.chip[data-uid]').forEach((c) => {
+      // O botão interno recebe Enter e Espaço; o clique em qualquer parte do chip vale o mesmo
       const toggle = (e) => {
         if (e.target.closest('[data-unassign]')) return;
         e.stopPropagation();
         T.sel = T.sel === c.dataset.uid ? null : c.dataset.uid;
+        T.focus = chipFocus(c.dataset.uid);
         renderTeams();
+        if (T.sel) teamsSay(`${T.people.find((p) => p.id === T.sel)?.name || 'Membro'} selecionado. Escolha o time em “Colocar aqui”.`);
       };
       c.addEventListener('click', toggle);
-      c.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(e); } });
       c.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/plain', c.dataset.uid); e.dataTransfer.effectAllowed = 'move'; c.classList.add('dragging'); });
       c.addEventListener('dragend', () => c.classList.remove('dragging'));
     });
     main.querySelectorAll('[data-unassign]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); unassign(b.dataset.unassign); }));
 
+    main.querySelectorAll('[data-put]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); if (T.sel) assign(T.sel, b.dataset.put); }));
+    main.querySelectorAll('.team-put[aria-disabled="true"]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); toast(`${b.closest('.team').dataset.team} já está completo`, true); }));
     main.querySelectorAll('.team[data-team]').forEach((t) => {
-      t.addEventListener('click', () => { if (T.sel) assign(T.sel, t.dataset.team); });
+      t.addEventListener('click', () => { if (T.sel && !t.classList.contains('full')) assign(T.sel, t.dataset.team); });
       t.addEventListener('dragover', (e) => { e.preventDefault(); t.classList.add('over'); });
       t.addEventListener('dragleave', () => t.classList.remove('over'));
       t.addEventListener('drop', (e) => { e.preventDefault(); t.classList.remove('over'); const uid = e.dataTransfer.getData('text/plain'); if (uid) assign(uid, t.dataset.team); });
@@ -8272,7 +8339,7 @@
     if (state.user && isMember()) await Promise.all([loadRecruits(), loadTickets(), loadBell(), loadBadges(), loadLeaves()]);
     bellOpen = false;
     renderHeader(key);
-    document.body.classList.toggle('route-panel', (key === 'panel' || key === 'rivals' || key === 'members' || key === 'freq') && !!state.user && isMember()); // visual próprio da área da liderança
+    document.body.classList.toggle('route-panel', (key === 'panel' || key === 'rivals' || key === 'members' || key === 'freq' || key === 'teams') && !!state.user && isMember()); // visual próprio da área da liderança
     if (!state.user) return viewLogin();
     if (!isMember()) return state.me?.role === 'former' ? viewFormer() : viewPending();
     if (myLeave()) return viewLeaving();
