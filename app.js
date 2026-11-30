@@ -2543,7 +2543,7 @@
     const resultBtn = can('results') && hasStarted(ev) && ev.result !== undefined
       ? `<button class="btn small ghost" type="button" data-result="${ev.id}">${ev.result ? '✏️ Editar resultado' : '🏆 Registrar resultado'}</button>` : '';
     const foot = past
-      ? `${needsAttendance ? `<a class="btn small primary" href="#/evento/${ev.id}">📋 Registrar presença</a>` : ''}${resultBtn}`
+      ? `<a class="btn small ghost" href="#/evento/${ev.id}">🔎 <span class="lg-only">Detalhar evento</span><span class="sm-only">Detalhes</span></a>${needsAttendance ? `<a class="btn small primary" href="#/evento/${ev.id}">📋 Registrar presença</a>` : ''}${resultBtn}`
       : `<a class="btn small ghost" href="#/evento/${ev.id}">🔎 <span class="lg-only">Detalhar evento</span><span class="sm-only">Detalhes</span></a>${calBtn(ev)}${accsBtn(ev)}${resultBtn}`;
     return `<div class="card event${past ? ' past' : ''}">
       <div class="time">${fmtTime(ev.starts_at)}<small>${esc(fmtShortWeekday(ev.starts_at))}</small></div>
@@ -2875,13 +2875,15 @@
 
   // ---------- Passados: filtros, busca e "Carregar mais antigos" ----------
   const PF = { f: 'all', q: '' };
-  const isWarEvent = (e) => norm(`${typeName(e.type_id) || ''} ${e.title}`).includes('guerra');
+  const evText = (e) => norm(`${typeName(e.type_id) || ''} ${e.title}`);
+  const isWarEvent = (e) => evText(e).includes('guerra');
+  const isVigil = (e) => evText(e).includes('vigilia');
   const pastPending = (e) => can('attendance') && hasStarted(e) && !e.attendance?.length;
   function viewPast(events, loadResults, failed) {
     let more = events.length >= PAST_PAGE;
-    const filters = () => [['all', 'Todos'], ['war', 'Guerras'], ['win', 'Vitórias'], ['loss', 'Derrotas'], ...(can('attendance') ? [['pending', 'Sem presença']] : [])];
+    const filters = () => [['all', 'Todos'], ['war', 'Guerras'], ['vigil', 'Vigília'], ['win', 'Vitórias'], ['loss', 'Derrotas'], ...(can('attendance') ? [['pending', 'Sem presença']] : [])];
     if (!filters().some(([k]) => k === PF.f)) PF.f = 'all';
-    const byFilter = (e, f) => f === 'all' || (f === 'war' && isWarEvent(e)) || (f === 'win' && e.result?.outcome === 'win')
+    const byFilter = (e, f) => f === 'all' || (f === 'war' && isWarEvent(e)) || (f === 'vigil' && isVigil(e)) ||(f === 'win' && e.result?.outcome === 'win')
       || (f === 'loss' && e.result?.outcome === 'loss') || (f === 'pending' && pastPending(e));
     const byText = (e) => !PF.q.trim() || norm([e.title, typeName(e.type_id), e.result?.opponent].filter(Boolean).join(' ')).includes(norm(PF.q.trim()));
     const filtered = () => PF.f !== 'all' || PF.q.trim();
