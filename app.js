@@ -71,6 +71,7 @@
   // Eventos que começaram há menos disso ainda aparecem em "Próximos" (com o selo "Agora");
   // depois passam sozinhos para "Passados".
   const STILL_UPCOMING_MS = 20 * 60 * 1000;
+  const PAST_PAGE = 40; // eventos passados por página (o resto vem em "Carregar mais antigos")
   // Prazo para responder (minutos antes do início). null = sem prazo.
   const RSVP_CLOSE_OPTIONS = [[null, 'Sem prazo'], [30, '30 min antes'], [60, '1h antes'], [120, '2h antes'], [180, '3h antes'],
     [360, '6h antes'], [720, '12h antes'], [1440, '1 dia antes']];
@@ -272,11 +273,12 @@
         ok(await sb.from('profiles').update(fields).eq('id', state.user.id));
         if (phone !== undefined) ok(await sb.from('member_contacts').upsert({ user_id: state.user.id, phone: phone || null }));
       },
-      async events(past) {
+      // Passados vêm em páginas de PAST_PAGE; "before" pede os anteriores ao último carregado
+      async events(past, before) {
         const cut = new Date(Date.now() - STILL_UPCOMING_MS).toISOString();
         const q = sb.from('events').select(full);
         return ok(await (past
-          ? q.lt('starts_at', cut).order('starts_at', { ascending: false }).limit(40)
+          ? q.lt('starts_at', before || cut).order('starts_at', { ascending: false }).limit(PAST_PAGE)
           : q.gte('starts_at', cut).order('starts_at')));
       },
       async event(id) { return ok(await sb.from('events').select(full).eq('id', id).maybeSingle()); },
@@ -949,12 +951,12 @@
           db.contacts.push({ user_id: state.user.id, phone: phone || null });
         }
       },
-      async events(past) {
-        const cut = Date.now() - STILL_UPCOMING_MS;
-        return db.events
+      async events(past, before) {
+        const cut = past && before ? Date.parse(before) : Date.now() - STILL_UPCOMING_MS;
+        const list = db.events
           .filter((e) => (past ? Date.parse(e.starts_at) < cut : Date.parse(e.starts_at) >= cut))
-          .sort((a, b) => (past ? -1 : 1) * (Date.parse(a.starts_at) - Date.parse(b.starts_at)))
-          .map(attach);
+          .sort((a, b) => (past ? -1 : 1) * (Date.parse(a.starts_at) - Date.parse(b.starts_at)));
+        return (past ? list.slice(0, PAST_PAGE) : list).map(attach);
       },
       async event(id) { const e = db.events.find((x) => x.id === id); return e ? attach(e) : null; },
       // Igual à função member_badges do banco
@@ -2498,28 +2500,67 @@
     const sc = scoreText(r);
     return `<div class="res-line ${win ? 'win' : 'loss'}">${win ? '🏆' : '💀'} <b>${win ? 'Vitória' : 'Derrota'}</b>${r.opponent ? ` contra <b>${esc(r.opponent)}</b>` : ''}${sc ? ` <span class="res-sc">${sc}</span>` : ''}</div>`;
   }
+  // Evento passado (oficiais): quem foi de fato, pela presença registrada; sem registro, quantos confirmaram
+  function pastCounts(ev) {
+    const att = ev.attendance || [];
+    if (!att.length) {
+      const yes = ev.rsvps.filter((r) => r.going).length;
+      return `<div class="counts"><span class="c-yes">✔ ${yes} ${yes === 1 ? 'confirmou' : 'confirmaram'}</span><span class="muted">presença ainda não registrada</span></div>`;
+    }
+    const present = att.filter((a) => a.present).length;
+    const noShow = ev.rsvps.filter((r) => r.going && !att.some((a) => a.user_id === r.user_id && a.present)).length;
+    return `<div class="counts"><span class="c-yes">✔ ${present} ${present === 1 ? 'foi' : 'foram'}</span>${noShow ? `<span class="c-no">✖ ${noShow} ${noShow === 1 ? 'confirmou e faltou' : 'confirmaram e faltaram'}</span>` : ''}</div>`;
+  }
+  // Evento passado: a participação da conta que está respondendo (a própria ou a pilotada)
+  function pastMine(ev) {
+    const id = actingId();
+    const acct = memberById(id);
+    if (acct?.created_at && Date.parse(acct.created_at) > Date.parse(ev.starts_at)) return '';
+    const who = id !== state.user?.id ? displayName(acct) : '';
+    const say = (you, them) => (who ? them.replace('{n}', who) : you);
+    const r = myRsvp(ev);
+    const a = (ev.attendance || []).find((x) => x.user_id === id);
+    let cls = 'muted';
+    let txt;
+    if (a) {
+      if (a.present) { cls = 'c-yes'; txt = say('✔ Você compareceu', '✔ {n} compareceu'); }
+      else if (r?.going) { cls = 'c-no'; txt = say('✖ Você faltou (tinha confirmado)', '✖ {n} faltou (tinha confirmado)'); }
+      else txt = say('Você não foi', '{n} não foi');
+    } else if (r?.going) txt = say('Você confirmou presença', '{n} confirmou presença');
+    else if (r) txt = say('Você avisou que não ia', '{n} avisou que não ia');
+    else txt = say('Você não respondeu', '{n} não respondeu');
+    return `<div class="past-mine ${cls}">${esc(txt)}</div>`;
+  }
   function eventCard(ev) {
     const c = counts(ev);
     const rel = relativeDay(ev.starts_at);
     const live = hasStarted(ev) && isOpen(ev);
+    const past = !isOpen(ev);
     const pct = (n) => (c.total ? (100 * n) / c.total : 0);
     const team = myTeam(ev);
     const needsAttendance = can('attendance') && hasStarted(ev) && !ev.attendance?.length;
-    return `<div class="card event">
+    // Evento passado: o título é o único link para o detalhe; sem resultado carregado (falha), não oferece registrar
+    const resultBtn = can('results') && hasStarted(ev) && ev.result !== undefined
+      ? `<button class="btn small ghost" type="button" data-result="${ev.id}">${ev.result ? '✏️ Editar resultado' : '🏆 Registrar resultado'}</button>` : '';
+    const foot = past
+      ? `${needsAttendance ? `<a class="btn small primary" href="#/evento/${ev.id}">📋 Registrar presença</a>` : ''}${resultBtn}`
+      : `<a class="btn small ghost" href="#/evento/${ev.id}">🔎 <span class="lg-only">Detalhar evento</span><span class="sm-only">Detalhes</span></a>${calBtn(ev)}${accsBtn(ev)}${resultBtn}`;
+    return `<div class="card event${past ? ' past' : ''}">
       <div class="time">${fmtTime(ev.starts_at)}<small>${esc(fmtShortWeekday(ev.starts_at))}</small></div>
       <div>
         <a class="title" href="#/evento/${ev.id}">${esc(ev.title)}</a>
         ${live ? '<span class="badge">Agora</span>' : rel === 'Hoje' ? '<span class="badge gold">Hoje</span>' : ''}
-        ${team ? `<span class="badge team">Seu time: ${esc(team)}</span>` : ''}
+        ${team ? `<span class="badge teamtag">Seu time: ${esc(team)}</span>` : ''}
         ${ev.teams_locked && isOpen(ev) ? '<span class="badge lock" title="Times travados">🔒 Times travados</span>' : ''}
         ${isOfficer() && ev.rsvps.some((r) => r.going && r.withdraw_requested_at) ? `<span class="badge warn">⚠ ${ev.rsvps.filter((r) => r.going && r.withdraw_requested_at).length} pedido(s) de saída</span>` : ''}
         ${deadlineTag(ev) ? `<div>${deadlineTag(ev)}</div>` : ''}
-        ${needsAttendance ? '<span class="badge warn">Registrar presença</span>' : ''}
+        ${needsAttendance && !past ? '<span class="badge warn">Registrar presença</span>' : ''}
         ${ev.result ? resultBadge(ev.result) : ''}
+        ${past ? pastMine(ev) : ''}
         ${ev.description ? `<div class="desc">${esc(ev.description)}</div>` : ''}
-        ${isOfficer() ? `<div class="counts"><span class="c-yes">✔ ${c.yes} vão</span><span class="c-no">✖ ${c.no} não vão</span><span class="muted">${c.pending} sem resposta</span></div>
-        <div class="bar"><span class="y" style="width:${pct(c.yes)}%"></span><span class="n" style="width:${pct(c.no)}%"></span></div>` : ''}
-        <div class="ev-foot"><a class="btn small ghost" href="#/evento/${ev.id}">🔎 <span class="lg-only">Detalhar evento</span><span class="sm-only">Detalhes</span></a>${calBtn(ev)}${accsBtn(ev)}${can('results') && hasStarted(ev) ? `<button class="btn small ${ev.result ? 'ghost' : 'primary'}" type="button" data-result="${ev.id}">${ev.result ? '✏️ Editar resultado' : '🏆 Registrar resultado'}</button>` : ''}</div>
+        ${!isOfficer() ? '' : past ? pastCounts(ev) : `<div class="counts"><span class="c-yes">✔ ${c.yes} vão</span><span class="c-no">✖ ${c.no} não vão</span><span class="muted">${c.pending} sem resposta</span></div>
+        <div class="bar"><span class="y" style="width:${pct(c.yes)}%"></span><span class="n" style="width:${pct(c.no)}%"></span></div>`}
+        ${foot ? `<div class="ev-foot">${foot}</div>` : ''}
       </div>
       ${isOpen(ev) ? rsvpButtons(ev) : ''}
     </div>`;
@@ -2647,7 +2688,7 @@
              <button class="btn small no ${r && !r.going ? 'on' : ''}" data-acc-no="${id}" ${r && !r.going ? 'disabled' : ''}>${armed === a.id ? `Sair do ${esc(team)}?` : '✖ Não vou'}</button>`;
         return `<li class="acc-row">
           <div class="acc-who"><b>${esc(displayName(a))}</b>${a.id === state.user.id ? ' <span class="muted small">(você)</span>' : ''}
-            ${team ? ` <span class="badge team">${esc(team)}</span>` : ''}
+            ${team ? ` <span class="badge teamtag">${esc(team)}</span>` : ''}
             <div class="small">${st}${!hasBuild(a) ? ' <span class="c-gold small">· sem classe no perfil</span>' : ''}</div></div>
           <div class="acc-btns">${btns}</div>
         </li>`;
@@ -2781,7 +2822,8 @@
     return events.map((ev) => {
       const k = dayKey(ev.starts_at);
       const rel = relativeDay(ev.starts_at);
-      const head = k !== last ? `<div class="day-label">${esc(rel ? `${rel} · ` : '')}${esc(fmtDay(ev.starts_at))}</div>` : '';
+      // Dia como título: quem usa leitor de tela pula de dia em dia
+      const head = k !== last ? `<h2 class="day-label">${esc(rel ? `${rel} · ` : '')}${esc(fmtDay(ev.starts_at))}</h2>` : '';
       last = k;
       return head + eventCard(ev);
     }).join('');
@@ -2792,11 +2834,17 @@
     clearTimeout(eventsTimer);
     loading();
     const events = await api.events(past);
-    // Resultado das guerras: só para eventos que já começaram
-    const started = events.filter(hasStarted).map((e) => e.id);
-    const results = started.length ? await api.eventResults(started).catch(() => []) : [];
-    const resBy = Object.fromEntries(results.map((r) => [r.event_id, r]));
-    events.forEach((e) => { e.result = resBy[e.id] || null; });
+    // Resultado das guerras: só para eventos que já começaram.
+    // Se falhar, o resultado fica "desconhecido" (undefined) e a página avisa, em vez de parecer que não há resultado.
+    let resultsFailed = false;
+    const loadResults = async (list) => {
+      const started = list.filter(hasStarted).map((e) => e.id);
+      const results = started.length ? await api.eventResults(started).catch((e) => { console.warn('resultados', e); resultsFailed = true; return null; }) : [];
+      const resBy = Object.fromEntries((results || []).map((r) => [r.event_id, r]));
+      list.forEach((e) => { e.result = results ? resBy[e.id] || null : undefined; });
+    };
+    await loadResults(events);
+    if (past) { viewPast(events, loadResults, () => resultsFailed); return; }
     // Quem está com a lista aberta vê o selo "Agora" aparecer no início e o evento
     // sair para "Passados" 20 min depois, sem recarregar a página
     if (!past) {
@@ -2823,6 +2871,71 @@
       if (ev) openResultDialog(ev, ev.result, () => viewEvents(past));
     }));
     bindRsvp(main, events, () => viewEvents(past));
+  }
+
+  // ---------- Passados: filtros, busca e "Carregar mais antigos" ----------
+  const PF = { f: 'all', q: '' };
+  const isWarEvent = (e) => norm(`${typeName(e.type_id) || ''} ${e.title}`).includes('guerra');
+  const pastPending = (e) => can('attendance') && hasStarted(e) && !e.attendance?.length;
+  function viewPast(events, loadResults, failed) {
+    let more = events.length >= PAST_PAGE;
+    const filters = () => [['all', 'Todos'], ['war', 'Guerras'], ['win', 'Vitórias'], ['loss', 'Derrotas'], ...(can('attendance') ? [['pending', 'Sem presença']] : [])];
+    if (!filters().some(([k]) => k === PF.f)) PF.f = 'all';
+    const byFilter = (e, f) => f === 'all' || (f === 'war' && isWarEvent(e)) || (f === 'win' && e.result?.outcome === 'win')
+      || (f === 'loss' && e.result?.outcome === 'loss') || (f === 'pending' && pastPending(e));
+    const byText = (e) => !PF.q.trim() || norm([e.title, typeName(e.type_id), e.result?.opponent].filter(Boolean).join(' ')).includes(norm(PF.q.trim()));
+    const filtered = () => PF.f !== 'all' || PF.q.trim();
+
+    main.innerHTML = `<div class="page-head"><h1>Eventos passados</h1></div>
+      <div class="past-tools">
+        <div class="rv-seg past-seg" role="group" aria-label="Filtrar eventos passados"></div>
+        <input type="search" id="past-q" placeholder="Buscar por evento ou adversário" aria-label="Buscar por evento ou adversário" value="${esc(PF.q)}" autocomplete="off">
+      </div>
+      <div id="past-warn"></div>
+      <p class="muted small past-count" id="past-count" aria-live="polite"></p>
+      <div id="past-list"></div>
+      <div class="past-more" id="past-more"></div>`;
+
+    const draw = () => {
+      // Botões de filtro com a contagem de cada um (Sem presença mostra o que falta registrar)
+      $('.past-seg').innerHTML = filters().map(([k, label]) => {
+        const n = k === 'all' ? 0 : events.filter((e) => byFilter(e, k)).length;
+        return `<button type="button" data-pf="${k}" aria-pressed="${PF.f === k}">${label}${k !== 'all' ? ` <span class="pf-n">${n}</span>` : ''}</button>`;
+      }).join('');
+      main.querySelectorAll('[data-pf]').forEach((b) => b.addEventListener('click', () => { PF.f = b.dataset.pf; draw(); }));
+      $('#past-warn').innerHTML = failed()
+        ? '<div class="card past-fail" role="alert">⚠ Não foi possível carregar os resultados das guerras. <button type="button" class="link-btn" id="past-retry">Tentar de novo</button></div>' : '';
+      $('#past-retry')?.addEventListener('click', () => route());
+      const list = events.filter((e) => byFilter(e, PF.f) && byText(e));
+      $('#past-count').textContent = filtered() ? `Mostrando ${list.length} de ${events.length} ${events.length === 1 ? 'evento carregado' : 'eventos carregados'}` : '';
+      $('#past-list').innerHTML = list.length
+        ? groupByDay(list)
+        : events.length
+          ? '<div class="card empty">Nenhum evento passado com esse filtro. <button type="button" class="link-btn" id="past-clear">Limpar filtro</button></div>'
+          : '<div class="card empty">Nenhum evento passado ainda. Os eventos aparecem aqui 20 minutos depois do horário de início.</div>';
+      $('#past-clear')?.addEventListener('click', () => { PF.f = 'all'; PF.q = ''; $('#past-q').value = ''; draw(); });
+      $('#past-more').innerHTML = more
+        ? `<button type="button" class="btn" id="past-load">Carregar mais antigos</button>${filtered() ? '<p class="muted small">O filtro vale só para os eventos já carregados.</p>' : ''}`
+        : events.length ? '<p class="muted small">Esses são todos os eventos passados.</p>' : '';
+      $('#past-load')?.addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true; btn.textContent = 'Carregando…';
+        try {
+          const older = await api.events(true, events[events.length - 1].starts_at);
+          await loadResults(older);
+          events.push(...older);
+          more = older.length >= PAST_PAGE;
+          draw();
+        } catch (err) { fail(err); btn.disabled = false; btn.textContent = 'Carregar mais antigos'; }
+      });
+      main.querySelectorAll('[data-result]').forEach((b) => b.addEventListener('click', () => {
+        const ev = events.find((x) => x.id === Number(b.dataset.result));
+        if (ev) openResultDialog(ev, ev.result, () => viewEvents(true));
+      }));
+      bindRsvp($('#past-list'), events, () => viewEvents(true));
+    };
+    $('#past-q').addEventListener('input', (e) => { PF.q = e.target.value; draw(); });
+    draw();
   }
 
   // ---------- Times: blocos compartilhados ----------
