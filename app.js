@@ -3101,7 +3101,9 @@
         // Quando um piloto respondeu pela conta, mostra quem foi
         const by = x.r?.answered_by && x.r.answered_by !== x.p.id ? memberById(x.r.answered_by) : null;
         const note = x.r?.absence_id && !x.r.going ? '✈️ ausência programada' : x.r?.auto && x.r.going ? '🤖 confirmação automática' : by ? `respondido por ${displayName(by)}` : '';
-        return personLine(x.p, withClass ? buildFor(x.r, x.p) : null, withClass && x.r?.discord, note).replace(/<\/li>$/, `${moveBtn(x.p)}</li>`);
+        const line = personLine(x.p, withClass ? buildFor(x.r, x.p) : null, withClass && x.r?.discord, note).replace(/<\/li>$/, `${moveBtn(x.p)}</li>`);
+        // Evento encerrado: escalado que não compareceu fica em vermelho, com a palavra "faltou"
+        return absentSet.has(x.p.id) ? line.replace(/^<li>/, '<li class="noshow">').replace(/<\/li>$/, `<span class="noshow-tag">faltou</span></li>`) : line;
       }).join('')}</ul>`
       : '<p class="muted small">Ninguém</p>');
 
@@ -3116,6 +3118,22 @@
     const edits = lastRoomEdits(log);
 
     const finished = !isOpen(ev);
+    // Evento encerrado com presença registrada: quem estava escalado e não compareceu.
+    // Escalado = quem estava num time; se o evento não teve times, quem confirmou "Vou".
+    const attRecorded = officer && finished && (ev.attendance || []).length > 0;
+    const presentIds = new Set((ev.attendance || []).filter((a) => a.present).map((a) => a.user_id));
+    const scaledIds = slots.size ? [...slots.keys()].filter((u) => byId[u]) : yes.map((x) => x.p.id);
+    const absentIds = attRecorded ? scaledIds.filter((u) => !presentIds.has(u)) : [];
+    const absentSet = new Set(absentIds);
+    const absLegend = absentIds.length
+      ? `<p class="noshow-legend"><span class="noshow-dot" aria-hidden="true"></span><b>${absentIds.length}</b> ${absentIds.length === 1 ? 'escalado não compareceu' : 'escalados não compareceram'} (em vermelho)</p>`
+      : '';
+    // Marca os escalados que faltaram nos cartões dos times (também depois de trocar Média/Totalizador)
+    const markAbsentChips = () => main.querySelectorAll('#ev-teams .chip[data-uid], .teams-grid .chip[data-uid]').forEach((c) => {
+      if (!absentSet.has(c.dataset.uid) || c.classList.contains('noshow')) return;
+      c.classList.add('noshow');
+      c.querySelector('.chip-name')?.insertAdjacentHTML('beforeend', ' <span class="noshow-tag">faltou</span>');
+    });
     // Depois do evento (oficiais): um bloco com os passos na ordem, 1 presença e 2 resultado.
     // Só o próximo passo pendente fica em destaque.
     let afterBox = '';
@@ -3172,6 +3190,7 @@
     // Oficial: fora "Montar times" e "Copiar lista", as ações ficam no menu "Mais" (Apagar separado no fim)
     const moreItems = isOfficer() ? [
       '<button class="btn small ghost" id="btn-history" role="menuitem" title="Quem alterou o evento e cada sala">🕘 Histórico de alterações</button>',
+      finished ? '<button class="btn small ghost" id="btn-copy-abs" role="menuitem" title="Copia quem estava escalado e não compareceu, pronto para o Discord">📋 Copiar ausências</button>' : '',
       can('event_edit') ? '<button class="btn small ghost" id="btn-edit" role="menuitem">✏️ Editar evento</button>' : '',
       can('event_create') ? '<button class="btn small ghost" id="btn-dup" role="menuitem">🔁 Repetir na próxima semana</button>' : '',
       can('event_delete') ? '<hr class="menu-sep"><button class="btn small ghost danger" id="btn-del" role="menuitem">🗑 Apagar evento</button>' : '',
@@ -3207,6 +3226,7 @@
           <span class="my-team-icon" aria-hidden="true">🛡</span>
           <span>Você está no time <b>${esc(myTeam(ev))}</b>${ev.team_format ? ` <span class="muted">· ${FORMAT_LABEL[ev.team_format]}</span>` : ''}</span>
         </div>` : ''}
+      ${absLegend}
       ${!showTeams ? '' : officer
         ? `<div class="section-head"><h2>Times · ${FORMAT_LABEL[ev.team_format]}</h2>
             <div class="seg" role="group" aria-label="Mostrar nos times">
@@ -3227,6 +3247,18 @@
       </div>` : ''}`;
 
     bindRsvp(main, [ev], () => viewEvent(id));
+    markAbsentChips();
+    $('#btn-copy-abs')?.addEventListener('click', () => {
+      if (!(ev.attendance || []).length) { toast('Registre a presença primeiro para saber quem faltou', true); return; }
+      if (!absentIds.length) { toast('Todos os escalados compareceram'); return; }
+      const order = slots.size ? teamNames(ev) : [];
+      const rows = absentIds.map((u) => ({ name: displayName(byId[u]), team: slots.get(u) || '' }))
+        .sort((a, b) => (order.indexOf(a.team) - order.indexOf(b.team)) || a.name.localeCompare(b.name, 'pt-BR'));
+      const text = [`**Ausências · ${ev.title}** (${fmtDay(ev.starts_at)})`,
+        `${rows.length} ${rows.length === 1 ? 'escalado não compareceu' : 'escalados não compareceram'}:`,
+        ...rows.map((r) => `• ${r.name}${r.team ? ` (${r.team})` : ''}`)].join('\n');
+      copy(text, 'Ausências copiadas — cole no Discord');
+    });
     // Menu "Mais": fecha ao clicar fora, ao escolher uma ação ou com Esc (o foco volta ao botão)
     const more = main.querySelector('.ev-more');
     if (more) {
@@ -3278,6 +3310,7 @@
       setAggMode(b.dataset.agg);
       $('#ev-teams').innerHTML = teamsHtml(ev, people, slots, { edits });
       main.querySelectorAll('[data-agg]').forEach((x) => { x.classList.toggle('on', x.dataset.agg === aggMode()); x.setAttribute('aria-pressed', x.dataset.agg === aggMode()); });
+      markAbsentChips();
     }));
     $('#btn-attend')?.addEventListener('click', () => openAttendanceDialog(ev, () => viewEvent(id)));
     $('#btn-result')?.addEventListener('click', () => openResultDialog(ev, result, () => viewEvent(id)));
