@@ -281,6 +281,12 @@
           ? q.lt('starts_at', before || cut).order('starts_at', { ascending: false }).limit(PAST_PAGE)
           : q.gte('starts_at', cut).order('starts_at')));
       },
+      // Sininho: eventos recentes que já saíram da lista de próximos, só com o necessário para saber se falta registrar presença
+      async pendingAttendance(sinceIso) {
+        const cut = new Date(Date.now() - STILL_UPCOMING_MS).toISOString();
+        return ok(await sb.from('events').select('id,title,starts_at,attendance(user_id)').gte('starts_at', sinceIso).lt('starts_at', cut)
+          .order('starts_at', { ascending: false }).limit(1, { referencedTable: 'attendance' }));
+      },
       async event(id) { return ok(await sb.from('events').select(full).eq('id', id).maybeSingle()); },
       // Eventos que já começaram, para o painel de frequência
       async history(sinceIso) {
@@ -957,6 +963,11 @@
           .filter((e) => (past ? Date.parse(e.starts_at) < cut : Date.parse(e.starts_at) >= cut))
           .sort((a, b) => (past ? -1 : 1) * (Date.parse(a.starts_at) - Date.parse(b.starts_at)));
         return (past ? list.slice(0, PAST_PAGE) : list).map(attach);
+      },
+      async pendingAttendance(sinceIso) {
+        const since = Date.parse(sinceIso);
+        const cut = Date.now() - STILL_UPCOMING_MS;
+        return db.events.filter((e) => Date.parse(e.starts_at) >= since && Date.parse(e.starts_at) < cut).map(attach);
       },
       async event(id) { const e = db.events.find((x) => x.id === id); return e ? attach(e) : null; },
       // Igual à função member_badges do banco
@@ -1770,7 +1781,7 @@
   }
 
   // Depois de qualquer ação que muda dados, o sininho recalcula as pendências
-  const MUTATES = /^(set|clear|request|cancel|decide|create|update|delete|save|post|assign|close|reopen|apply|withdraw|remove|approve|reject|add|record|mark|reveal|lock|unlock|leave|join|publish)/;
+  const MUTATES = /^(set|clear|request|cancel|decide|create|update|delete|save|post|assign|close|reopen|apply|withdraw|remove|approve|reject|add|record|mark|reveal|lock|unlock|leave(?!s$)|join|publish)/; // "leaves" só lê os pedidos de saída
   function withBellRefresh(raw) {
     const out = {};
     Object.keys(raw).forEach((k) => {
@@ -2833,7 +2844,8 @@
   async function viewEvents(past) {
     clearTimeout(eventsTimer);
     loading();
-    const events = await api.events(past);
+    const events = !past && state.upFresh ? state.bellUp : await api.events(past);
+    state.upFresh = false;
     // Resultado das guerras: só para eventos que já começaram.
     // Se falhar, o resultado fica "desconhecido" (undefined) e a página avisa, em vez de parecer que não há resultado.
     let resultsFailed = false;
@@ -8522,10 +8534,11 @@
   async function loadBell() {
     if (!state.user || !isMember()) { state.bellUp = []; state.bellPast = []; return; }
     const [up, past] = await Promise.all([
-      api.events(false).catch(() => []),
-      can('attendance') ? api.events(true).catch(() => []) : [],
+      api.events(false).catch(() => null),
+      can('attendance') ? api.pendingAttendance(new Date(Date.now() - BELL_ATT_DAYS * 86400e3).toISOString()).catch(() => []) : [],
     ]);
     state.bellUp = up || []; state.bellPast = past || [];
+    state.bellUpOk = !!up; // a página de próximos pode reaproveitar esta lista
     await loadNotices();
   }
   let bellTimer = null;
@@ -8675,8 +8688,12 @@
 
   async function route() {
     const { ev, tm, mp, ms, rc, tk, key } = parseRoute();
-    if (state.user && isOfficer()) await loadPerms();
-    if (state.user && isMember()) await Promise.all([loadRecruits(), loadTickets(), loadBell(), loadBadges(), loadLeaves()]);
+    // Tudo ao mesmo tempo; só o sininho espera as regras do líder (elas dizem quem registra presença)
+    state.upFresh = false;
+    if (state.user && isMember()) {
+      await Promise.all([(async () => { if (isOfficer()) await loadPerms(); await loadBell(); })(), loadRecruits(), loadTickets(), loadBadges(), loadLeaves()]);
+      state.upFresh = key === 'upcoming' && state.bellUpOk;
+    } else if (state.user && isOfficer()) await loadPerms();
     bellOpen = false;
     renderHeader(key);
     document.body.classList.toggle('route-panel', (key === 'panel' || key === 'rivals' || key === 'members' || key === 'freq' || key === 'teams') && !!state.user && isMember()); // visual próprio da área da liderança
@@ -8727,7 +8744,11 @@
   }
 
   let askedBuild = false;
-  async function boot() {
+  // O Supabase avisa "entrou" logo ao abrir, às vezes antes de o início terminar de ver quem é:
+  // espera o início em andamento antes de decidir se precisa recomeçar
+  let booting = null;
+  function boot() { booting = bootRun(); return booting; }
+  async function bootRun() {
     loading();
     try {
       state.user = await api.currentUser();
@@ -8738,12 +8759,12 @@
         throw new Error('Perfil não encontrado. Verifique se o schema.sql foi executado no Supabase.');
       }
       if (state.me) await applySignupProfile();
-      state.members = isMember() ? await api.members() : [];
-      state.types = isMember() ? await api.eventTypes() : [];
-      // Data da edição mais recente do Malah News (para o aviso de "novo" no menu)
-      state.latestNews = isMember() ? await api.latestNewsAt().catch(() => null) : null;
-      // Contas pilotadas e a conta escolhida para responder (lembrada neste navegador)
-      state.pilots = isMember() ? await api.pilots().catch(() => []) : [];
+      // Membros, tipos de evento, data do último Malah News (aviso de "novo") e contas pilotadas: tudo junto
+      const [members, types, latestNews, pilots] = isMember()
+        ? await Promise.all([api.members(), api.eventTypes(), api.latestNewsAt().catch(() => null), api.pilots().catch(() => [])])
+        : [[], [], null, []];
+      Object.assign(state, { members, types, latestNews, pilots });
+      // Conta escolhida para responder (lembrada neste navegador)
       try { state.acting = localStorage.getItem(`acting-${state.user?.id}`) || null; } catch { state.acting = null; }
     } catch (e) {
       fail(e);
@@ -8794,6 +8815,9 @@
     if (onTeamsPage(location.hash) && teamsDirty()) { e.preventDefault(); e.returnValue = ''; }
   });
   // Só recarrega quando a pessoa logada muda de fato (o Supabase também avisa ao renovar a sessão).
-  api.onAuthChange((u) => { if ((u?.id ?? null) !== (state.user?.id ?? null)) boot(); });
+  api.onAuthChange(async (u) => {
+    try { await booting; } catch { /* o início já mostrou o erro */ }
+    if ((u?.id ?? null) !== (state.user?.id ?? null)) boot();
+  });
   boot();
 })();
