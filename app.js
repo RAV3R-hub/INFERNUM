@@ -7486,7 +7486,7 @@
   // =====================================================================
   //  Inteligência (staff): dados extraídos do jogo, separados do resto do site
   // =====================================================================
-  const INT = { tab: 'geral', server: 0, q: '', ally: '', cmp: null, cmpq: '', mvServer: 0, from: 0, to: 0, mvType: 'all', mvAlly: '', mvQ: '', hist: '', mvView: 'fluxos', mvLevel: 'cla', mvDump: false, mvPair: '', mvAllFlows: false, mvAllBal: false };
+  const INT = { tab: 'geral', server: 0, q: '', ally: '', cmp: null, cmpq: '', cmpqi: -1, mvServer: 0, from: 0, to: 0, mvType: 'all', mvAlly: '', mvQ: '', hist: '', mvView: 'fluxos', mvLevel: 'cla', mvDump: false, mvPair: '', mvAllFlows: false, mvAllBal: false };
   let INT_DATA = null;
   const INT_CHARS = {};
   const INT_COPY = {}; // texto do Copiar para o Discord de cada aba
@@ -7857,27 +7857,34 @@
     const [ue, te] = INT.cmp;
     const us = ue && intEntity(ue); const them = te && intEntity(te);
     const u = intUs(); const ours = intUsAlly();
-    // "Nós": INFERNUM ou a nossa aliança
-    const usSeg = u && ours ? `<div class="rv-seg" role="group" aria-label="Nós">${[['c', esc(u.name)], ['a', esc(ours.name)]].map(([t, l]) => `<button type="button" data-it-cmpus="${t}" aria-pressed="${ue?.t === t}">${l}</button>`).join('')}</div>` : '';
-    const side = (x, who) => `<div class="it-side it-side-${who}"><span class="it-side-who">${who === 'us' ? 'Nós' : 'Eles'}</span>${x ? `<span class="it-side-name">${x.label}</span><small>${x.sub}${x.ally && x.srv ? ` · ${esc(x.srv)}` : ''}</small>` : '<span class="muted">Escolha abaixo</span>'}</div>`;
-    const picker = `<div class="it-pick"><label class="it-search"><span class="sr">Comparar com outro clã ou aliança</span><input type="search" id="it-cmpq" placeholder="Trocar o lado de lá: buscar clã ou aliança" autocomplete="off" value="${esc(INT.cmpq)}"></label><div class="it-pick-list" id="it-pick-list" hidden></div></div>`;
-    const top = `<div class="it-vs">${side(us, 'us')}<span class="it-vs-x" aria-hidden="true">×</span>${side(them, 'them')}</div>
-      <div class="it-tools">${usSeg}${picker}${us && them ? intCopyBtn('it-copy-cmp') : ''}</div>`;
-    if (!us || !them) return `<section class="it-sec">${top}<div class="card empty">Escolha um clã ou uma aliança para comparar.</div></section>`;
+    // Lado A é "nós" quando é o INFERNUM ou a nossa aliança; senão, a comparação é entre dois terceiros
+    const isUsC = !!(ue?.t === 'c' && u && ue.sid === u.sid && ue.cid === u.cid);
+    const isUsA = !!(ue?.t === 'a' && ours && ue.id === ours.id);
+    const mine = isUsC || isUsA;
+    const W = mine ? ['Nós', 'Eles'] : ['Lado A', 'Lado B'];
+    // Atalho: colocar o INFERNUM ou a nossa aliança no lado A
+    const usSeg = u ? `<div class="rv-seg" role="group" aria-label="Colocar nós no lado A">${[['c', esc(u.name), isUsC], ...(ours ? [['a', esc(ours.name), isUsA]] : [])].map(([t, l, on]) => `<button type="button" data-it-cmpus="${t}" aria-pressed="${on}">${l}</button>`).join('')}</div>` : '';
+    const picker = (i) => `<div class="it-pick"><label class="it-search"><span class="sr">Trocar o ${W[i]}</span><input type="search" data-it-cmpq="${i}" placeholder="Trocar: buscar clã ou aliança" autocomplete="off" value="${INT.cmpqi === i ? esc(INT.cmpq) : ''}"></label><div class="it-pick-list" data-it-picklist="${i}" hidden></div></div>`;
+    const side = (x, who, i) => `<div class="it-side it-side-${who}"><span class="it-side-who">${W[i]}</span>${x ? `<span class="it-side-name">${x.label}</span><small>${x.sub}${x.ally && x.srv ? ` · ${esc(x.srv)}` : ''}</small>` : '<span class="muted">Escolha um clã ou aliança</span>'}${picker(i)}</div>`;
+    const swap = `<button type="button" class="btn small it-vs-swap" data-it-cmpswap title="Inverter os lados">Inverter</button>`;
+    const top = `<div class="it-vs">${side(us, 'us', 0)}${swap}${side(them, 'them', 1)}</div>
+      <div class="it-tools">${usSeg}${us && them ? intCopyBtn('it-copy-cmp') : ''}</div>`;
+    if (!us || !them) return `<section class="it-sec">${top}<div class="card empty">Escolha um clã ou uma aliança em cada lado para comparar.</div></section>`;
     const su = intStats(us.chars, us.day); const st = intStats(them.chars, them.day);
     const pct = (v) => (v == null ? '—' : `${Math.round(v)}%`);
     // Diferença do nosso lado para o deles (positivo = estamos à frente)
     const diff = (get, isPct) => { const a = get(su); const b = get(st); if (a == null || b == null) return null; return isPct ? a - b : b ? (100 * (a - b)) / b : null; };
-    const diffTxt = (d, isPct) => (d == null ? '—' : `${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(Math.round(d))}${isPct ? ' p.p.' : '%'}`);
-    const table = `<table class="it-table it-cmp2"><thead><tr><th scope="col"><span class="sr">Métrica</span></th><th scope="col" class="num it-c-us">Nós</th><th scope="col" class="num it-c-them">Eles</th><th scope="col" class="num">Diferença</th></tr></thead><tbody>
+    const diffTxt = (d, isPct) => { if (d == null) return '—'; const r = Math.round(d); return `${r > 0 ? '+' : r < 0 ? '−' : ''}${Math.abs(r)}${isPct ? ' p.p.' : '%'}`; };
+    const aheadTitle = mine ? 'Onde estamos à frente ou atrás' : 'Onde o lado A está à frente ou atrás';
+    const table = `<table class="it-table it-cmp2"><thead><tr><th scope="col"><span class="sr">Métrica</span></th><th scope="col" class="num it-c-us">${W[0]}</th><th scope="col" class="num it-c-them">${W[1]}</th><th scope="col" class="num">Diferença</th></tr></thead><tbody>
       ${INT_CMP_ROWS.map(([label, get, hi, isPct]) => { const d = diff(get, isPct); const tone = !hi || d == null || Math.round(d) === 0 ? '' : d > 0 ? 'it-pos' : 'it-neg';
         return `<tr><th scope="row">${label}</th><td class="num">${isPct ? pct(get(su)) : fmtI(get(su))}</td><td class="num">${isPct ? pct(get(st)) : fmtI(get(st))}</td><td class="num"><b class="${tone}">${diffTxt(d, isPct)}</b></td></tr>`; }).join('')}
-      </tbody></table><p class="muted small it-cmp-note">Diferença do nosso lado para o deles: verde onde estamos à frente, vermelho onde estamos atrás. Ativos em pontos percentuais.</p>`;
+      </tbody></table><p class="muted small it-cmp-note">${mine ? 'Diferença do nosso lado para o deles: verde onde estamos à frente, vermelho onde estamos atrás.' : 'Diferença do lado A para o lado B: verde onde o lado A está à frente, vermelho onde está atrás.'} Ativos em pontos percentuais.</p>`;
     // Onde estamos à frente ou atrás: barras divergentes por métrica
     const dRows = INT_CMP_ROWS.filter(([, , hi]) => hi).map(([label, get, , isPct]) => ({ label, d: diff(get, isPct), isPct })).filter((r) => r.d != null);
     const dMax = Math.max(5, ...dRows.map((r) => Math.abs(r.d)));
     const ahead = `<div class="it-div" role="img" aria-label="${esc(dRows.map((r) => `${r.label}: ${diffTxt(r.d, r.isPct)}`).join('; '))}">${dRows.map((r) => { const w = Math.min(50, (50 * Math.abs(r.d)) / dMax);
-      return `<div class="it-div-row"><span class="it-div-label">${r.label}</span><span class="it-div-track"><span class="it-div-fill ${r.d >= 0 ? 'pos' : 'neg'}" style="${r.d >= 0 ? 'left:50%' : `left:${50 - w}%`};width:${w}%"></span></span><span class="it-div-v ${r.d > 0 ? 'it-pos' : r.d < 0 ? 'it-neg' : ''}">${diffTxt(r.d, r.isPct)}</span></div>`; }).join('')}</div>`;
+      return `<div class="it-div-row"><span class="it-div-label">${r.label}</span><span class="it-div-track"><span class="it-div-fill ${r.d >= 0 ? 'pos' : 'neg'}" style="${r.d >= 0 ? 'left:50%' : `left:${50 - w}%`};width:${w}%"></span></span><span class="it-div-v ${Math.round(r.d) > 0 ? 'it-pos' : Math.round(r.d) < 0 ? 'it-neg' : ''}">${diffTxt(r.d, r.isPct)}</span></div>`; }).join('')}</div>`;
     const bands = intButterfly(INT_BANDS.map(([, , label], i) => ({ label: esc(label), nu: su.bands[i], nt: st.bands[i], pu: su.resN ? (100 * su.bands[i]) / su.resN : 0, pt: st.resN ? (100 * st.bands[i]) / st.resN : 0 })).filter((r) => r.nu || r.nt), 'Faixas de Ressonância, em % de cada lado');
     const classes = intButterfly(Object.keys(GAME_CLASS).map((code) => ({ label: intClsName(code), nu: su.classes[code] || 0, nt: st.classes[code] || 0, pu: su.n ? (100 * (su.classes[code] || 0)) / su.n : 0, pt: st.n ? (100 * (st.classes[code] || 0)) / st.n : 0 })), 'Classes, em % de cada lado', 'wide');
     const legend = `<p class="it-legend small"><span class="it-lg us"></span>${us.label} <span class="it-lg them"></span>${them.label}</p>`;
@@ -7893,7 +7900,7 @@
     return `<section class="it-sec">${top}</section>
       <div class="it-cmp-grid">
         <section class="it-sec">${table}</section>
-        <section class="it-sec card it-chart"><h2>Onde estamos à frente ou atrás</h2>${ahead}</section>
+        <section class="it-sec card it-chart"><h2>${aheadTitle}</h2>${ahead}</section>
       </div>
       <div class="it-cmp-grid it-cmp-grid-even">
         <section class="it-sec card it-chart"><h2>Faixas de Ressonância</h2>${legend}${bands}</section>
@@ -8283,13 +8290,15 @@
       const u = intUs(); const ours = intUsAlly();
       INT.cmp[0] = e.currentTarget.dataset.itCmpus === 'a' && ours ? { t: 'a', id: ours.id } : { t: 'c', sid: u.sid, cid: u.cid };
       // Aliança contra aliança, clã contra clã: troca o outro lado para algo do mesmo tipo se precisar
-      if (INT.cmp[0].t === 'a' && INT.cmp[1]?.t !== 'a') { const o = intAllyRanked().find((x) => x.a !== ours); INT.cmp[1] = o ? { t: 'a', id: o.a.id } : INT.cmp[1]; }
-      if (INT.cmp[0].t === 'c' && INT.cmp[1]?.t !== 'c') INT.cmp[1] = intDefaultCmp()[1];
+      const same = (a, b) => !!(a && b && a.t === b.t && a.id === b.id && a.sid === b.sid && a.cid === b.cid);
+      if (INT.cmp[0].t === 'a' && (INT.cmp[1]?.t !== 'a' || same(INT.cmp[0], INT.cmp[1]))) { const o = intAllyRanked().find((x) => x.a !== ours); INT.cmp[1] = o ? { t: 'a', id: o.a.id } : INT.cmp[1]; }
+      if (INT.cmp[0].t === 'c' && (INT.cmp[1]?.t !== 'c' || same(INT.cmp[0], INT.cmp[1]))) INT.cmp[1] = intDefaultCmp()[1];
       intRedraw();
     });
-    const cq = $('#it-cmpq');
-    if (cq) {
-      const list = $('#it-pick-list');
+    on('[data-it-cmpswap]', 'click', () => { INT.cmp = [INT.cmp[1], INT.cmp[0]]; intRedraw(); });
+    document.querySelectorAll('[data-it-cmpq]').forEach((cq) => {
+      const side = Number(cq.dataset.itCmpq);
+      const list = cq.closest('.it-pick').querySelector('[data-it-picklist]');
       const draw = () => {
         const q = cq.value;
         if (!q.trim()) { list.hidden = true; return; }
@@ -8299,12 +8308,12 @@
         const opts = [...allies, ...clans].slice(0, 10);
         list.innerHTML = opts.length ? opts.map((o, i) => `<button type="button" class="it-pick-btn" data-i="${i}">${o.html}</button>`).join('') : '<p class="muted small">Nada encontrado.</p>';
         list.hidden = false;
-        list.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => { INT.cmp[1] = opts[Number(b.dataset.i)].e; INT.cmpq = ''; intRedraw(); }));
+        list.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => { INT.cmp[side] = opts[Number(b.dataset.i)].e; INT.cmpq = ''; INT.cmpqi = -1; intRedraw(); }));
       };
-      cq.addEventListener('input', () => { INT.cmpq = cq.value; draw(); });
-      cq.addEventListener('keydown', (e) => { if (e.key === 'Escape') { cq.value = ''; INT.cmpq = ''; list.hidden = true; } });
+      cq.addEventListener('input', () => { INT.cmpq = cq.value; INT.cmpqi = side; draw(); });
+      cq.addEventListener('keydown', (e) => { if (e.key === 'Escape') { cq.value = ''; INT.cmpq = ''; INT.cmpqi = -1; list.hidden = true; } });
       if (cq.value) { cq.focus(); draw(); }
-    }
+    });
   }
 
   // ----- Importar a planilha de personagens de um dump -----
