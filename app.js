@@ -269,6 +269,60 @@
         return r.data;
       },
       async deleteRivalScan(id) { ok(await sb.rpc('delete_rival_scan', { p_id: id })); },
+      // Inteligência (staff): servidores, capturas dos dumps, codinomes e alianças
+      async intel() {
+        const [sv, sn, al, ac, ca] = await Promise.all([
+          sb.from('intel_servers').select('*').order('name'),
+          sb.from('intel_snapshots').select('*').order('captured_on').order('id'),
+          sb.from('intel_alliances').select('*').order('name'),
+          sb.from('intel_alliance_clans').select('*'),
+          sb.from('intel_clan_aliases').select('*'),
+        ]);
+        // Tabela inexistente = SQL novo ainda não rodado (null). Outro erro (rede, sessão) sobe para a tela oferecer "Tentar de novo"
+        if (sv.error) { if (sv.error.code === '42P01' || sv.error.code === 'PGRST205' || /does not exist|could not find the table/i.test(sv.error.message || '')) return null; throw sv.error; }
+        const bad = [sn, al, ac, ca].find((r) => r.error);
+        if (bad) throw bad.error;
+        return { servers: sv.data, snapshots: sn.data || [], alliances: al.data || [], allianceClans: ac.data || [], aliases: ca.data || [] };
+      },
+      async intelChars(snapshotId) {
+        const out = [];
+        for (let from = 0; ; from += 1000) {
+          const r = ok(await sb.from('intel_chars').select('char_key,name,clan_id,clan_name,class,level,paragon,resonance,combat,last_seen,pvp_rank,pvp_rank_value,pvp_score,pvp_class,pvp_position,pvp_points,pvp_tier,pvp_matches_min,pvp_matches,pvp_winrate,pvp_updated')
+            .eq('snapshot_id', snapshotId).order('id').range(from, from + 999));
+          out.push(...r);
+          if (r.length < 1000) break;
+        }
+        return out;
+      },
+      async intelAddServer(name) { const r = await sb.rpc('intel_add_server', { p_name: name }); ok(r); return r.data; },
+      // Cria a captura, manda os personagens em partes de 1000 e só então marca como completa
+      async intelImport(o, onProgress) {
+        const c = await sb.rpc('intel_create_snapshot', { p_server_id: o.server_id, p_captured_on: o.captured_on, p_source: o.source || null });
+        ok(c);
+        const id = c.data;
+        try {
+          for (let i = 0; i < o.chars.length; i += 1000) {
+            ok(await sb.rpc('intel_add_chars', { p_snapshot_id: id, p_chars: o.chars.slice(i, i + 1000) }));
+            onProgress?.(Math.min(i + 1000, o.chars.length), o.chars.length);
+          }
+          ok(await sb.rpc('intel_finish_snapshot', { p_snapshot_id: id }));
+        } catch (e) {
+          await sb.rpc('intel_delete_snapshot', { p_snapshot_id: id }); // não deixa captura pela metade
+          throw e;
+        }
+        return id;
+      },
+      async intelDeleteSnapshot(id) { ok(await sb.rpc('intel_delete_snapshot', { p_snapshot_id: id })); },
+      async intelSetClanAlias(serverId, clanId, alias) { ok(await sb.rpc('intel_set_clan_alias', { p_server_id: serverId, p_clan_id: clanId, p_alias: alias || '' })); },
+      async intelSaveAlliance(o) {
+        const r = await sb.rpc('intel_save_alliance', { p_id: o.id ?? null, p_name: o.name, p_color: o.color, p_note: o.note || null });
+        ok(r);
+        return r.data;
+      },
+      async intelDeleteAlliance(id) { ok(await sb.rpc('intel_delete_alliance', { p_id: id })); },
+      async intelSetClanAlliance(serverId, clanId, clanName, allianceId) {
+        ok(await sb.rpc('intel_set_clan_alliance', { p_server_id: serverId, p_clan_id: clanId, p_clan_name: clanName || null, p_alliance_id: allianceId ?? null }));
+      },
       async saveProfile(fields, phone) {
         ok(await sb.from('profiles').update(fields).eq('id', state.user.id));
         if (phone !== undefined) ok(await sb.from('member_contacts').upsert({ user_id: state.user.id, phone: phone || null }));
@@ -638,8 +692,60 @@
       const them = win ? Math.floor(rnd() * us) : us + 1 + Math.floor(rnd() * 4);
       db.results.push({ event_id: id, outcome: win ? 'win' : 'loss', opponent: RIVALS[Math.floor(rnd() * RIVALS.length)], score_us: us, score_them: them, updated_by: 'u0', updated_at: starts });
     }
+    // Inteligência: dois servidores, duas capturas cada; entre elas alguns personagens trocam de clã
+    {
+      const I = db.intel = { servers: [{ id: 1, name: 'Malah' }, { id: 2, name: 'Mega' }], snapshots: [], chars: {}, aliases: [], alliances: [], allianceClans: [] };
+      const pickCh = (s, n) => Array.from({ length: n }, () => s[Math.floor(rnd() * s.length)]).join('');
+      const SY = ['ka', 'zor', 'mi', 'rax', 'el', 'dun', 'vy', 'tho', 'ga', 'lis', 'mor', 'qu', 'ne', 'ash', 'ty', 'bri', 'on', 'ul'];
+      const nm = () => { let n = ''; const k = 2 + Math.floor(rnd() * 2); for (let i = 0; i < k; i++) n += SY[Math.floor(rnd() * SY.length)]; return n[0].toUpperCase() + n.slice(1) + (rnd() < 0.2 ? Math.floor(rnd() * 99) : ''); };
+      const LIST = {
+        1: [['INFERNUM', 1, 96], ['꧁Ⓡ𝔢𝔦𝔫𝔬꧂', 1.15, 100], ['么LOBOS么', 0.9, 88], ['† ΛЯCΛ †', 1.05, 97], ['ŦØŘŦ€', 0.8, 74], ['Aurora', 0.7, 61], ['Vanguarda', 0.95, 92], ['✦Eclipse✦', 1.1, 99], ['ᗪᗩᖇK', 0.6, 45], ['Corvos', 0.85, 80]],
+        2: [['༺ŞØĿ༻', 1.2, 100], ['Ragnarök', 1, 95], ['么KAOS么', 0.9, 90], ['Lótus', 0.75, 70], ['ΣPICOS', 1.05, 98], ['Sentinelas', 0.65, 58], ['Valhalla', 0.95, 93]],
+      };
+      const capDay = (d) => localDay(new Date(Date.now() + d * 86400000));
+      const seen = (d) => { const r = rnd(); const ago = r < 0.7 ? rnd() * 3 : r < 0.9 ? 3 + rnd() * 27 : 30 + rnd() * 200; return new Date(Date.now() + (d - ago) * 86400000).toISOString(); };
+      const clanIds = {};
+      Object.entries(LIST).forEach(([sidS, list]) => {
+        const sid = Number(sidS);
+        const clans = list.map(([name, f, n]) => ({ id: pickCh('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/', 16), name, f, n }));
+        clans.forEach((c) => { clanIds[`${sid}:${c.name}`] = c.id; });
+        const mk = (c) => {
+          const f = c ? c.f : 0.55; const b = 0.45 + rnd() * 1.1;
+          const res = Math.round(Math.max(150, 2700 * f * b));
+          return { char_key: pickCh('0123456789abcdef', 32), name: nm(), clan_id: c?.id || null, clan_name: c?.name || null, class: 1 + Math.floor(rnd() * 10),
+            level: 60, paragon: Math.round(1100 + 1700 * f * b), resonance: res, combat: rnd() < 0.3 ? null : Math.round(res * 7 + 21000 * f) };
+        };
+        const roster = [];
+        clans.forEach((c) => { for (let i = 0; i < c.n; i++) roster.push(mk(c)); });
+        for (let i = 0; i < 70; i++) roster.push(mk(null));
+        const s1 = db.nextId++; const s2 = db.nextId++;
+        I.chars[s1] = roster.map((c) => ({ ...c, last_seen: seen(-19) }));
+        const next = [];
+        roster.forEach((c) => {
+          const r = rnd();
+          if (r < 0.03) return; // não apareceu na captura nova
+          const x = { ...c, resonance: Math.round(c.resonance * (1 + rnd() * 0.05)), last_seen: seen(-4) };
+          if (r < 0.10 && c.clan_id) { const to = clans[Math.floor(rnd() * clans.length)]; if (to.id !== c.clan_id) Object.assign(x, { clan_id: to.id, clan_name: to.name }); }
+          else if (r < 0.13 && c.clan_id) Object.assign(x, { clan_id: null, clan_name: null });
+          else if (r < 0.16 && !c.clan_id) { const to = clans[Math.floor(rnd() * clans.length)]; Object.assign(x, { clan_id: to.id, clan_name: to.name }); }
+          if (rnd() < 0.015) x.name = nm();
+          next.push(x);
+        });
+        for (let i = 0; i < 25; i++) next.push({ ...mk(clans[Math.floor(rnd() * clans.length)]), last_seen: seen(-4) });
+        I.chars[s2] = next;
+        I.snapshots.push({ id: s1, server_id: sid, captured_on: capDay(-19), source: 'personagens-unificada.csv', chars: I.chars[s1].length, complete: true, created_by: 'u0', created_at: new Date(Date.now() - 18 * 86400000).toISOString() });
+        I.snapshots.push({ id: s2, server_id: sid, captured_on: capDay(-4), source: 'personagens-unificada.csv', chars: next.length, complete: true, created_by: 'u2', created_at: new Date(Date.now() - 3 * 86400000).toISOString() });
+      });
+      [[1, '꧁Ⓡ𝔢𝔦𝔫𝔬꧂', 'Reino'], [1, '† ΛЯCΛ †', 'Arca'], [1, '么LOBOS么', 'Lobos'], [2, '么KAOS么', 'Kaos'], [2, '༺ŞØĿ༻', 'Sol']]
+        .forEach(([sid, name, alias]) => I.aliases.push({ id: db.nextId++, server_id: sid, clan_id: clanIds[`${sid}:${name}`], alias }));
+      const A1 = db.nextId++; const A2 = db.nextId++;
+      I.alliances.push({ id: A1, name: 'Pacto Rubro', color: '#c0392b', note: 'Nossa aliança. Ragnarök entrou na última temporada.' },
+        { id: A2, name: 'Coroa de Ferro', color: '#3f7fd1', note: null });
+      [[A1, 1, 'INFERNUM'], [A1, 1, 'Corvos'], [A1, 1, 'Vanguarda'], [A1, 2, 'Ragnarök'], [A2, 1, '꧁Ⓡ𝔢𝔦𝔫𝔬꧂'], [A2, 1, '✦Eclipse✦'], [A2, 2, '༺ŞØĿ༻'], [A2, 2, 'ΣPICOS']]
+        .forEach(([aid, sid, name]) => I.allianceClans.push({ id: db.nextId++, alliance_id: aid, server_id: sid, clan_id: clanIds[`${sid}:${name}`], clan_name: name }));
+    }
     // Ciclos cadastrados pela liderança (o jogo alterna Sombras e Imortal)
-    const ymd = (d) => { const x = new Date(Date.now() + d * 86400000); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return localDay(x); }; // segunda-feira daquela semana
+    const ymd =(d) => { const x = new Date(Date.now() + d * 86400000); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return localDay(x); }; // segunda-feira daquela semana
     db.cycles = [
       { id: 600, starts_on: ymd(-135), side: 'immortal' }, { id: 601, starts_on: ymd(-96), side: 'shadows' },
       { id: 602, starts_on: ymd(-54), side: 'immortal' }, { id: 603, starts_on: ymd(-19), side: 'shadows' },
@@ -1145,6 +1251,52 @@
           players: db.rivalPlayers.filter((x) => x.scan_id === id).length, actor_clan: 'INFERNUM', actor_name: displayName(state.me), created_at: new Date().toISOString() });
         db.rivalScans = db.rivalScans.filter((x) => x.id !== id);
         db.rivalPlayers = db.rivalPlayers.filter((x) => x.scan_id !== id);
+      },
+      async intel() {
+        if (!isOfficer()) throw new Error('Só oficiais e o líder usam a Inteligência');
+        const I = db.intel;
+        return { servers: I.servers.map((x) => ({ ...x })), snapshots: I.snapshots.map((x) => ({ ...x })), alliances: I.alliances.map((x) => ({ ...x })),
+          allianceClans: I.allianceClans.map((x) => ({ ...x })), aliases: I.aliases.map((x) => ({ ...x })) };
+      },
+      async intelChars(snapshotId) { return (db.intel.chars[snapshotId] || []).map((x) => ({ ...x })); },
+      async intelAddServer(name) {
+        const n = String(name || '').trim().slice(0, 40);
+        if (!n) throw new Error('Informe o nome do servidor');
+        const have = db.intel.servers.find((s) => norm(s.name) === norm(n));
+        if (have) return have.id;
+        const id = db.nextId++;
+        db.intel.servers.push({ id, name: n });
+        return id;
+      },
+      async intelImport(o, onProgress) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(o.captured_on || '') || o.captured_on > localDay()) throw new Error('Data do dump inválida');
+        const id = db.nextId++;
+        for (let i = 0; i < o.chars.length; i += 1000) { await new Promise((r) => setTimeout(r, 120)); onProgress?.(Math.min(i + 1000, o.chars.length), o.chars.length); }
+        db.intel.chars[id] = o.chars.map((c) => ({ ...c }));
+        db.intel.snapshots.push({ id, server_id: o.server_id, captured_on: o.captured_on, source: o.source || null, chars: o.chars.length, complete: true, created_by: state.user.id, created_at: new Date().toISOString() });
+        return id;
+      },
+      async intelDeleteSnapshot(id) { db.intel.snapshots = db.intel.snapshots.filter((s) => s.id !== id); delete db.intel.chars[id]; },
+      async intelSetClanAlias(serverId, clanId, alias) {
+        const a = String(alias || '').trim().slice(0, 30);
+        db.intel.aliases = db.intel.aliases.filter((x) => !(x.server_id === serverId && x.clan_id === clanId));
+        if (a) db.intel.aliases.push({ id: db.nextId++, server_id: serverId, clan_id: clanId, alias: a });
+      },
+      async intelSaveAlliance(o) {
+        if (!String(o.name || '').trim()) throw new Error('Informe o nome da aliança');
+        const row = { name: String(o.name).trim().slice(0, 40), color: o.color || '#c9a04a', note: String(o.note || '').trim().slice(0, 300) || null };
+        if (o.id) { Object.assign(db.intel.alliances.find((x) => x.id === o.id) || {}, row); return o.id; }
+        const id = db.nextId++;
+        db.intel.alliances.push({ id, ...row });
+        return id;
+      },
+      async intelDeleteAlliance(id) {
+        db.intel.alliances = db.intel.alliances.filter((x) => x.id !== id);
+        db.intel.allianceClans = db.intel.allianceClans.filter((x) => x.alliance_id !== id);
+      },
+      async intelSetClanAlliance(serverId, clanId, clanName, allianceId) {
+        db.intel.allianceClans = db.intel.allianceClans.filter((x) => !(x.server_id === serverId && x.clan_id === clanId));
+        if (allianceId) db.intel.allianceClans.push({ id: db.nextId++, alliance_id: allianceId, server_id: serverId, clan_id: clanId, clan_name: clanName || null });
       },
       async opponents() {
         return [...new Set(db.results.slice().sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at)).map((r) => r.opponent).filter(Boolean))];
@@ -2084,7 +2236,7 @@
         toast(`Agora você está vendo o site como ${DEMO_ROLE_LABEL(e.target.value)}`);
       });
     }
-    main.classList.toggle('wide', currentKey === 'teams' || currentKey === 'freq');
+    main.classList.toggle('wide', currentKey === 'teams' || currentKey === 'freq' || currentKey === 'intel');
 
     // Botão flutuante da Central de Atendimento (membros: os meus tickets; liderança: aba Atendimento)
     let fab = $('#help-fab');
@@ -2126,6 +2278,7 @@
         </label>` : ''}
         ${memberUI() ? '<div class="bell-wrap" id="bell-wrap"></div>' : ''}
         ${memberUI() && (can('panel_view') || can('rivals_view')) ? `<a class="gear${currentKey === 'panel' || currentKey === 'rivals' ? ' active' : ''}" href="${can('panel_view') ? '#/estatisticas' : '#/rivais'}" title="Estatísticas" aria-label="Estatísticas"><span aria-hidden="true">📊</span></a>` : ''}
+        ${memberUI() && isOfficer() ? `<a class="gear${currentKey === 'intel' ? ' active' : ''}" href="#/inteligencia" title="Inteligência" aria-label="Inteligência"><span aria-hidden="true">🛰️</span></a>` : ''}
         ${isLeader() ? `<a class="gear${currentKey === 'config' ? ' active' : ''}" href="#/config" title="Configurações" aria-label="Configurações"><span aria-hidden="true">⚙️</span></a>` : ''}
         <button class="who" id="btn-profile" title="Meu perfil">${avatar(state.me)}<span class="label">${esc(displayName(state.me))}</span></button>
         <button class="btn ghost small" id="btn-logout">Sair</button>`;
@@ -7330,6 +7483,984 @@
   }
 
   let RIV_COPY = { front: '', dossier: '' };
+  // =====================================================================
+  //  Inteligência (staff): dados extraídos do jogo, separados do resto do site
+  // =====================================================================
+  const INT = { tab: 'geral', server: 0, q: '', ally: '', cmp: null, cmpq: '', mvServer: 0, from: 0, to: 0, mvType: 'all', mvAlly: '', mvQ: '', hist: '', mvView: 'fluxos', mvLevel: 'cla', mvDump: false, mvPair: '', mvAllFlows: false, mvAllBal: false };
+  let INT_DATA = null;
+  const INT_CHARS = {};
+  const INT_COPY = {}; // texto do Copiar para o Discord de cada aba
+  const INT_TABS = [['geral', 'Visão geral'], ['clas', 'Clãs'], ['aliancas', 'Alianças'], ['comparar', 'Comparar'], ['movim', 'Movimentações'], ['capturas', 'Dumps']];
+  // Código da classe no jogo → classe do site
+  const GAME_CLASS = { 1: 'mago', 2: 'barbaro', 3: 'monge', 4: 'dh', 5: 'cruzado', 6: 'necromante', 7: 'bk', 8: 'tempest', 9: 'druida', 10: 'bruxo' };
+  const INT_BANDS = [[0, 1000, 'até 999'], [1000, 2000, '1.000–1.999'], [2000, 3000, '2.000–2.999'], [3000, 4000, '3.000–3.999'], [4000, 6000, '4.000–5.999'], [6000, Infinity, '6.000+']];
+  // Para buscar nomes com símbolos: letras "enfeitadas" (𝔢, Ⓡ) viram letras comuns e o resto sai
+  const simp = (s) => String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const intDmy = (ymd) => String(ymd || '').split('-').reverse().join('/');
+  const fmtI = (v) => (v == null || !Number.isFinite(v) ? '—' : fmtNum(Math.round(v)));
+
+  const intServer = (id) => INT_DATA.servers.find((s) => s.id === id);
+  const intSnaps = (sid) => INT_DATA.snapshots.filter((s) => s.server_id === sid && s.complete).sort((a, b) => a.captured_on.localeCompare(b.captured_on) || a.id - b.id);
+  const intLatest = (sid) => intSnaps(sid).slice(-1)[0] || null;
+  const intAlias = (sid, cid) => INT_DATA.aliases.find((a) => a.server_id === sid && a.clan_id === cid)?.alias || '';
+  const intAllyOf = (sid, cid) => {
+    const l = INT_DATA.allianceClans.find((a) => a.server_id === sid && a.clan_id === cid);
+    return l ? INT_DATA.alliances.find((a) => a.id === l.alliance_id) || null : null;
+  };
+  async function intChars(snapId) {
+    if (!INT_CHARS[snapId]) INT_CHARS[snapId] = await api.intelChars(snapId);
+    return INT_CHARS[snapId];
+  }
+
+  // Clãs do dump mais recente de cada servidor
+  let INT_CLANS = [];
+  async function intLoadClans() {
+    const all = [];
+    for (const sv of INT_DATA.servers) {
+      const snap = intLatest(sv.id);
+      if (!snap) continue;
+      const chars = await intChars(snap.id);
+      const by = {};
+      chars.forEach((c) => { if (c.clan_id) (by[c.clan_id] ||= []).push(c); });
+      Object.entries(by).forEach(([cid, list]) => {
+        const freq = {};
+        list.forEach((c) => { if (c.clan_name) freq[c.clan_name] = (freq[c.clan_name] || 0) + 1; });
+        const name = Object.keys(freq).sort((a, b) => freq[b] - freq[a])[0] || '(sem nome)';
+        all.push({ key: `${sv.id}:${cid}`, sid: sv.id, cid, name, chars: list, snap });
+      });
+    }
+    INT_CLANS = all;
+  }
+  const intClan = (sid, cid) => INT_CLANS.find((c) => c.sid === sid && c.cid === cid);
+  const intClanName = (sid, cid, fallback) => intAlias(sid, cid) || intClan(sid, cid)?.name || fallback || '(clã sem nome)';
+  function intClanLabel(c, opts = {}) {
+    const alias = intAlias(c.sid, c.cid);
+    const ally = opts.noAlly ? null : intAllyOf(c.sid, c.cid);
+    const us = intIsUs(c);
+    return `<span class="it-clan${us ? ' it-us' : ''}">${opts.noAlly ? '' : `<i class="it-dot${ally ? '' : ' none'}" style="--a:${esc(ally?.color || 'transparent')}"${ally ? ` title="${esc(ally.name)}"` : ''}></i>`}<b>${esc(alias || c.name)}</b>${alias ? `<small>${esc(c.name)}</small>` : ''}</span>`;
+  }
+  const intSrvTag = (sid) => `<span class="it-srv">${esc(intServer(sid)?.name || '?')}</span>`;
+  const intMatch = (c, q) => {
+    if (!q) return true;
+    const s = simp(q);
+    return (s && [intAlias(c.sid, c.cid), c.name, intServer(c.sid)?.name].some((t) => simp(t).includes(s))) || norm(c.name).includes(norm(q));
+  };
+
+  // Números de um grupo de personagens
+  function intStats(list, refDay) {
+    const res = list.map((c) => Number(c.resonance)).filter((n) => n > 0).sort((a, b) => b - a);
+    const avg = (v) => (v.length ? v.reduce((s, n) => s + n, 0) / v.length : null);
+    const med = res.length ? (res.length % 2 ? res[(res.length - 1) / 2] : (res[res.length / 2 - 1] + res[res.length / 2]) / 2) : null;
+    const combat = list.map((c) => Number(c.combat)).filter((n) => n > 0);
+    const par = list.map((c) => Number(c.paragon)).filter((n) => n > 0);
+    const ref = refDay ? Date.parse(`${refDay}T23:59:59-03:00`) : Date.now();
+    const seen = list.filter((c) => c.last_seen);
+    const active = seen.filter((c) => ref - Date.parse(c.last_seen) <= 7 * 86400000).length;
+    const classes = {};
+    list.forEach((c) => { if (c.class) classes[c.class] = (classes[c.class] || 0) + 1; });
+    return { n: list.length, sum: res.reduce((s, n) => s + n, 0), avg: avg(res), med, top10: avg(res.slice(0, 10)), top100: avg(res.slice(0, 100)),
+      combat: avg(combat), paragon: avg(par), active: seen.length ? (100 * active) / seen.length : null, classes,
+      bands: INT_BANDS.map(([lo, hi]) => res.filter((x) => x >= lo && x < hi).length), resN: res.length };
+  }
+  const intClsTag = (code) => classTag(GAME_CLASS[code]);
+  // Selo da classe + nome, sem repetir quando o nome é a própria sigla (DH)
+  const INT_CLS_FULL = { dh: 'Caçador de Demônios', bk: 'Cavaleiro Sangrento' }; // no site essas classes só têm a sigla
+  const intClsName = (code) => { const key = GAME_CLASS[code]; const k = CLASS[key]; return `${intClsTag(Number(code))}${k ? ` ${esc(INT_CLS_FULL[key] || k.label)}` : ''}`; };
+  const intDaysAgo = (iso) => (iso ? Math.floor((Date.now() - Date.parse(iso)) / 86400000) : null);
+  const intSeen = (iso) => {
+    const d = intDaysAgo(iso);
+    if (d == null) return '—';
+    return d <= 0 ? 'hoje' : d === 1 ? 'ontem' : `${d} dias`;
+  };
+  // INFERNUM é a referência fixa: nosso clã e a nossa aliança
+  const intIsUs = (c) => simp(c?.name) === 'infernum'; // o nome no jogo tem símbolos (龍 INFERNUM 乡)
+  const intUs = () => INT_CLANS.find(intIsUs) || null;
+  const intUsAlly = () => { const u = intUs(); return u ? intAllyOf(u.sid, u.cid) : null; };
+  const intClanText = (sid, cid, name) => intAlias(sid, cid) || name || '?';
+  // Diferença de um valor para o nosso, em %
+  const intDelta = (v, ref) => {
+    if (v == null || !ref) return '';
+    const r = Math.round((100 * (v - ref)) / ref);
+    if (!Number.isFinite(r)) return '';
+    return `<small class="it-d">${r > 0 ? '+' : r < 0 ? '−' : '±'}${Math.abs(r)}%</small>`;
+  };
+  const intRank = (list, item) => list.indexOf(item) + 1;
+  // Clãs de um servidor do mais forte para o mais fraco (Ressonância somada)
+  const intRanked = (sid) => INT_CLANS.filter((c) => c.sid === sid).map((c) => ({ c, st: intStats(c.chars, c.snap.captured_on) })).sort((a, b) => b.st.sum - a.st.sum);
+  const intAllyRanked = () => INT_DATA.alliances.map((a) => ({ a, st: intStats(intAllyClans(a).flatMap((c) => c.chars)) })).sort((x, y) => y.st.sum - x.st.sum);
+  const intCopyBtn = (id, label = 'Copiar resumo para o Discord') => `<button type="button" class="btn small ghost it-copy" id="${id}">${label}</button>`;
+
+  async function viewIntel(keep) {
+    if (!isOfficer()) { location.hash = '#/'; return; }
+    const y = keep ? scrollY : 0;
+    document.title = `Inteligência · ${CFG.clanName || 'Clã'}`;
+    let loadErr = null;
+    if (!keep || !INT_DATA) {
+      loading();
+      INT_DATA = await api.intel().catch((e) => { console.warn('intel', e); loadErr = e; return null; });
+      if (INT_DATA) await intLoadClans().catch((e) => { console.warn('intel chars', e); loadErr = e; INT_DATA = null; });
+    }
+    // Lembrete no topo só quando algum servidor está com o dump velho (mais de 14 dias)
+    const stale = INT_DATA ? INT_DATA.servers.map((s) => ({ s, l: intLatest(s.id) })).filter(({ l }) => l && (Date.now() - Date.parse(`${l.captured_on}T12:00:00-03:00`)) / 86400000 > 14) : [];
+    const head = `<header class="pn-head it-head">
+        <div class="pn-title"><span class="pn-seal">${LOCK_ICON}Área restrita · líder e oficiais</span><h1>Inteligência</h1>
+          <p class="muted small it-sub">Dados extraídos do jogo. Não se misturam com membros, eventos e times do site.</p>
+          ${stale.length && INT.tab !== 'capturas' ? `<p class="small it-stale">${stale.map(({ s, l }) => `O dump mais recente do ${esc(s.name)} tem ${Math.round((Date.now() - Date.parse(`${l.captured_on}T12:00:00-03:00`)) / 86400000)} dias.`).join(' ')} <button type="button" class="it-inline-link" data-it-tab="capturas">Importar um novo</button></p>` : ''}</div>
+      </header>`;
+    const fileInput = '<input type="file" id="it-file" accept=".csv,.xlsx" hidden>';
+    const bindFile = () => {
+      main.querySelectorAll('[data-it-import]').forEach((b) => b.addEventListener('click', () => $('#it-file').click()));
+      $('#it-file')?.addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) openIntelImport(f); });
+    };
+    if (!INT_DATA) {
+      // Tabelas que não existem = SQL não rodado. Qualquer outro erro = falha ao carregar (rede, sessão)
+      main.innerHTML = loadErr ? `${head}<div class="card empty it-err"><p>Não foi possível carregar a Inteligência. Confira a conexão e tente de novo.</p><button type="button" class="btn" id="it-retry">Tentar de novo</button></div>`
+        : `${head}<div class="card empty">A Inteligência ainda não está ativa. O administrador do site precisa rodar o arquivo <code>supabase/inteligencia.sql</code> no banco de dados.</div>`;
+      $('#it-retry')?.addEventListener('click', () => viewIntel());
+      return;
+    }
+    if (!INT_DATA.snapshots.some((s) => s.complete)) {
+      main.innerHTML = `${head}<div class="card empty it-first"><p>Nenhum dump importado ainda. Envie a planilha unificada de personagens (.csv ou .xlsx) de um servidor.</p><button type="button" class="btn primary" data-it-import>Importar dump</button>${fileInput}</div>`;
+      bindFile(); return;
+    }
+    const tabs = `<div class="it-tabs-wrap"><nav class="it-tabs" aria-label="Seções da Inteligência">${INT_TABS.map(([k, l]) => `<button type="button" data-it-tab="${k}" ${INT.tab === k ? 'aria-current="page"' : ''}>${l}</button>`).join('')}</nav></div>`;
+    const body = INT.tab === 'clas' ? intTabClans() : INT.tab === 'aliancas' ? intTabAlliances() : INT.tab === 'comparar' ? intTabCompare()
+      : INT.tab === 'movim' ? await intTabMoves() : INT.tab === 'capturas' ? intTabSnaps() : intTabOverview();
+    main.innerHTML = `<div class="it-page">${head}${tabs}<div class="it-body">${body}</div>${fileInput}</div>`;
+    bindFile();
+    main.querySelectorAll('[data-it-tab]').forEach((b) => b.addEventListener('click', () => { INT.tab = b.dataset.itTab; viewIntel(true).then(() => scrollTo(0, 0)); }));
+    // Abas que não cabem no celular: a aba aberta fica visível e a borda indica que há mais
+    const nav = $('.it-tabs');
+    if (nav) {
+      const cur = nav.querySelector('[aria-current]');
+      if (cur && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = Math.max(0, cur.offsetLeft - 24);
+      const edge = () => { const w = nav.parentElement; w.classList.toggle('more-r', nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 4); w.classList.toggle('more-l', nav.scrollLeft > 4); };
+      nav.addEventListener('scroll', edge, { passive: true }); edge();
+    }
+    intBind();
+    if (keep) scrollTo(0, y);
+  }
+  const intRedraw = () => viewIntel(true);
+
+  // ----- Nossa posição: INFERNUM e a nossa aliança como referência -----
+  function intUsBlock() {
+    const u = intUs();
+    if (!u) return '';
+    const ranked = intRanked(u.sid);
+    const me = ranked.find((x) => x.c === u);
+    const pos = intRank(ranked, me);
+    const up = ranked[pos - 2]; const down = ranked[pos];
+    const sv = intServer(u.sid)?.name || '';
+    const ally = intUsAlly();
+    const allies = ally ? intAllyRanked() : [];
+    const aMe = allies.find((x) => x.a === ally);
+    const aPos = aMe ? intRank(allies, aMe) : 0;
+    const gap = (o) => `${intClanText(o.c.sid, o.c.cid, o.c.name)} <span class="muted">(${o.st.sum > me.st.sum ? '+' : '−'}${fmtI(Math.abs(o.st.sum - me.st.sum))})</span>`;
+    const pct = (v) => (v == null ? '—' : `${Math.round(v)}%`);
+    return `<section class="card it-usbox" aria-labelledby="it-us-h">
+      <div class="it-usbox-main">
+        <h2 id="it-us-h"><span class="it-us-name">${esc(u.name)}</span> é o ${pos}º de ${ranked.length} clãs do ${esc(sv)}</h2>
+        <p class="muted small">Pela Ressonância somada, no dump de ${intDmy(u.snap.captured_on)}.${up ? ` Logo acima: ${gap(up)}.` : ' Ninguém acima.'}${down ? ` Logo abaixo: ${gap(down)}.` : ''}</p>
+        <dl class="it-kpis"><div><dt>Membros</dt><dd>${me.st.n}</dd></div><div><dt>Ressonância somada</dt><dd>${fmtI(me.st.sum)}</dd></div><div><dt>Média</dt><dd>${fmtI(me.st.avg)}</dd></div><div><dt>Ativos (7 dias)</dt><dd>${pct(me.st.active)}</dd></div></dl>
+        ${ally ? `<p class="small it-usbox-ally"><i class="it-dot" style="--a:${esc(ally.color)}"></i><span>Aliança <b>${esc(ally.name)}</b>: ${aPos}ª de ${allies.length} ${allies.length === 1 ? 'aliança' : 'alianças'}, ${intAllyClans(ally).length} clãs, ${fmtNum(aMe.st.n)} personagens, Ressonância somada ${fmtI(aMe.st.sum)}</span></p>` : '<p class="small muted it-usbox-ally">O INFERNUM ainda não está em nenhuma aliança cadastrada.</p>'}
+      </div>
+      <div class="it-usbox-act">
+        ${up ? `<button type="button" class="btn small" data-it-cmpwith="${esc(up.c.key)}">Comparar com ${esc(intClanText(up.c.sid, up.c.cid, up.c.name))}</button>` : ''}
+        ${intCopyBtn('it-copy-ov')}
+      </div>
+    </section>`;
+  }
+  function intOverviewText() {
+    const L = [];
+    const u = intUs();
+    if (u) {
+      const ranked = intRanked(u.sid); const me = ranked.find((x) => x.c === u); const pos = intRank(ranked, me);
+      L.push(`**${u.name}** · ${pos}º de ${ranked.length} clãs do ${intServer(u.sid)?.name} (dump de ${intDmy(u.snap.captured_on)})`);
+      L.push(`${me.st.n} membros · Ressonância somada ${fmtI(me.st.sum)} · média ${fmtI(me.st.avg)}`);
+      const ally = intUsAlly();
+      if (ally) { const al = intAllyRanked(); const a = al.find((x) => x.a === ally); L.push(`Aliança ${ally.name}: ${intRank(al, a)}ª de ${al.length} · ${fmtNum(a.st.n)} personagens · somada ${fmtI(a.st.sum)}`); }
+      L.push('');
+    }
+    INT_DATA.servers.forEach((sv) => {
+      const r = intRanked(sv.id).slice(0, 5);
+      if (!r.length) return;
+      L.push(`**Top 5 do ${sv.name}**`);
+      r.forEach((x, i) => L.push(`${i + 1}. ${intClanText(x.c.sid, x.c.cid, x.c.name)}${intIsUs(x.c) ? ' ◀' : ''} · ${fmtI(x.st.sum)} (${x.st.n} membros)`));
+      L.push('');
+    });
+    return L.join('\n').trim();
+  }
+
+  // ----- Visão geral: um servidor ao lado do outro -----
+  function intTabOverview() {
+    const cols = INT_DATA.servers.map((sv) => {
+      const snap = intLatest(sv.id);
+      if (!snap) return null;
+      const chars = INT_CHARS[snap.id] || [];
+      const clans = INT_CLANS.filter((c) => c.sid === sv.id);
+      return { sv, snap, chars, clans, st: intStats(chars, snap.captured_on), noClan: chars.filter((c) => !c.clan_id).length };
+    }).filter(Boolean);
+    const best = (vals) => { const v = vals.filter((x) => x != null); return v.length < 2 ? null : Math.max(...v); };
+    const row = (label, get, fmt = fmtI, hint = '', noBest = false) => {
+      const vals = cols.map(get); const b = noBest ? null : best(vals);
+      return `<tr><th scope="row">${label}${hint ? ` <span class="it-hint" tabindex="0" role="note" title="${esc(hint)}" aria-label="${esc(hint)}">?</span>` : ''}</th>${vals.map((v) => `<td class="${v != null && v === b ? 'it-best' : ''}">${fmt(v)}</td>`).join('')}</tr>`;
+    };
+    const pct = (v) => (v == null ? '—' : `${Math.round(v)}%`);
+    const table = `<div class="table-scroll it-sticky"><table class="it-table it-x it-full">
+      <thead><tr><th scope="col">Servidor</th>${cols.map((c) => `<th scope="col">${esc(c.sv.name)}<small>dump de ${intDmy(c.snap.captured_on)}</small></th>`).join('')}</tr></thead>
+      <tbody>
+        ${row('Personagens', (c) => c.st.n, fmtI, '', true)}
+        ${row('Clãs', (c) => c.clans.length, fmtI, '', true)}
+        ${row('Sem clã', (c) => c.noClan, fmtI, '', true)}
+        ${row('Ressonância média', (c) => c.st.avg)}
+        ${row('Ressonância mediana', (c) => c.st.med)}
+        ${row('Média dos 100 mais fortes', (c) => c.st.top100, fmtI, 'Média de Ressonância dos 100 personagens mais fortes do servidor')}
+        ${row('Taxa de combate média', (c) => c.st.combat, fmtI, 'Só de quem tem Taxa de combate no dump (sem a parte da Ressonância)')}
+        ${row('Paragon médio', (c) => c.st.paragon)}
+        ${row('Ativos (7 dias)', (c) => c.st.active, pct, 'Entraram no jogo até 7 dias antes do dump')}
+      </tbody></table></div>`;
+    const mixTable = (title, rowsDef) => { const maxP = Math.max(...rowsDef.flatMap(([, getN, getTot]) => cols.map((c) => (getTot(c) ? (100 * getN(c)) / getTot(c) : 0)))); return `<div class="table-scroll"><table class="it-table it-x it-mix">
+      <thead><tr><th scope="col">${title}</th>${cols.map((c) => `<th scope="col">${esc(c.sv.name)}</th>`).join('')}</tr></thead>
+      <tbody>${rowsDef.map(([label, getN, getTot]) => `<tr><th scope="row">${label}</th>${cols.map((c) => {
+        const n = getN(c); const tot = getTot(c); const p = tot ? (100 * n) / tot : 0;
+        return `<td><span class="it-bar" style="--p:${Math.min(100, (100 * p) / (maxP || 1)).toFixed(1)}%"></span><span class="it-barv">${Math.round(p)}%</span> <small class="muted">${fmtNum(n)}</small></td>`;
+      }).join('')}</tr>`).join('')}</tbody></table></div>`; };
+    const classes = mixTable('Classe', Object.keys(GAME_CLASS).map((code) => [intClsName(code), (c) => c.st.classes[code] || 0, (c) => c.st.n]));
+    const bands = mixTable('Ressonância', INT_BANDS.map(([, , label], i) => [esc(label), (c) => c.st.bands[i], (c) => c.st.resN]).filter(([, getN]) => cols.some((c) => getN(c))));
+    const tops = `<div class="it-tops">${cols.map((c) => {
+      const list = c.clans.map((k) => ({ k, st: intStats(k.chars) })).sort((a, b) => b.st.sum - a.st.sum).slice(0, 10);
+      return `<section class="card it-top"><h3>${esc(c.sv.name)}: 10 clãs mais fortes</h3><ol>${list.map(({ k, st }) => `<li${intIsUs(k) ? ' class="it-us-row"' : ''}><button type="button" class="it-link" data-it-clan="${esc(k.key)}">${intClanLabel(k)}</button>
+        <span class="it-top-n" title="Ressonância somada">${fmtI(st.sum)}<small>média ${fmtI(st.avg)} · ${st.n} membros</small></span></li>`).join('')}</ol></section>`;
+    }).join('')}</div>`;
+    // Com dois servidores, as faixas viram barras espelhadas ao lado da tabela
+    const two = cols.length === 2;
+    const bandsChart = two ? `<section class="it-sec card it-chart"><h2>Faixas de Ressonância</h2><p class="it-legend small"><span class="it-lg us"></span>${esc(cols[0].sv.name)} <span class="it-lg them"></span>${esc(cols[1].sv.name)}</p>
+      ${intButterfly(INT_BANDS.map(([, , label], i) => ({ label: esc(label), nu: cols[0].st.bands[i], nt: cols[1].st.bands[i], pu: cols[0].st.resN ? (100 * cols[0].st.bands[i]) / cols[0].st.resN : 0, pt: cols[1].st.resN ? (100 * cols[1].st.bands[i]) / cols[1].st.resN : 0 })).filter((r) => r.nu || r.nt), 'Faixas de Ressonância por servidor, em % de cada um')}</section>` : '';
+    return `${intUsBlock()}<div class="it-ov-grid${two ? '' : ' one'}"><section class="it-sec"><h2>Servidores lado a lado</h2><p class="muted small">Cada coluna usa o dump mais recente daquele servidor. Nas linhas em que mais é melhor, o maior valor fica em dourado.</p>${table}</section>${bandsChart}</div>
+      <section class="it-sec"><h2>Clãs mais fortes por Ressonância somada</h2>${tops}</section>
+      ${two ? `<section class="it-sec"><h2>Classes</h2>${classes}</section>` : `<section class="it-sec it-two"><div><h2>Classes</h2>${classes}</div><div><h2>Faixas de Ressonância</h2>${bands}</div></section>`}`;
+  }
+
+  // ----- Clãs: busca, codinome e aliança de cada clã -----
+  function intTabClans() {
+    const srv = INT.server;
+    let list = INT_CLANS.filter((c) => (!srv || c.sid === srv) && intMatch(c, INT.q));
+    if (INT.ally === 'none') list = list.filter((c) => !intAllyOf(c.sid, c.cid));
+    else if (INT.ally) list = list.filter((c) => intAllyOf(c.sid, c.cid)?.id === Number(INT.ally));
+    const rows = list.map((c) => ({ c, st: intStats(c.chars, c.snap.captured_on) })).sort((a, b) => b.st.sum - a.st.sum);
+    const allyOpts = (sel) => `<option value="">— sem aliança —</option>${INT_DATA.alliances.map((a) => `<option value="${a.id}" ${sel === a.id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}`;
+    return `<section class="it-sec">
+      <div class="it-tools">
+        ${intServerSeg('server', true)}
+        <label class="it-search"><span class="sr">Buscar clã</span><input type="search" id="it-q" placeholder="Buscar por nome ou codinome" value="${esc(INT.q)}"></label>
+        <select id="it-ally" class="inline" aria-label="Filtrar por aliança"><option value="">Todas as alianças</option><option value="none" ${INT.ally === 'none' ? 'selected' : ''}>Sem aliança</option>${INT_DATA.alliances.map((a) => `<option value="${a.id}" ${String(a.id) === INT.ally ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select>
+      </div>
+      <p class="muted small it-count">${rows.length} ${rows.length === 1 ? 'clã' : 'clãs'}. Dê um <b>codinome</b> aos clãs com símbolos no nome: todas as buscas da Inteligência encontram o clã por ele.</p>
+      ${rows.length ? `<div class="table-scroll"><table class="it-table it-clans it-cards">
+        <thead><tr><th scope="col">Clã</th><th scope="col">Servidor</th><th scope="col" class="num">Membros</th><th scope="col" class="num">Ressonância somada</th><th scope="col" class="num">Média</th><th scope="col" class="num">Média top 10</th><th scope="col" class="num">Ativos (7 dias)</th><th scope="col">Aliança</th><th scope="col"><span class="sr">Codinome</span></th></tr></thead>
+        <tbody>${rows.map(({ c, st }) => { const nm = intClanText(c.sid, c.cid, c.name); const has = !!intAlias(c.sid, c.cid); return `<tr${intIsUs(c) ? ' class="it-us-row"' : ''}>
+          <th scope="row" class="it-card-head"><button type="button" class="it-link" data-it-clan="${esc(c.key)}" title="Ver os personagens">${intClanLabel(c, { noAlly: true })}</button> <span class="it-card-srv">${intSrvTag(c.sid)}</span></th>
+          <td class="it-card-hide">${intSrvTag(c.sid)}</td><td class="num" data-l="Membros">${st.n}</td><td class="num" data-l="Somada"><b>${fmtI(st.sum)}</b></td><td class="num" data-l="Média">${fmtI(st.avg)}</td><td class="num" data-l="Top 10">${fmtI(st.top10)}</td>
+          <td class="num" data-l="Ativos 7d">${st.active == null ? '—' : `${Math.round(st.active)}%`}</td>
+          <td class="it-card-wide"><select class="inline it-ally-sel" data-it-setally="${esc(c.key)}" aria-label="Aliança de ${esc(nm)}" style="--a:${esc(intAllyOf(c.sid, c.cid)?.color || 'transparent')}">${allyOpts(intAllyOf(c.sid, c.cid)?.id)}</select></td>
+          <td class="it-card-wide"><button type="button" class="btn small ghost it-alias-btn" data-it-alias="${esc(c.key)}" aria-label="${has ? 'Editar o codinome de' : 'Dar um codinome a'} ${esc(nm)}">${has ? 'Editar codinome' : 'Dar codinome'}</button></td>
+        </tr>`; }).join('')}</tbody></table></div>` : '<div class="card empty">Nenhum clã encontrado com esses filtros.</div>'}
+    </section>`;
+  }
+  function intServerSeg(field, withAll) {
+    const opts = [...(withAll ? [[0, 'Todos']] : []), ...INT_DATA.servers.filter((s) => intLatest(s.id)).map((s) => [s.id, s.name])];
+    return `<div class="rv-seg" role="group" aria-label="Servidor">${opts.map(([id, l]) => `<button type="button" data-it-seg="${field}" data-v="${id}" aria-pressed="${INT[field] === id}">${esc(l)}</button>`).join('')}</div>`;
+  }
+
+  // ----- Alianças -----
+  function intAllyClans(a) {
+    return INT_DATA.allianceClans.filter((l) => l.alliance_id === a.id).map((l) => intClan(l.server_id, l.clan_id) || { key: `${l.server_id}:${l.clan_id}`, sid: l.server_id, cid: l.clan_id, name: l.clan_name || '(clã fora do dump)', chars: [], missing: true });
+  }
+  function intTabAlliances() {
+    const ours = intUsAlly();
+    const cards = INT_DATA.alliances.slice().sort((x, y) => (y === ours) - (x === ours)).map((a) => {
+      const clans = intAllyClans(a).sort((x, y) => intStats(y.chars).sum - intStats(x.chars).sum);
+      const st = intStats(clans.flatMap((c) => c.chars));
+      const bySrv = {};
+      clans.forEach((c) => { bySrv[c.sid] = (bySrv[c.sid] || 0) + 1; });
+      return `<article class="card it-ally${a === ours ? ' it-ally-us' : ''}" style="--a:${esc(a.color)}">
+        <header class="it-ally-head"><div><h3><i class="it-dot"></i>${esc(a.name)}${a === ours ? ' <span class="it-tag-us">nossa aliança</span>' : ''}</h3>${a.note ? `<p class="muted small">${esc(a.note)}</p>` : ''}</div>
+          <div class="it-ally-act"><button type="button" class="btn small ghost" data-it-editally="${a.id}" aria-label="Editar a aliança ${esc(a.name)}">Editar</button><button type="button" class="btn small ghost it-danger" data-it-delally="${a.id}" aria-label="Excluir a aliança ${esc(a.name)}">Excluir</button></div></header>
+        <dl class="it-kpis"><div><dt>Clãs</dt><dd>${clans.length}</dd></div><div><dt>Personagens</dt><dd>${fmtNum(st.n)}</dd></div><div><dt>Ressonância somada</dt><dd>${fmtI(st.sum)}</dd></div><div><dt>Média</dt><dd>${fmtI(st.avg)}</dd></div></dl>
+        ${Object.keys(bySrv).length > 1 ? `<p class="small muted it-ally-srv">Interserver: ${Object.entries(bySrv).map(([sid, n]) => `${intSrvTag(Number(sid))} ${n}`).join(' ')}</p>` : ''}
+        <ul class="it-ally-list">${clans.map((c) => {
+          const s = intStats(c.chars);
+          return `<li${intIsUs(c) ? ' class="it-us-row"' : ''}>${intSrvTag(c.sid)} ${c.missing ? `<span class="it-clan"><b>${esc(intAlias(c.sid, c.cid) || c.name)}</b><small>não está no dump mais recente</small></span>` : `<button type="button" class="it-link" data-it-clan="${esc(c.key)}">${intClanLabel(c, { noAlly: true })}</button>`}
+            <span class="it-ally-n">${c.missing ? '' : `${s.n} · média ${fmtI(s.avg)}`}</span>
+            <button type="button" class="it-x-btn" data-it-unally="${esc(c.key)}" title="Tirar da aliança" aria-label="Tirar ${esc(intClanText(c.sid, c.cid, c.name))} da aliança">✕</button></li>`;
+        }).join('') || '<li class="muted small">Nenhum clã ainda.</li>'}</ul>
+        <button type="button" class="btn small" data-it-addclan="${a.id}">+ Adicionar clã</button>
+      </article>`;
+    });
+    return `<section class="it-sec"><div class="it-sec-bar"><p class="muted small">Uma aliança pode ter clãs de servidores diferentes. Cada clã fica em uma aliança só.</p><button type="button" class="btn primary" id="it-newally">+ Nova aliança</button></div>
+      ${cards.length ? `<div class="it-allies">${cards.join('')}</div>` : '<div class="card empty">Nenhuma aliança cadastrada. Use <b>+ Nova aliança</b>.</div>'}</section>`;
+  }
+
+  // ----- Comparar clãs e alianças -----
+  function intEntity(e) {
+    if (e.t === 'a') {
+      const a = INT_DATA.alliances.find((x) => x.id === e.id);
+      if (!a) return null;
+      const clans = intAllyClans(a).filter((c) => !c.missing);
+      return { ally: true, us: a === intUsAlly(), name: a.name, label: esc(a.name), sub: `aliança · ${clans.length} ${clans.length === 1 ? 'clã' : 'clãs'}`, color: a.color, chars: clans.flatMap((c) => c.chars.map((ch) => ({ ...ch, _clan: c }))), srv: [...new Set(clans.map((c) => intServer(c.sid)?.name))].join(' + '), day: clans.map((c) => c.snap?.captured_on).filter(Boolean).sort().pop() };
+    }
+    const c = intClan(e.sid, e.cid);
+    if (!c) return null;
+    return { us: intIsUs(c), name: intClanText(c.sid, c.cid, c.name), label: intClanLabel(c, { noAlly: true }), sub: `clã · ${esc(intServer(c.sid)?.name || '')}`, color: intAllyOf(c.sid, c.cid)?.color, chars: c.chars, srv: intServer(c.sid)?.name, day: c.snap.captured_on };
+  }
+  // Comparação: sempre nós x eles. "Nós" é o INFERNUM ou a nossa aliança; "eles", um clã ou aliança qualquer
+  function intDefaultCmp() {
+    const u = intUs();
+    const ours = intUsAlly();
+    if (u) {
+      const r = intRanked(u.sid); const pos = r.findIndex((x) => x.c === u);
+      const rival = r[pos - 1] || r[pos + 1];
+      return [{ t: 'c', sid: u.sid, cid: u.cid }, rival ? { t: 'c', sid: rival.c.sid, cid: rival.c.cid } : null];
+    }
+    if (ours) { const other = intAllyRanked().find((x) => x.a !== ours); return [{ t: 'a', id: ours.id }, other ? { t: 'a', id: other.a.id } : null]; }
+    const top = INT_CLANS.map((c) => ({ c, s: intStats(c.chars).sum })).sort((a, b) => b.s - a.s).slice(0, 2).map(({ c }) => ({ t: 'c', sid: c.sid, cid: c.cid }));
+    return [top[0] || null, top[1] || null];
+  }
+  const INT_CMP_ROWS = [
+    ['Personagens', (s) => s.n, false], ['Ressonância somada', (s) => s.sum, true], ['Ressonância média', (s) => s.avg, true], ['Ressonância mediana', (s) => s.med, true],
+    ['Média dos 10 mais fortes', (s) => s.top10, true], ['Taxa de combate média', (s) => s.combat, true], ['Paragon médio', (s) => s.paragon, true], ['Ativos (7 dias)', (s) => s.active, true, true],
+  ];
+  // Barras espelhadas: nós à esquerda, eles à direita, em % de cada lado
+  function intButterfly(rows, aria, cls = '') {
+    const max = Math.max(1, ...rows.flatMap((r) => [r.pu, r.pt]));
+    const bar = (p, n, side) => `<span class="it-bf-bar it-bf-${side}"><span style="width:${((100 * p) / max).toFixed(1)}%"></span></span><span class="it-bf-v it-bf-v-${side}">${Math.round(p)}%<small>${fmtNum(n)}</small></span>`;
+    return `<div class="it-bf ${cls}" role="img" aria-label="${esc(aria)}">${rows.map((r) => `<div class="it-bf-row">${bar(r.pu, r.nu, 'us')}<span class="it-bf-label">${r.label}</span>${bar(r.pt, r.nt, 'them')}</div>`).join('')}</div>`;
+  }
+  // Curva de força: Ressonância do 1º ao 30º de cada lado
+  function intDepthChart(us, them) {
+    const N = 30; const W = 560; const H = 200; const L = 46; const R = 10; const T = 12; const Bm = 26;
+    const top = (x) => x.chars.map((c) => Number(c.resonance) || 0).filter((n) => n > 0).sort((a, b) => b - a).slice(0, N);
+    const a = top(us); const b = top(them);
+    const all = [...a, ...b]; if (!all.length) return '';
+    const hi = Math.max(...all); const lo = Math.min(...all) * 0.9;
+    const x = (i) => L + (i * (W - L - R)) / (N - 1);
+    const y = (v) => T + (1 - (v - lo) / Math.max(1, hi - lo)) * (H - T - Bm);
+    const path = (v) => v.map((n, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(n).toFixed(1)}`).join('');
+    const ticks = [hi, (hi + lo) / 2, lo];
+    return `<svg class="it-depth" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`Ressonância do 1º ao ${N}º: ${us.name} começa em ${fmtI(a[0])} e termina em ${fmtI(a[a.length - 1])}; ${them.name} começa em ${fmtI(b[0])} e termina em ${fmtI(b[b.length - 1])}`)}">
+      ${ticks.map((v) => `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="axis" x="${L - 6}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end">${fmtI(v)}</text>`).join('')}
+      ${[1, 10, 20, 30].map((r) => `<text class="axis" x="${x(r - 1).toFixed(1)}" y="${H - 8}" text-anchor="middle">${r}º</text>`).join('')}
+      <path class="ln them" d="${path(b)}"/><path class="ln us" d="${path(a)}"/></svg>`;
+  }
+  function intTabCompare() {
+    if (!INT.cmp || INT.cmp.length !== 2) INT.cmp = intDefaultCmp();
+    const [ue, te] = INT.cmp;
+    const us = ue && intEntity(ue); const them = te && intEntity(te);
+    const u = intUs(); const ours = intUsAlly();
+    // "Nós": INFERNUM ou a nossa aliança
+    const usSeg = u && ours ? `<div class="rv-seg" role="group" aria-label="Nós">${[['c', esc(u.name)], ['a', esc(ours.name)]].map(([t, l]) => `<button type="button" data-it-cmpus="${t}" aria-pressed="${ue?.t === t}">${l}</button>`).join('')}</div>` : '';
+    const side = (x, who) => `<div class="it-side it-side-${who}"><span class="it-side-who">${who === 'us' ? 'Nós' : 'Eles'}</span>${x ? `<span class="it-side-name">${x.label}</span><small>${x.sub}${x.ally && x.srv ? ` · ${esc(x.srv)}` : ''}</small>` : '<span class="muted">Escolha abaixo</span>'}</div>`;
+    const picker = `<div class="it-pick"><label class="it-search"><span class="sr">Comparar com outro clã ou aliança</span><input type="search" id="it-cmpq" placeholder="Trocar o lado de lá: buscar clã ou aliança" autocomplete="off" value="${esc(INT.cmpq)}"></label><div class="it-pick-list" id="it-pick-list" hidden></div></div>`;
+    const top = `<div class="it-vs">${side(us, 'us')}<span class="it-vs-x" aria-hidden="true">×</span>${side(them, 'them')}</div>
+      <div class="it-tools">${usSeg}${picker}${us && them ? intCopyBtn('it-copy-cmp') : ''}</div>`;
+    if (!us || !them) return `<section class="it-sec">${top}<div class="card empty">Escolha um clã ou uma aliança para comparar.</div></section>`;
+    const su = intStats(us.chars, us.day); const st = intStats(them.chars, them.day);
+    const pct = (v) => (v == null ? '—' : `${Math.round(v)}%`);
+    // Diferença do nosso lado para o deles (positivo = estamos à frente)
+    const diff = (get, isPct) => { const a = get(su); const b = get(st); if (a == null || b == null) return null; return isPct ? a - b : b ? (100 * (a - b)) / b : null; };
+    const diffTxt = (d, isPct) => (d == null ? '—' : `${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(Math.round(d))}${isPct ? ' p.p.' : '%'}`);
+    const table = `<table class="it-table it-cmp2"><thead><tr><th scope="col"><span class="sr">Métrica</span></th><th scope="col" class="num it-c-us">Nós</th><th scope="col" class="num it-c-them">Eles</th><th scope="col" class="num">Diferença</th></tr></thead><tbody>
+      ${INT_CMP_ROWS.map(([label, get, hi, isPct]) => { const d = diff(get, isPct); const tone = !hi || d == null || Math.round(d) === 0 ? '' : d > 0 ? 'it-pos' : 'it-neg';
+        return `<tr><th scope="row">${label}</th><td class="num">${isPct ? pct(get(su)) : fmtI(get(su))}</td><td class="num">${isPct ? pct(get(st)) : fmtI(get(st))}</td><td class="num"><b class="${tone}">${diffTxt(d, isPct)}</b></td></tr>`; }).join('')}
+      </tbody></table><p class="muted small it-cmp-note">Diferença do nosso lado para o deles: verde onde estamos à frente, vermelho onde estamos atrás. Ativos em pontos percentuais.</p>`;
+    // Onde estamos à frente ou atrás: barras divergentes por métrica
+    const dRows = INT_CMP_ROWS.filter(([, , hi]) => hi).map(([label, get, , isPct]) => ({ label, d: diff(get, isPct), isPct })).filter((r) => r.d != null);
+    const dMax = Math.max(5, ...dRows.map((r) => Math.abs(r.d)));
+    const ahead = `<div class="it-div" role="img" aria-label="${esc(dRows.map((r) => `${r.label}: ${diffTxt(r.d, r.isPct)}`).join('; '))}">${dRows.map((r) => { const w = Math.min(50, (50 * Math.abs(r.d)) / dMax);
+      return `<div class="it-div-row"><span class="it-div-label">${r.label}</span><span class="it-div-track"><span class="it-div-fill ${r.d >= 0 ? 'pos' : 'neg'}" style="${r.d >= 0 ? 'left:50%' : `left:${50 - w}%`};width:${w}%"></span></span><span class="it-div-v ${r.d > 0 ? 'it-pos' : r.d < 0 ? 'it-neg' : ''}">${diffTxt(r.d, r.isPct)}</span></div>`; }).join('')}</div>`;
+    const bands = intButterfly(INT_BANDS.map(([, , label], i) => ({ label: esc(label), nu: su.bands[i], nt: st.bands[i], pu: su.resN ? (100 * su.bands[i]) / su.resN : 0, pt: st.resN ? (100 * st.bands[i]) / st.resN : 0 })).filter((r) => r.nu || r.nt), 'Faixas de Ressonância, em % de cada lado');
+    const classes = intButterfly(Object.keys(GAME_CLASS).map((code) => ({ label: intClsName(code), nu: su.classes[code] || 0, nt: st.classes[code] || 0, pu: su.n ? (100 * (su.classes[code] || 0)) / su.n : 0, pt: st.n ? (100 * (st.classes[code] || 0)) / st.n : 0 })), 'Classes, em % de cada lado', 'wide');
+    const legend = `<p class="it-legend small"><span class="it-lg us"></span>${us.label} <span class="it-lg them"></span>${them.label}</p>`;
+    const tops = `<div class="it-tops">${[[us, 'us'], [them, 'them']].map(([x, who]) => {
+      const list = x.chars.filter((c) => c.resonance).sort((a, b) => b.resonance - a.resonance).slice(0, 10);
+      return `<section class="card it-top it-top-${who}"><h3>${x.label}</h3><ol>${list.map((c) => `<li><span>${intClsTag(c.class)} ${esc(c.name)}${x.ally && c._clan ? ` <small class="muted">${esc(intClanText(c._clan.sid, c._clan.cid, c._clan.name))}</small>` : ''}</span><span class="it-top-n">${fmtI(c.resonance)}</span></li>`).join('')}</ol></section>`;
+    }).join('')}</div>`;
+    INT_COPY.cmp = () => {
+      const L = [`**${us.name} x ${them.name}**`];
+      INT_CMP_ROWS.forEach(([label, get, , isPct]) => L.push(`${label}: ${isPct ? pct(get(su)) : fmtI(get(su))} x ${isPct ? pct(get(st)) : fmtI(get(st))} (${diffTxt(diff(get, isPct), isPct)})`));
+      return L.join('\n');
+    };
+    return `<section class="it-sec">${top}</section>
+      <div class="it-cmp-grid">
+        <section class="it-sec">${table}</section>
+        <section class="it-sec card it-chart"><h2>Onde estamos à frente ou atrás</h2>${ahead}</section>
+      </div>
+      <div class="it-cmp-grid it-cmp-grid-even">
+        <section class="it-sec card it-chart"><h2>Faixas de Ressonância</h2>${legend}${bands}</section>
+        <section class="it-sec card it-chart"><h2>Força do 1º ao 30º</h2>${legend}${intDepthChart(us, them)}<p class="muted small">Ressonância de cada posição, do mais forte para o 30º. Mostra quem tem mais gente forte, não só a média.</p></section>
+      </div>
+      <section class="it-sec card it-chart"><h2>Classes</h2>${legend}${classes}</section>
+      <section class="it-sec"><h2>Os 10 mais fortes de cada lado</h2>${tops}</section>`;
+  }
+
+  // ----- Movimentações entre dois dumps do mesmo servidor -----
+  async function intTabMoves() {
+    const servers = INT_DATA.servers.filter((s) => intSnaps(s.id).length);
+    if (!servers.some((s) => s.id === INT.mvServer)) { const u = intUs(); INT.mvServer = (u && intSnaps(u.sid).length > 1 ? servers.find((s) => s.id === u.sid) : null)?.id || (servers.find((s) => intSnaps(s.id).length > 1) || servers[0])?.id || 0; }
+    const snaps = intSnaps(INT.mvServer);
+    const seg = `<div class="rv-seg" role="group" aria-label="Servidor">${servers.map((s) => `<button type="button" data-it-seg="mvServer" data-v="${s.id}" aria-pressed="${INT.mvServer === s.id}">${esc(s.name)}</button>`).join('')}</div>`;
+    if (snaps.length < 2) {
+      return `<section class="it-sec"><div class="it-tools">${seg}</div><div class="card empty">Para ver quem trocou de clã, este servidor precisa de pelo menos dois dumps importados. Hoje ele tem ${snaps.length}.</div></section>`;
+    }
+    if (!snaps.some((s) => s.id === INT.to)) INT.to = snaps[snaps.length - 1].id;
+    const toIdx = snaps.findIndex((s) => s.id === INT.to);
+    if (!snaps.some((s) => s.id === INT.from) || INT.from === INT.to) INT.from = snaps[toIdx - 1]?.id || snaps[toIdx + 1]?.id;
+    const [A, B] = await Promise.all([intChars(INT.from), intChars(INT.to)]);
+    const sid = INT.mvServer;
+    const mapA = new Map(A.map((c) => [c.char_key, c]));
+    const mapB = new Map(B.map((c) => [c.char_key, c]));
+    const moves = [];
+    B.forEach((b) => {
+      const a = mapA.get(b.char_key);
+      if (!a) { if (b.clan_id) moves.push({ type: 'in', a: null, b }); return; }
+      if ((a.clan_id || null) === (b.clan_id || null)) return;
+      moves.push({ type: a.clan_id && b.clan_id ? 'switch' : a.clan_id ? 'out' : 'in', a, b });
+    });
+    A.forEach((a) => { if (!mapB.has(a.char_key) && a.clan_id) moves.push({ type: 'gone', a, b: null }); });
+    const usC = intUs();
+    const usAlly = intUsAlly();
+    if (INT.mvAlly === 'us' && !(usC && usC.sid === sid)) INT.mvAlly = '';
+    const allyIds = INT.mvAlly === 'us' ? new Set(usC && usC.sid === sid ? [usC.cid] : [])
+      : INT.mvAlly ? new Set(INT_DATA.allianceClans.filter((l) => l.alliance_id === Number(INT.mvAlly) && l.server_id === sid).map((l) => l.clan_id)) : null;
+    const isUsCid = (cid) => !!usC && usC.sid === sid && usC.cid === cid;
+    const isOurSide = (cid) => isUsCid(cid) || (!!usAlly && intAllyOf(sid, cid)?.id === usAlly.id);
+    const touches = (m) => !allyIds || allyIds.has(m.a?.clan_id) || allyIds.has(m.b?.clan_id);
+    const q = simp(INT.mvQ);
+    const hit = (m) => !q || [m.a?.name, m.b?.name, m.a?.clan_name, m.b?.clan_name, intAlias(sid, m.a?.clan_id), intAlias(sid, m.b?.clan_id)].some((t) => simp(t).includes(q));
+    const scoped = moves.filter((m) => touches(m) && hit(m));
+    const cnt = (t) => scoped.filter((m) => m.type === t).length;
+    // Pontas de um fluxo: clã, sem clã, novo no dump ou fora do dump
+    const NEW = '∅novo'; const GONE = '∅fora'; const NONE = '∅sem';
+    const fromKey = (m) => (m.a ? m.a.clan_id || NONE : NEW);
+    const toKey = (m) => (m.b ? m.b.clan_id || NONE : GONE);
+    const dumpMove = (m) => !m.a || !m.b; // entrou ou sumiu do dump
+    const allyKey = (k) => (k === NEW || k === GONE || k === NONE ? k : `a${intAllyOf(sid, k)?.id || 0}`);
+    const pairOf = (m) => (INT.mvLevel === 'alianca' ? `${allyKey(fromKey(m))}>${allyKey(toKey(m))}` : `${fromKey(m)}>${toKey(m)}`);
+    if (INT.mvPair && !scoped.some((m) => pairOf(m) === INT.mvPair)) INT.mvPair = '';
+    const shown = scoped.filter((m) => (INT.mvType === 'all' || m.type === INT.mvType) && (!INT.mvPair || pairOf(m) === INT.mvPair)).sort((x, y) => ((y.b || y.a).resonance || 0) - ((x.b || x.a).resonance || 0));
+    const nameOfKey = {};
+    moves.forEach((m) => { if (m.a?.clan_id) nameOfKey[m.a.clan_id] = m.a.clan_name; if (m.b?.clan_id) nameOfKey[m.b.clan_id] = m.b.clan_name; });
+    const clanCell = (cid, name) => {
+      if (!cid) return '<span class="muted">sem clã</span>';
+      const al = intAllyOf(sid, cid); const alias = intAlias(sid, cid);
+      return `<span class="it-clan${isUsCid(cid) ? ' it-us' : ''}"><i class="it-dot${al ? '' : ' none'}" style="--a:${esc(al?.color || 'transparent')}"${al ? ` title="${esc(al.name)}"` : ''}></i><b>${esc(alias || name || '?')}</b>${alias ? `<small>${esc(name || '')}</small>` : ''}</span>`;
+    };
+    const muteCell = (t) => `<span class="it-clan"><i class="it-dot none"></i><span class="muted">${t}</span></span>`;
+    const keyCell = (k) => (k === NEW ? muteCell('novo no dump') : k === GONE ? muteCell('fora do dump') : k === NONE ? muteCell('sem clã') : clanCell(k, nameOfKey[k]));
+    const allyCell = (k) => {
+      if (k === NEW || k === GONE || k === NONE) return keyCell(k);
+      const al = INT_DATA.alliances.find((a) => `a${a.id}` === k);
+      return al ? `<span class="it-clan${al === usAlly ? ' it-us' : ''}"><i class="it-dot" style="--a:${esc(al.color)}"></i><b>${esc(al.name)}</b></span>` : '<span class="it-clan"><i class="it-dot none"></i><b>Sem aliança</b></span>';
+    };
+    const keyText = (k) => (k === NEW ? 'novo no dump' : k === GONE ? 'fora do dump' : k === NONE ? 'sem clã' : intClanText(sid, k, nameOfKey[k]));
+    const allyText = (k) => (k.startsWith('a') ? INT_DATA.alliances.find((a) => `a${a.id}` === k)?.name || 'Sem aliança' : keyText(k));
+
+    // ----- Fluxos: quantos foram de um clã (ou aliança) para outro -----
+    const flowMoves = scoped.filter((m) => INT.mvDump || !dumpMove(m));
+    const hiddenDump = scoped.filter(dumpMove).length;
+    const groupBy = (keyFn) => {
+      const g = new Map();
+      flowMoves.forEach((m) => { const k = keyFn(m); const o = g.get(k) || { k, n: 0, sum: 0, m: [] }; o.n++; o.sum += (m.b || m.a).resonance || 0; o.m.push(m); g.set(k, o); });
+      return [...g.values()].sort((x, y) => y.n - x.n || y.sum - x.sum);
+    };
+    const flows = groupBy((m) => `${fromKey(m)}>${toKey(m)}`);
+    const tone = (f) => { const [a, b] = f.k.split('>'); return isOurSide(a) && !isOurSide(b) ? 'out' : isOurSide(b) && !isOurSide(a) ? 'in' : ''; };
+    const FL = INT.mvAllFlows ? flows.length : 12;
+    const maxN = Math.max(1, ...flows.map((f) => f.n));
+    const flowList = flows.length ? `<ol class="it-flows">${flows.slice(0, FL).map((f) => {
+      const [a, b] = f.k.split('>'); const t = tone(f);
+      return `<li><button type="button" class="it-flow ${t ? `it-flow-${t}` : ''}" data-it-pair="${esc(f.k)}" data-lvl="cla" aria-label="${esc(`${keyText(a)} para ${keyText(b)}: ${f.n} ${f.n === 1 ? 'personagem' : 'personagens'}. Ver quem`)}">
+        <span class="it-flow-from">${keyCell(a)}</span><span class="it-flow-arrow" aria-hidden="true">→</span><span class="it-flow-to">${keyCell(b)}</span>
+        <span class="it-flow-bar" aria-hidden="true"><span style="width:${((100 * f.n) / maxN).toFixed(1)}%"></span></span>
+        <span class="it-flow-n"><b>${f.n}</b><small>média ${fmtI(f.sum / f.n)}</small></span></button></li>`;
+    }).join('')}</ol>${flows.length > 12 ? `<button type="button" class="btn small ghost it-more" data-it-allflows>${INT.mvAllFlows ? 'Mostrar só os 12 maiores' : `Ver todos os ${flows.length} fluxos`}</button>` : ''}`
+      : '<div class="card empty">Nenhuma troca de clã com esses filtros.</div>';
+    // Matriz de → para por aliança
+    const aFlows = groupBy((m) => `${allyKey(fromKey(m))}>${allyKey(toKey(m))}`);
+    const order = (k) => (k === `a${usAlly?.id}` ? 0 : k.startsWith('a') && k !== 'a0' ? 1 : k === 'a0' ? 2 : k === NONE ? 3 : 4);
+    const rowsK = [...new Set(aFlows.map((f) => f.k.split('>')[0]))].sort((x, y) => order(x) - order(y) || allyText(x).localeCompare(allyText(y)));
+    const colsK = [...new Set(aFlows.map((f) => f.k.split('>')[1]))].sort((x, y) => order(x) - order(y) || allyText(x).localeCompare(allyText(y)));
+    const cell = new Map(aFlows.map((f) => [f.k, f]));
+    const maxA = Math.max(1, ...aFlows.map((f) => f.n));
+    const matrix = aFlows.length ? `<div class="table-scroll"><table class="it-table it-matrix">
+      <thead><tr><th scope="col"><span class="sr">Saíram de</span><small class="muted">de ↓ · para →</small></th>${colsK.map((k) => `<th scope="col">${allyCell(k)}</th>`).join('')}<th scope="col" class="num">Saíram</th></tr></thead>
+      <tbody>${rowsK.map((r) => `<tr><th scope="row">${allyCell(r)}</th>${colsK.map((c) => { const f = cell.get(`${r}>${c}`); if (!f) return '<td class="it-mx-0"><span aria-hidden="true">·</span></td>'; const same = r === c;
+        return `<td class="${same ? 'it-mx-same' : ''}" style="--w:${((100 * f.n) / maxA).toFixed(0)}%"><button type="button" class="it-mx" data-it-pair="${esc(f.k)}" data-lvl="alianca" aria-label="${esc(`${allyText(r)} para ${allyText(c)}: ${f.n}`)}">${f.n}</button></td>`; }).join('')}
+        <td class="num">${aFlows.filter((f) => f.k.startsWith(`${r}>`)).reduce((s, f) => s + f.n, 0)}</td></tr>`).join('')}</tbody></table></div>
+      <p class="muted small">A diagonal é troca entre clãs da mesma aliança. Toque num número para ver os personagens.</p>` : '<div class="card empty">Nenhuma troca com esses filtros.</div>';
+    // Balanço por clã: para onde foram e de onde vieram
+    const bal = {};
+    const addB = (cid, k, other) => { if (!cid || (allyIds && !allyIds.has(cid))) return; const o = (bal[cid] ||= { cid, in: 0, out: 0, to: {}, from: {} }); if (k === 'in') { o.in++; o.from[other] = (o.from[other] || 0) + 1; } else { o.out++; o.to[other] = (o.to[other] || 0) + 1; } };
+    flowMoves.forEach((m) => { if (m.a?.clan_id) addB(m.a.clan_id, 'out', toKey(m)); if (m.b?.clan_id) addB(m.b.clan_id, 'in', fromKey(m)); });
+    const balRows = Object.values(bal).sort((x, y) => isUsCid(y.cid) - isUsCid(x.cid) || Math.abs(y.in - y.out) - Math.abs(x.in - x.out) || (y.in + y.out) - (x.in + x.out)).slice(0, INT.mvAllBal ? 999 : 10);
+    const topOf = (o) => Object.entries(o).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([k, n]) => `<span class="it-pill">${esc(keyText(k))} <b>${n}</b></span>`).join('') || '<span class="muted">—</span>';
+    const balTable = balRows.length ? `<div class="table-scroll"><table class="it-table it-bal it-cards"><thead><tr><th scope="col">Clã</th><th scope="col" class="num">Chegaram</th><th scope="col" class="num">Saíram</th><th scope="col" class="num">Saldo</th><th scope="col">Foram para</th><th scope="col">Vieram de</th></tr></thead>
+      <tbody>${balRows.map((r) => { const d = r.in - r.out; return `<tr${isUsCid(r.cid) ? ' class="it-us-row"' : ''}><th scope="row" class="it-card-head">${clanCell(r.cid, nameOfKey[r.cid])}</th><td class="num" data-l="Chegaram">${r.in}</td><td class="num" data-l="Saíram">${r.out}</td><td class="num" data-l="Saldo"><b class="${d > 0 ? 'it-pos' : d < 0 ? 'it-neg' : ''}">${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}</b></td>
+        <td class="it-card-wide" data-l="Foram para"><span class="it-pills">${topOf(r.to)}</span></td><td class="it-card-wide" data-l="Vieram de"><span class="it-pills">${topOf(r.from)}</span></td></tr>`; }).join('')}</tbody></table></div>
+      ${Object.keys(bal).length > 10 ? `<button type="button" class="btn small ghost it-more" data-it-allbal>${INT.mvAllBal ? 'Mostrar só 10' : `Ver os ${Object.keys(bal).length} clãs`}</button>` : ''}` : '';
+
+    const fromSnap = snaps.find((s) => s.id === INT.from); const toSnap = snaps.find((s) => s.id === INT.to);
+    const snapOpts = (sel, field) => `<select class="inline" data-it-snap="${field}" aria-label="${field === 'from' ? 'Dump anterior' : 'Dump mais novo'}">${snaps.map((s) => `<option value="${s.id}" ${s.id === sel ? 'selected' : ''}>${intDmy(s.captured_on)}</option>`).join('')}</select>`;
+    const TYPE = { all: ['Todas'], switch: ['Trocaram de clã'], in: ['Entraram em clã'], out: ['Saíram e ficaram sem clã'], gone: ['Sumiram do dump'] };
+    const LIM = 300;
+    const days = Math.round((Date.parse(toSnap.captured_on) - Date.parse(fromSnap.captured_on)) / 86400000);
+    const period = `${intServer(sid)?.name} · ${intDmy(fromSnap.captured_on)} → ${intDmy(toSnap.captured_on)} (${Math.abs(days)} dias)`;
+    INT_COPY.mv = () => {
+      const L = [`**Movimentações no ${period}**${INT.mvAlly === 'us' && usC ? ` · só ${usC.name}` : ''}`,
+        `${cnt('switch')} trocaram de clã · ${cnt('in')} entraram · ${cnt('out')} saíram e ficaram sem clã · ${cnt('gone')} sumiram do dump`, ''];
+      if (INT.mvView === 'lista') {
+        shown.slice(0, 20).forEach((m) => { const c = m.b || m.a; L.push(`• ${c.name} (${fmtI(c.resonance)}): ${keyText(fromKey(m))} → ${keyText(toKey(m))}`); });
+        if (shown.length > 20) L.push(`…e mais ${shown.length - 20}`);
+      } else if (INT.mvLevel === 'alianca') {
+        aFlows.filter((f) => { const [a, b] = f.k.split('>'); return a !== b; }).slice(0, 15).forEach((f) => { const [a, b] = f.k.split('>'); L.push(`• ${allyText(a)} → ${allyText(b)}: ${f.n}`); });
+      } else {
+        flows.slice(0, 15).forEach((f) => { const [a, b] = f.k.split('>'); L.push(`• ${keyText(a)} → ${keyText(b)}: ${f.n} (média ${fmtI(f.sum / f.n)})`); });
+      }
+      return L.join('\n');
+    };
+    const pairChip = INT.mvPair ? (() => { const [a, b] = INT.mvPair.split('>'); const lab = INT.mvLevel === 'alianca' ? `${allyText(a)} → ${allyText(b)}` : `${keyText(a)} → ${keyText(b)}`;
+      return `<p class="it-pairchip">Só ${esc(lab)} <button type="button" class="btn small ghost" data-it-unpair>Mostrar todos</button></p>`; })() : '';
+    const viewSeg = `<div class="rv-seg" role="group" aria-label="Como ver">${[['fluxos', 'Fluxos'], ['lista', 'Personagens']].map(([k, l]) => `<button type="button" data-it-mvview="${k}" aria-pressed="${INT.mvView === k}">${l}</button>`).join('')}</div>`;
+    const lvlSeg = `<div class="rv-seg" role="group" aria-label="Agrupar por">${[['cla', 'Por clã'], ['alianca', 'Por aliança']].map(([k, l]) => `<button type="button" data-it-mvlevel="${k}" aria-pressed="${INT.mvLevel === k}">${l}</button>`).join('')}</div>`;
+    const dumpToggle = `<label class="it-check small"><input type="checkbox" id="it-mvdump" ${INT.mvDump ? 'checked' : ''}> Incluir quem entrou ou sumiu do dump${hiddenDump && !INT.mvDump ? ` <span class="muted">(${hiddenDump} fora da conta)</span>` : ''}</label>`;
+    const listView = `${pairChip}${shown.length ? `<div class="table-scroll"><table class="it-table it-moves it-cards">
+        <colgroup><col class="c-name"><col class="c-res"><col class="c-from"><col class="c-arrow"><col class="c-to"></colgroup>
+        <thead><tr><th scope="col">Personagem</th><th scope="col" class="num">Ressonância</th><th scope="col">Estava em</th><th scope="col"><span class="sr">para</span></th><th scope="col">Agora em</th></tr></thead>
+        <tbody>${shown.slice(0, LIM).map((m) => { const c = m.b || m.a; const renamed = m.a && m.b && m.a.name !== m.b.name; return `<tr class="it-mv-${m.type}">
+          <th scope="row" class="it-card-head">${intClsTag(c.class)} <button type="button" class="it-link it-char" data-it-hist="${esc(c.char_key)}">${esc(c.name)}</button>${renamed ? `<small class="muted it-was">antes: ${esc(m.a.name)}</small>` : ''}</th>
+          <td class="num" data-l="Ressonância">${fmtI(c.resonance)}</td><td data-l="Estava em">${m.a ? clanCell(m.a.clan_id, m.a.clan_name) : '<span class="muted">novo no dump</span>'}</td><td class="it-arrow" aria-hidden="true">→</td>
+          <td data-l="Agora em">${m.b ? clanCell(m.b.clan_id, m.b.clan_name) : '<span class="muted">não aparece no dump novo</span>'}</td></tr>`; }).join('')}</tbody></table></div>
+        ${shown.length > LIM ? `<p class="muted small">Mostrando os ${LIM} de maior Ressonância, de ${shown.length}. Use a busca ou os filtros para achar os outros.</p>` : ''}` : '<div class="card empty">Nenhuma movimentação com esses filtros.</div>'}
+      <div class="it-sec it-hist-search"><h2>Histórico de um personagem</h2>
+        <label class="it-search"><span class="sr">Nome do personagem</span><input type="search" id="it-hist" placeholder="Digite o nome do personagem" value="${esc(INT.hist)}"></label>
+        <div id="it-hist-out">${await intHistory(sid)}</div></div>`;
+    const flowView = `<div class="it-tools it-flow-tools">${lvlSeg}${dumpToggle}</div>
+      ${INT.mvLevel === 'alianca' ? `<section class="it-sec"><h2>De qual aliança para qual</h2>${matrix}</section>`
+        : `<section class="it-sec"><h2>Quem foi de qual clã para qual</h2><p class="muted small">Vermelho: saíram do INFERNUM ou da nossa aliança. Verde: chegaram. Toque num fluxo para ver os personagens.</p>${flowList}</section>`}
+      ${balTable ? `<section class="it-sec"><h2>Balanço por clã</h2>${balTable}</section>` : ''}`;
+    return `<section class="it-sec">
+      <div class="it-tools">${seg}<span class="it-range">De ${snapOpts(INT.from, 'from')} para ${snapOpts(INT.to, 'to')}</span>
+        <select id="it-mvally" class="inline" aria-label="Filtrar por clã ou aliança"><option value="">Todos os clãs</option>${usC && usC.sid === sid ? `<option value="us" ${INT.mvAlly === 'us' ? 'selected' : ''}>Só entradas e saídas do ${esc(usC.name)}</option>` : ''}${INT_DATA.alliances.map((a) => `<option value="${a.id}" ${String(a.id) === INT.mvAlly ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select>
+        <label class="it-search"><span class="sr">Buscar personagem ou clã</span><input type="search" id="it-mvq" placeholder="Buscar personagem ou clã" value="${esc(INT.mvQ)}"></label></div>
+      <div class="it-kpi-row" role="group" aria-label="Tipo de movimentação">
+        ${['all', 'switch', 'in', 'out', 'gone'].map((k) => `<button type="button" class="it-kpi it-kpi-${k}" data-it-mvtype="${k}" aria-pressed="${INT.mvType === k}"><b>${k === 'all' ? scoped.length : cnt(k)}</b><small>${TYPE[k][0]}</small></button>`).join('')}
+      </div>
+      <div class="it-sec-bar">${viewSeg}<p class="muted small">${esc(period)}. O personagem é reconhecido mesmo se trocou de nome.</p>${intCopyBtn('it-copy-mv')}</div>
+    </section>
+    ${INT.mvView === 'lista' ? `<section class="it-sec">${listView}</section>` : flowView}`;
+  }
+  async function intHistory(sid) {
+    const q = norm(INT.hist);
+    if (q.length < 2) return '<p class="muted small">Mostra em qual clã o personagem estava em cada dump deste servidor.</p>';
+    const snaps = intSnaps(sid);
+    const all = await Promise.all(snaps.map((s) => intChars(s.id)));
+    const keys = new Set();
+    all.forEach((list) => list.forEach((c) => { if (norm(c.name).includes(q)) keys.add(c.char_key); }));
+    if (!keys.size) return '<p class="muted small">Nenhum personagem com esse nome neste servidor.</p>';
+    return [...keys].slice(0, 6).map((k) => intHistCard(sid, k, snaps, all)).join('');
+  }
+  function intHistCard(sid, k, snaps, all) {
+    {
+      const steps = snaps.map((s, i) => ({ s, c: all[i].find((x) => x.char_key === k) }));
+      const last = steps.filter((x) => x.c).slice(-1)[0].c;
+      return `<div class="card it-hist"><b>${intClsTag(last.class)} ${esc(last.name)}</b> <span class="muted small">Ressonância ${fmtI(last.resonance)}</span>
+        <ol class="it-steps">${steps.map(({ s, c }) => `<li><small>${intDmy(s.captured_on)}</small>${!c ? '<span class="muted">não aparece</span>' : c.clan_id ? `<b>${esc(intAlias(sid, c.clan_id) || c.clan_name || '?')}</b>${c.name !== last.name ? `<small class="muted">como ${esc(c.name)}</small>` : ''}` : '<span class="muted">sem clã</span>'}</li>`).join('')}</ol></div>`;
+    }
+  }
+  // Histórico de um personagem, aberto ao tocar no nome dele
+  async function openIntelHist(sid, key) {
+    const snaps = intSnaps(sid);
+    const all = await Promise.all(snaps.map((s) => intChars(s.id)));
+    openDialog(`<div class="stack"><h2>Histórico no ${esc(intServer(sid)?.name || '')}</h2>
+      <p class="muted small" style="margin:0">Em qual clã o personagem estava em cada dump. Ele é reconhecido mesmo se trocou de nome.</p>
+      ${intHistCard(sid, key, snaps, all)}
+      <div class="row end"><button type="button" class="btn ghost" data-close>Fechar</button></div></div>`);
+  }
+
+  // ----- Dumps importados -----
+  function intTabSnaps() {
+    return `<section class="it-sec"><div class="it-sec-bar"><p class="muted small">Cada dump importado fica guardado com a data. É comparando os dumps que a aba Movimentações descobre quem trocou de clã. Importe a planilha unificada de personagens (.csv ou .xlsx) de um servidor por vez.</p><button type="button" class="btn primary" data-it-import>Importar dump</button></div>
+      <div class="it-snaps">${INT_DATA.servers.map((sv) => {
+        const list = INT_DATA.snapshots.filter((s) => s.server_id === sv.id).sort((a, b) => b.captured_on.localeCompare(a.captured_on) || b.id - a.id);
+        return `<section class="card"><h3>${esc(sv.name)}</h3>${list.length ? `<ul class="it-snap-list">${list.map((s) => `<li>
+          <span><b>${intDmy(s.captured_on)}</b> · ${fmtNum(s.chars)} personagens${s.complete ? '' : ' · <span class="it-neg">importação incompleta</span>'}<small class="muted">${esc(s.source || '')}${s.created_at ? ` · importado em ${fmtShortDate(s.created_at)}` : ''}${s.created_by ? ` por ${esc(nameOf(s.created_by))}` : ''}</small></span>
+          <button type="button" class="btn small ghost" data-it-delsnap="${s.id}" aria-label="Apagar o dump de ${intDmy(s.captured_on)} do ${esc(sv.name)}">Apagar</button></li>`).join('')}</ul>` : '<p class="muted small">Nenhum dump importado.</p>'}</section>`;
+      }).join('')}</div></section>`;
+  }
+
+  // Lista dos personagens de um clã
+  function openIntelClan(key) {
+    const c = INT_CLANS.find((x) => x.key === key);
+    if (!c) return;
+    const st = intStats(c.chars, c.snap.captured_on);
+    const ally = intAllyOf(c.sid, c.cid);
+    const list = c.chars.slice().sort((a, b) => (b.resonance || 0) - (a.resonance || 0));
+    const idleN = list.filter((x) => (intDaysAgo(x.last_seen) ?? 0) > 30).length;
+    openDialog(`<div class="stack it-dlg">
+      <h2>${intClanLabel(c, { noAlly: true })}</h2>
+      <p class="muted small" style="margin:0">${esc(intServer(c.sid)?.name || '')} · dump de ${intDmy(c.snap.captured_on)}${ally ? ` · aliança <b style="color:${esc(ally.color)}">${esc(ally.name)}</b>` : ''}</p>
+      <dl class="it-kpis"><div><dt>Membros</dt><dd>${st.n}</dd></div><div><dt>Ressonância somada</dt><dd>${fmtI(st.sum)}</dd></div><div><dt>Média</dt><dd>${fmtI(st.avg)}</dd></div><div><dt>Ativos (7 dias)</dt><dd>${st.active == null ? '—' : `${Math.round(st.active)}%`}</dd></div></dl>
+      <div class="table-scroll it-dlg-scroll"><table class="it-table"><thead><tr><th scope="col">#</th><th scope="col">Personagem</th><th scope="col" class="num">Ressonância</th><th scope="col" class="num">Paragon</th><th scope="col" class="num">Taxa de combate</th><th scope="col">Último acesso</th></tr></thead>
+        <tbody>${list.map((x, i) => { const idle = (intDaysAgo(x.last_seen) ?? 0) > 30; return `<tr${idle ? ' class="it-idle"' : ''}><td class="muted">${i + 1}</td><th scope="row">${intClsTag(x.class)} ${esc(x.name)}</th><td class="num">${fmtI(x.resonance)}</td><td class="num">${fmtI(x.paragon)}</td><td class="num">${fmtI(x.combat)}</td><td class="it-seen">${intSeen(x.last_seen)}${idle ? ' <span class="it-idle-tag">inativo</span>' : ''}</td></tr>`; }).join('')}</tbody></table></div>
+      ${idleN ? `<p class="muted small" style="margin:0">${idleN} ${idleN === 1 ? 'personagem está' : 'personagens estão'} há mais de 30 dias sem entrar no jogo.</p>` : ''}
+      <div class="row end"><button type="button" class="btn ghost" data-close>Fechar</button></div></div>`);
+  }
+
+  function openIntelAlias(key) {
+    const c = INT_CLANS.find((x) => x.key === key);
+    if (!c) return;
+    const cur = intAlias(c.sid, c.cid);
+    // Só sugere quando o nome já é quase todo de letras comuns (em ᗪᗩᖇK sobraria só um K)
+    const plain = simp(c.name);
+    const sug = plain.replace(/ /g, '').length >= Math.max(3, [...c.name.replace(/\s/g, '')].length * 0.6) ? plain.replace(/\b\w/g, (m) => m.toUpperCase()) : '';
+    openDialog(`<form id="it-al" class="stack"><h2>Codinome do clã</h2>
+      <p class="muted small" style="margin:0">Nome no jogo: <b>${esc(c.name)}</b> · ${esc(intServer(c.sid)?.name || '')}</p>
+      <div class="field"><label for="it-al-in">Codinome</label><input id="it-al-in" maxlength="30" value="${esc(cur)}" placeholder="${esc(sug ? `Ex.: ${sug}` : 'Um nome fácil de digitar')}">
+      <div class="muted small field-hint">Aparece no lugar do nome do jogo e serve para a busca. Deixe vazio para apagar.</div></div>
+      <div class="row end"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn primary">Salvar codinome</button></div></form>`, (d) => {
+      $('#it-al', d).addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const v = $('#it-al-in', d).value.trim();
+        try {
+          await api.intelSetClanAlias(c.sid, c.cid, v);
+          INT_DATA.aliases = INT_DATA.aliases.filter((a) => !(a.server_id === c.sid && a.clan_id === c.cid));
+          if (v) INT_DATA.aliases.push({ server_id: c.sid, clan_id: c.cid, alias: v });
+          dlg.close(); toast(v ? `Codinome “${v}” salvo` : 'Codinome apagado'); intRedraw();
+        } catch (err) { fail(err); }
+      });
+    });
+  }
+
+  const INT_COLORS = ['#c0392b', '#3f7fd1', '#c9a04a', '#4caf8a', '#a493e0', '#e07b39', '#d16ba5', '#3fc1c9'];
+  function openIntelAlly(id) {
+    const a = id ? INT_DATA.alliances.find((x) => x.id === id) : null;
+    const color = a?.color || INT_COLORS.find((c) => !INT_DATA.alliances.some((x) => x.color === c)) || INT_COLORS[0];
+    openDialog(`<form id="it-af" class="stack"><h2>${a ? 'Editar aliança' : 'Nova aliança'}</h2>
+      <div class="field"><label for="it-af-name">Nome</label><input id="it-af-name" maxlength="40" required value="${esc(a?.name || '')}"></div>
+      <fieldset class="field it-colors"><legend>Cor</legend>${INT_COLORS.map((c) => `<label><input type="radio" name="it-color" value="${c}" ${c === color ? 'checked' : ''}><span style="--a:${c}" title="${c}"></span></label>`).join('')}</fieldset>
+      <div class="field"><label for="it-af-note">Observação <span class="muted">(opcional)</span></label><textarea id="it-af-note" maxlength="300" rows="2">${esc(a?.note || '')}</textarea></div>
+      <div class="row end"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn primary">${a ? 'Salvar' : 'Criar aliança'}</button></div></form>`, (d) => {
+      $('#it-af', d).addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const o = { id: a?.id, name: $('#it-af-name', d).value.trim(), color: $('input[name="it-color"]:checked', d)?.value, note: $('#it-af-note', d).value.trim() };
+        try {
+          const nid = await api.intelSaveAlliance(o);
+          if (a) Object.assign(a, o); else INT_DATA.alliances.push({ ...o, id: nid });
+          dlg.close(); toast(a ? 'Aliança salva' : `Aliança “${o.name}” criada`); intRedraw();
+        } catch (err) { fail(err); }
+      });
+    });
+  }
+
+  function openIntelAddClan(allyId) {
+    const a = INT_DATA.alliances.find((x) => x.id === allyId);
+    if (!a) return;
+    const draw = (q) => {
+      const list = INT_CLANS.filter((c) => intAllyOf(c.sid, c.cid)?.id !== a.id && intMatch(c, q))
+        .map((c) => ({ c, s: intStats(c.chars).sum })).sort((x, y) => y.s - x.s).slice(0, 30);
+      return list.length ? list.map(({ c, s }) => {
+        const other = intAllyOf(c.sid, c.cid);
+        return `<li><button type="button" class="it-pick-btn" data-it-pick="${esc(c.key)}">${intSrvTag(c.sid)} ${intClanLabel(c, { noAlly: true })}<small class="muted">${c.chars.length} membros · ${fmtI(s)}${other ? ` · sai de ${esc(other.name)}` : ''}</small></button></li>`;
+      }).join('') : '<li class="muted small">Nenhum clã encontrado.</li>';
+    };
+    openDialog(`<div class="stack"><h2>Adicionar clã a ${esc(a.name)}</h2>
+      <label class="it-search"><span class="sr">Buscar clã</span><input type="search" id="it-ac-q" placeholder="Buscar por nome, codinome ou servidor"></label>
+      <ul class="it-pick-ul" id="it-ac-list">${draw('')}</ul>
+      <div class="row end"><button type="button" class="btn ghost" data-close>Fechar</button></div></div>`, (d) => {
+      const bindPick = () => d.querySelectorAll('[data-it-pick]').forEach((b) => b.addEventListener('click', async () => {
+        const c = INT_CLANS.find((x) => x.key === b.dataset.itPick);
+        try {
+          await intSetAlly(c, a.id);
+          toast(`${intAlias(c.sid, c.cid) || c.name} entrou em ${a.name}`);
+          $('#it-ac-list', d).innerHTML = draw($('#it-ac-q', d).value); bindPick(); intRedraw();
+        } catch (err) { fail(err); }
+      }));
+      $('#it-ac-q', d).addEventListener('input', (e) => { $('#it-ac-list', d).innerHTML = draw(e.target.value); bindPick(); });
+      bindPick();
+    });
+  }
+
+  // Aviso com "Desfazer": devolve o clã para a aliança em que estava
+  function intUndoToast(msg, c, prev) {
+    toast(msg, false, { label: 'Desfazer', run: async () => {
+      try { await intSetAlly(c, prev?.id || null); toast(prev ? `${intClanText(c.sid, c.cid, c.name)} voltou para ${prev.name}` : 'Desfeito'); intRedraw(); } catch (err) { fail(err); }
+    } });
+  }
+  async function intSetAlly(c, allyId) {
+    await api.intelSetClanAlliance(c.sid, c.cid, c.name, allyId || null);
+    INT_DATA.allianceClans = INT_DATA.allianceClans.filter((l) => !(l.server_id === c.sid && l.clan_id === c.cid));
+    if (allyId) INT_DATA.allianceClans.push({ alliance_id: allyId, server_id: c.sid, clan_id: c.cid, clan_name: c.name });
+  }
+
+  function intBind() {
+    const on = (sel, ev, fn) => main.querySelectorAll(sel).forEach((el) => el.addEventListener(ev, fn));
+    on('[data-it-clan]', 'click', (e) => openIntelClan(e.currentTarget.dataset.itClan));
+    on('[data-it-alias]', 'click', (e) => openIntelAlias(e.currentTarget.dataset.itAlias));
+    on('[data-it-seg]', 'click', (e) => { const b = e.currentTarget; INT[b.dataset.itSeg] = Number(b.dataset.v); intRedraw(); });
+    let qt = 0;
+    const live = (id, field) => $(id)?.addEventListener('input', (e) => {
+      clearTimeout(qt);
+      qt = setTimeout(async () => { INT[field] = e.target.value; await intRedraw(); const el = $(id); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 250);
+    });
+    live('#it-q', 'q'); live('#it-mvq', 'mvQ'); live('#it-hist', 'hist');
+    $('#it-ally')?.addEventListener('change', (e) => { INT.ally = e.target.value; intRedraw(); });
+    $('#it-mvally')?.addEventListener('change', (e) => { INT.mvAlly = e.target.value; intRedraw(); });
+    on('[data-it-snap]', 'change', (e) => { INT[e.currentTarget.dataset.itSnap] = Number(e.currentTarget.value); intRedraw(); });
+    on('[data-it-mvtype]', 'click', (e) => { INT.mvType = e.currentTarget.dataset.itMvtype; INT.mvView = 'lista'; intRedraw(); });
+    on('[data-it-mvview]', 'click', (e) => { INT.mvView = e.currentTarget.dataset.itMvview; intRedraw(); });
+    on('[data-it-mvlevel]', 'click', (e) => { INT.mvLevel = e.currentTarget.dataset.itMvlevel; INT.mvPair = ''; intRedraw(); });
+    $('#it-mvdump')?.addEventListener('change', (e) => { INT.mvDump = e.target.checked; intRedraw(); });
+    on('[data-it-pair]', 'click', (e) => { const b = e.currentTarget; INT.mvLevel = b.dataset.lvl; INT.mvPair = b.dataset.itPair; INT.mvType = 'all'; INT.mvView = 'lista'; viewIntel(true).then(() => $('.it-pairchip')?.scrollIntoView({ block: 'center' })); });
+    on('[data-it-unpair]', 'click', () => { INT.mvPair = ''; intRedraw(); });
+    on('[data-it-allflows]', 'click', () => { INT.mvAllFlows = !INT.mvAllFlows; intRedraw(); });
+    on('[data-it-allbal]', 'click', () => { INT.mvAllBal = !INT.mvAllBal; intRedraw(); });
+    on('[data-it-setally]', 'change', async (e) => {
+      const c = INT_CLANS.find((x) => x.key === e.currentTarget.dataset.itSetally);
+      const v = Number(e.currentTarget.value) || null;
+      const prev = intAllyOf(c.sid, c.cid);
+      const nm = intClanText(c.sid, c.cid, c.name);
+      try {
+        await intSetAlly(c, v);
+        intUndoToast(v ? `${nm} agora está em ${INT_DATA.alliances.find((a) => a.id === v)?.name}` : `${nm} saiu de ${prev?.name || 'sua aliança'}`, c, prev);
+        intRedraw();
+      } catch (err) { fail(err); intRedraw(); }
+    });
+    $('#it-newally')?.addEventListener('click', () => openIntelAlly(null));
+    on('[data-it-editally]', 'click', (e) => openIntelAlly(Number(e.currentTarget.dataset.itEditally)));
+    on('[data-it-addclan]', 'click', (e) => openIntelAddClan(Number(e.currentTarget.dataset.itAddclan)));
+    on('[data-it-delally]', 'click', async (e) => {
+      const a = INT_DATA.alliances.find((x) => x.id === Number(e.currentTarget.dataset.itDelally));
+      if (!a || !(await confirmDialog(`Excluir a aliança “${a.name}”? Os clãs dela ficam sem aliança. Os dados dos dumps não mudam.`, 'Excluir aliança'))) return;
+      try {
+        await api.intelDeleteAlliance(a.id);
+        INT_DATA.alliances = INT_DATA.alliances.filter((x) => x.id !== a.id);
+        INT_DATA.allianceClans = INT_DATA.allianceClans.filter((l) => l.alliance_id !== a.id);
+        if (INT.cmp?.some((x) => x?.t === 'a' && x.id === a.id)) INT.cmp = null;
+        toast('Aliança excluída'); intRedraw();
+      } catch (err) { fail(err); }
+    });
+    on('[data-it-unally]', 'click', async (e) => {
+      const [sid, ...rest] = e.currentTarget.dataset.itUnally.split(':');
+      const cid = rest.join(':');
+      const link = INT_DATA.allianceClans.find((l) => l.server_id === Number(sid) && l.clan_id === cid);
+      const c = intClan(Number(sid), cid) || { sid: Number(sid), cid, name: link?.clan_name || '' };
+      const prev = intAllyOf(c.sid, c.cid);
+      try { await intSetAlly(c, null); intUndoToast(`${intClanText(c.sid, c.cid, c.name)} saiu de ${prev?.name || 'sua aliança'}`, c, prev); intRedraw(); } catch (err) { fail(err); }
+    });
+    on('[data-it-delsnap]', 'click', async (e) => {
+      const s = INT_DATA.snapshots.find((x) => x.id === Number(e.currentTarget.dataset.itDelsnap));
+      if (!s || !(await confirmDialog(`Apagar o dump de ${intDmy(s.captured_on)} de ${intServer(s.server_id)?.name}? Os ${fmtNum(s.chars)} personagens dele saem das contas. Não dá para desfazer: para voltar, importe a planilha de novo.`, 'Apagar dump'))) return;
+      try {
+        await api.intelDeleteSnapshot(s.id);
+        INT_DATA.snapshots = INT_DATA.snapshots.filter((x) => x.id !== s.id);
+        delete INT_CHARS[s.id];
+        await intLoadClans(); toast('Dump apagado'); intRedraw();
+      } catch (err) { fail(err); }
+    });
+    // Copiar para o Discord
+    $('#it-copy-ov')?.addEventListener('click', () => copy(intOverviewText(), 'Resumo copiado. Cole no Discord.'));
+    $('#it-copy-cmp')?.addEventListener('click', () => INT_COPY.cmp && copy(INT_COPY.cmp(), 'Comparação copiada. Cole no Discord.'));
+    $('#it-copy-mv')?.addEventListener('click', () => INT_COPY.mv && copy(INT_COPY.mv(), 'Movimentações copiadas. Cole no Discord.'));
+    on('[data-it-cmpwith]', 'click', (e) => {
+      const u = intUs(); const o = INT_CLANS.find((x) => x.key === e.currentTarget.dataset.itCmpwith);
+      if (!u || !o) return;
+      INT.cmp = [{ t: 'c', sid: u.sid, cid: u.cid }, { t: 'c', sid: o.sid, cid: o.cid }]; INT.tab = 'comparar';
+      viewIntel(true).then(() => scrollTo(0, 0));
+    });
+    on('[data-it-hist]', 'click', (e) => openIntelHist(INT.mvServer, e.currentTarget.dataset.itHist));
+    // Comparar: busca de clãs e alianças
+    on('[data-it-cmpus]', 'click', (e) => {
+      const u = intUs(); const ours = intUsAlly();
+      INT.cmp[0] = e.currentTarget.dataset.itCmpus === 'a' && ours ? { t: 'a', id: ours.id } : { t: 'c', sid: u.sid, cid: u.cid };
+      // Aliança contra aliança, clã contra clã: troca o outro lado para algo do mesmo tipo se precisar
+      if (INT.cmp[0].t === 'a' && INT.cmp[1]?.t !== 'a') { const o = intAllyRanked().find((x) => x.a !== ours); INT.cmp[1] = o ? { t: 'a', id: o.a.id } : INT.cmp[1]; }
+      if (INT.cmp[0].t === 'c' && INT.cmp[1]?.t !== 'c') INT.cmp[1] = intDefaultCmp()[1];
+      intRedraw();
+    });
+    const cq = $('#it-cmpq');
+    if (cq) {
+      const list = $('#it-pick-list');
+      const draw = () => {
+        const q = cq.value;
+        if (!q.trim()) { list.hidden = true; return; }
+        const has = (e) => INT.cmp.some((x) => x && x.t === e.t && x.id === e.id && x.sid === e.sid && x.cid === e.cid);
+        const allies = INT_DATA.alliances.filter((a) => simp(a.name).includes(simp(q)) && !has({ t: 'a', id: a.id })).map((a) => ({ e: { t: 'a', id: a.id }, html: `<i class="it-dot" style="--a:${esc(a.color)}"></i><b>${esc(a.name)}</b><small class="muted">aliança</small>` }));
+        const clans = INT_CLANS.filter((c) => intMatch(c, q) && !has({ t: 'c', sid: c.sid, cid: c.cid })).slice(0, 8).map((c) => ({ e: { t: 'c', sid: c.sid, cid: c.cid }, html: `${intSrvTag(c.sid)} ${intClanLabel(c)}` }));
+        const opts = [...allies, ...clans].slice(0, 10);
+        list.innerHTML = opts.length ? opts.map((o, i) => `<button type="button" class="it-pick-btn" data-i="${i}">${o.html}</button>`).join('') : '<p class="muted small">Nada encontrado.</p>';
+        list.hidden = false;
+        list.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => { INT.cmp[1] = opts[Number(b.dataset.i)].e; INT.cmpq = ''; intRedraw(); }));
+      };
+      cq.addEventListener('input', () => { INT.cmpq = cq.value; draw(); });
+      cq.addEventListener('keydown', (e) => { if (e.key === 'Escape') { cq.value = ''; INT.cmpq = ''; list.hidden = true; } });
+      if (cq.value) { cq.focus(); draw(); }
+    }
+  }
+
+  // ----- Importar a planilha de personagens de um dump -----
+  function intParseCsv(text) {
+    const nl = text.indexOf('\n');
+    const first = nl < 0 ? text : text.slice(0, nl);
+    const sep = (first.match(/;/g) || []).length >= (first.match(/,/g) || []).length ? ';' : ',';
+    const rows = []; let row = []; let cell = ''; let q = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; continue; }
+      if (ch === '"') q = true;
+      else if (ch === sep) { row.push(cell); cell = ''; }
+      else if (ch === '\n') { row.push(cell.replace(/\r$/, '')); rows.push(row); row = []; cell = ''; }
+      else cell += ch;
+    }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter((r) => r.some((c) => String(c).trim()));
+  }
+  async function intParseFile(file) {
+    let rows;
+    if (/\.xlsx$/i.test(file.name)) {
+      const sheets = await readXlsx(file);
+      rows = Object.values(sheets).find((r) => r[0] && r[0].map((h) => simp(h)).includes('id personagem')) || [];
+    } else rows = intParseCsv((await file.text()).replace(/^﻿/, ''));
+    if (!rows.length) throw new Error('Planilha vazia');
+    const h = rows[0].map((x) => simp(x));
+    const col = (...names) => { for (const n of names) { const i = h.indexOf(n); if (i >= 0) return i; } return -1; };
+    const C = { name: col('nome'), id: col('id personagem'), clanId: col('clanid'), clan: col('cla nome', 'cla'), cls: col('classe career'),
+      level: col('nivel'), paragon: col('paragon godlv', 'paragon'), res: col('ressonancia'), combat: col('taxa combate attstr', 'attstr'), seen: col('ultimo acesso brasilia', 'ultimo acesso'),
+      // PvP (Campo de Batalha): por enquanto só é guardado, para as visões de PvP que virão
+      pRank: col('rank'), pRankV: col('rankvalue'), pScore: col('pvpscore'), pCls: col('pvp classe ranking'), pPos: col('pvp posicao'), pPts: col('pvp pontuacao'),
+      pTier: col('pvp ranque'), pMin: col('pvp partidas minimo'), pMatch: col('pvp partidas dump', 'pvp partidas'), pWin: col('pvp vitorias'), pUpd: col('pvp atualizado brasilia') };
+    const CLS_CODE = { arcanista: 1, barbaro: 2, monge: 3, 'cacador de demonios': 4, cruzado: 5, necromante: 6, 'cavaleiro sangrento': 7, tempestario: 8, druida: 9, bruxo: 10 };
+    if (C.name < 0 || C.id < 0) throw new Error('A planilha precisa das colunas “nome” e “id_personagem”. Use a planilha unificada de personagens.');
+    const int = (v) => { const n = parseInt(String(v ?? '').replace(/[^\d]/g, ''), 10); return Number.isFinite(n) && n > 0 ? n : null; };
+    const at = (r, i) => (i >= 0 ? String(r[i] ?? '').trim() : '');
+    const byId = new Map(); let noId = 0; let dups = 0;
+    rows.slice(1).forEach((r) => {
+      const id = at(r, C.id); const name = at(r, C.name);
+      if (!name) return;
+      if (!id) { noId++; return; }
+      const m = at(r, C.seen).match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/);
+      const cls = int(at(r, C.cls));
+      const lvl = int(at(r, C.level));
+      const c = { id, name: name.slice(0, 60), clan_id: at(r, C.clanId).slice(0, 40) || null, clan_name: at(r, C.clan).slice(0, 60) || null, class: cls && cls <= 10 ? cls : null,
+        level: lvl && lvl <= 100 ? lvl : null, paragon: int(at(r, C.paragon)), resonance: int(at(r, C.res)), combat: int(at(r, C.combat)), last_seen: m ? `${m[1]}T${m[2]}:00-03:00` : null };
+      const pu = at(r, C.pUpd).match(/^(\d{2})\/(\d{2})\/(\d{4})[ T](\d{2}:\d{2})/);
+      const win = parseFloat(at(r, C.pWin).replace(',', '.'));
+      Object.assign(c, { pvp_rank: int(at(r, C.pRank)), pvp_rank_value: int(at(r, C.pRankV)), pvp_score: int(at(r, C.pScore)), pvp_class: CLS_CODE[simp(at(r, C.pCls))] || null,
+        pvp_position: int(at(r, C.pPos)), pvp_points: int(at(r, C.pPts)), pvp_tier: at(r, C.pTier).slice(0, 30) || null, pvp_matches_min: int(at(r, C.pMin)), pvp_matches: int(at(r, C.pMatch)),
+        pvp_winrate: Number.isFinite(win) && win >= 0 && win <= 100 ? win : null, pvp_updated: pu ? `${pu[3]}-${pu[2]}-${pu[1]}T${pu[4]}:00-03:00` : null });
+      const prev = byId.get(id);
+      if (prev) { dups++; if ((c.resonance || 0) <= (prev.resonance || 0)) return; }
+      byId.set(id, c);
+    });
+    // O ID do personagem não sai do navegador: vai só a impressão (SHA-256) dele
+    const enc = new TextEncoder();
+    const chars = await Promise.all([...byId.values()].map(async ({ id, ...c }) => {
+      const d = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(`intel:${id}`)));
+      return { char_key: [...d.slice(0, 16)].map((b) => b.toString(16).padStart(2, '0')).join(''), ...c };
+    }));
+    const maxSeen = chars.map((c) => c.last_seen?.slice(0, 10)).filter(Boolean).sort().pop();
+    return { chars, noId, dups, guessDay: maxSeen && maxSeen <= localDay() ? maxSeen : localDay() };
+  }
+  function openIntelImport(file) {
+    intParseFile(file).then((p) => {
+      if (!p.chars.length) throw new Error('Nenhum personagem com ID na planilha');
+      const servers = INT_DATA?.servers || [];
+      // Servidor deduzido pelos clãs que a planilha tem em comum com o último dump de cada servidor
+      const fileClans = new Set(p.chars.filter((c) => c.clan_id).map((c) => c.clan_id));
+      const overlap = servers.map((s) => {
+        const known = new Set(INT_CLANS.filter((c) => c.sid === s.id).map((c) => c.cid));
+        const hit = [...fileClans].filter((id) => known.has(id)).length;
+        return { s, hit, known: known.size, share: fileClans.size ? hit / fileClans.size : 0 };
+      }).sort((a, b) => b.share - a.share);
+      const bestO = overlap[0];
+      const byName = servers.find((s) => norm(file.name).includes(norm(s.name)));
+      const guess = bestO && bestO.share >= 0.3 ? bestO.s.id : !servers.length ? 'new' : (byName && !overlap.some((o) => o.known) ? byName.id : '');
+      const why = (sid) => {
+        const o = overlap.find((x) => x.s.id === sid);
+        if (!o || !o.known) return 'Este servidor ainda não tem dump: confira se é o servidor certo.';
+        return `${o.hit} dos ${fileClans.size} clãs da planilha já estavam no último dump do ${o.s.name}.`;
+      };
+      const clans = fileClans.size;
+      const noClan = p.chars.filter((c) => !c.clan_id).length;
+      // Prévia: os 5 clãs mais fortes da planilha
+      const agg = {};
+      p.chars.forEach((c) => { if (!c.clan_id) return; const a = (agg[c.clan_id] ||= { name: c.clan_name || '?', n: 0, sum: 0 }); a.n++; a.sum += c.resonance || 0; });
+      const top5 = Object.values(agg).sort((a, b) => b.sum - a.sum).slice(0, 5);
+      openDialog(`<form id="it-im" class="stack"><h2>Importar dump</h2>
+        <p class="muted small" style="margin:0">${esc(file.name)}</p>
+        <ul class="plain-list small it-im-sum">
+          <li><b>${fmtNum(p.chars.length)}</b> personagens em <b>${clans}</b> ${clans === 1 ? 'clã' : 'clãs'}, ${fmtNum(noClan)} sem clã</li>
+          ${p.noId ? `<li class="it-warn">${p.noId} linha${p.noId > 1 ? 's' : ''} sem ID de personagem fica${p.noId > 1 ? 'm' : ''} de fora: sem o ID não dá para acompanhar o personagem entre dumps.</li>` : ''}
+          ${p.dups ? `<li>${p.dups} repetido${p.dups > 1 ? 's' : ''}: ficou a versão com mais Ressonância.</li>` : ''}
+          <li class="muted">O ID do personagem não é gravado. O site guarda só uma impressão dele, para reconhecer o mesmo personagem no próximo dump.</li>
+        </ul>
+        ${top5.length ? `<div class="it-im-top"><p class="small" style="margin:0 0 4px">Clãs mais fortes da planilha</p><ol class="small">${top5.map((t) => `<li><b>${esc(t.name)}</b> <span class="muted">${t.n} membros · ${fmtI(t.sum)}</span></li>`).join('')}</ol></div>` : ''}
+        <div class="field"><label for="it-im-srv">Servidor</label><select id="it-im-srv" required>${guess === '' ? '<option value="" selected disabled>Escolha o servidor</option>' : ''}${servers.map((s) => `<option value="${s.id}" ${s.id === guess ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}<option value="new" ${guess === 'new' ? 'selected' : ''}>+ Novo servidor…</option></select>
+          <div class="muted small field-hint" id="it-im-why"></div></div>
+        <div class="field" id="it-im-newf" ${guess === 'new' ? '' : 'hidden'}><label for="it-im-new">Nome do novo servidor</label><input id="it-im-new" maxlength="40"></div>
+        <div class="field"><label for="it-im-day">Data do dump</label><input type="date" id="it-im-day" value="${p.guessDay}" max="${localDay()}" required>
+          <div class="muted small field-hint">Sugerida pelo último acesso mais recente da planilha.</div></div>
+        <div class="it-im-check" id="it-im-check" hidden><p class="small it-warn" id="it-im-warn"></p>
+          <label class="small it-im-ok"><input type="checkbox" id="it-im-ok"> Conferi: é o servidor certo e o dump está completo</label></div>
+        <div class="row end"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn primary" id="it-im-go">Importar</button></div></form>`, (d) => {
+        const go = $('#it-im-go', d);
+        const check = () => {
+          const v = $('#it-im-srv', d).value; const sid = Number(v); const day = $('#it-im-day', d).value;
+          $('#it-im-newf', d).hidden = v !== 'new';
+          $('#it-im-why', d).textContent = v && v !== 'new' ? why(sid) : v === 'new' ? 'Um servidor novo começa sem comparação.' : 'Não deu para reconhecer o servidor pelos clãs da planilha.';
+          const msgs = [];
+          if (v && v !== 'new') {
+            if ((INT_DATA?.snapshots || []).some((s) => s.server_id === sid && s.captured_on === day)) msgs.push('Já existe um dump deste servidor nesta data. Se for o mesmo arquivo, apague um dos dois na aba Dumps.');
+            const last = intLatest(sid);
+            if (last && last.chars) {
+              const ch = (100 * (p.chars.length - last.chars)) / last.chars;
+              if (Math.abs(ch) > 20) msgs.push(`Este dump tem ${fmtNum(p.chars.length)} personagens; o anterior do ${intServer(sid)?.name}, de ${intDmy(last.captured_on)}, tinha ${fmtNum(last.chars)} (${ch > 0 ? '+' : '−'}${Math.abs(Math.round(ch))}%). Um dump parcial ou do servidor errado bagunça as Movimentações.`);
+            }
+            const o = overlap.find((x) => x.s.id === sid);
+            if (o && o.known && o.share < 0.3) msgs.push(`Só ${o.hit} dos ${clans} clãs da planilha aparecem no ${o.s.name}. Talvez seja outro servidor.`);
+          }
+          const box = $('#it-im-check', d); box.hidden = !msgs.length;
+          $('#it-im-warn', d).textContent = msgs.join(' ');
+          if (!msgs.length) $('#it-im-ok', d).checked = false;
+          go.disabled = !v || (msgs.length > 0 && !$('#it-im-ok', d).checked);
+        };
+        $('#it-im-srv', d).addEventListener('change', check);
+        $('#it-im-day', d).addEventListener('change', check);
+        $('#it-im-ok', d).addEventListener('change', check);
+        check();
+        $('#it-im', d).addEventListener('submit', async (e) => {
+          e.preventDefault();
+          if (go.disabled) return;
+          go.disabled = true; go.textContent = 'Importando…';
+          try {
+            let sid = $('#it-im-srv', d).value;
+            if (sid === 'new') {
+              const n = $('#it-im-new', d).value.trim();
+              if (!n) throw new Error('Informe o nome do novo servidor');
+              sid = await api.intelAddServer(n);
+            }
+            const day = $('#it-im-day', d).value;
+            await api.intelImport({ server_id: Number(sid), captured_on: day, source: file.name, chars: p.chars },
+              (done, total) => { go.textContent = `Enviando ${fmtNum(done)} de ${fmtNum(total)}…`; });
+            dlg.close();
+            toast(`Dump de ${intDmy(day)} importado: ${fmtNum(p.chars.length)} personagens`);
+            INT.tab = 'geral';
+            await viewIntel();
+          } catch (err) { go.textContent = 'Importar'; check(); fail(err); }
+        });
+      });
+    }).catch(fail);
+  }
+
   async function viewRivals(keepScroll) {
     if (!can('rivals_view')) { location.hash = '#/'; return; }
     // Trocar estatística, atributo ou clã redesenha só a Linha de frente e o dossiê (sem recarregar a página)
@@ -8676,7 +9807,7 @@
     const ms = h.match(/^\/minhas-configuracoes(?:\/([\w%-]+))?$/); // configurações da conta (minha ou pilotada)
     const rc = RECRUIT_ON ? h.match(/^\/recrutamento\/(\d+)$/) : null;
     const tk = TICKETS_ON ? h.match(/^\/ticket\/(\d+)$/) : null;
-    const key = h === '/passados' ? 'past' : h === '/frequencia' ? 'freq' : h === '/estatisticas' ? 'panel' : h === '/rivais' ? 'rivals' : h === '/news' ? 'news' : h === '/utils' ? 'utils'
+    const key = h === '/passados' ? 'past' : h === '/frequencia' ? 'freq' : h === '/estatisticas' ? 'panel' : h === '/rivais' ? 'rivals' : h === '/inteligencia' ? 'intel' : h === '/news' ? 'news' : h === '/utils' ? 'utils'
       : h === '/config' ? 'config' : h === '/solicitacoes' ? 'requests'
       : RECRUIT_ON && h === '/recrutamentos' ? 'recruits' : rc ? 'recruits'
       : TICKETS_ON && h === '/tickets' ? 'tickets' : TICKETS_ON && h === '/atendimento' ? 'support' : tk ? 'ticket'
@@ -8696,7 +9827,7 @@
     } else if (state.user && isOfficer()) await loadPerms();
     bellOpen = false;
     renderHeader(key);
-    document.body.classList.toggle('route-panel', (key === 'panel' || key === 'rivals' || key === 'members' || key === 'freq' || key === 'teams') && !!state.user && isMember()); // visual próprio da área da liderança
+    document.body.classList.toggle('route-panel', (key === 'panel' || key === 'rivals' || key === 'intel' || key === 'members' || key === 'freq' || key === 'teams') && !!state.user && isMember()); // visual próprio da área da liderança
     if (!state.user) return viewLogin();
     if (!isMember()) return state.me?.role === 'former' ? viewFormer() : viewPending();
     if (myLeave()) return viewLeaving();
@@ -8720,6 +9851,7 @@
       else if (key === 'freq') await viewFrequency();
       else if (key === 'panel') await viewPanel();
       else if (key === 'rivals') await viewRivals();
+      else if (key === 'intel') await viewIntel();
       else if (key === 'teams') await viewTeams(Number(tm[1]));
       else if (key === 'event') await viewEvent(Number(ev[1]));
       else await viewEvents(false);
