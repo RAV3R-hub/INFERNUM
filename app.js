@@ -7493,7 +7493,7 @@
   const INT_TABS = [['geral', 'Visão geral'], ['clas', 'Clãs'], ['aliancas', 'Alianças'], ['comparar', 'Comparar'], ['movim', 'Movimentações'], ['capturas', 'Dumps']];
   // Código da classe no jogo → classe do site
   const GAME_CLASS = { 1: 'mago', 2: 'barbaro', 3: 'monge', 4: 'dh', 5: 'cruzado', 6: 'necromante', 7: 'bk', 8: 'tempest', 9: 'druida', 10: 'bruxo' };
-  const INT_BANDS = [[0, 1000, 'até 999'], [1000, 2000, '1.000–1.999'], [2000, 3000, '2.000–2.999'], [3000, 4000, '3.000–3.999'], [4000, 6000, '4.000–5.999'], [6000, Infinity, '6.000+']];
+  const INT_BANDS = [[0, 4000, 'até 3.999'], [4000, 6000, '4.000–5.999'], [6000, 8000, '6.000–7.999'], [8000, 10000, '8.000–9.999'], [10000, 12000, '10.000–11.999'], [12000, Infinity, '12.000+']];
   // Para buscar nomes com símbolos: letras "enfeitadas" (𝔢, Ⓡ) viram letras comuns e o resto sai
   const simp = (s) => String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const intDmy = (ymd) => String(ymd || '').split('-').reverse().join('/');
@@ -7836,9 +7836,9 @@
     const bar = (p, n, side) => `<span class="it-bf-bar it-bf-${side}"><span style="width:${((100 * p) / max).toFixed(1)}%"></span></span><span class="it-bf-v it-bf-v-${side}">${Math.round(p)}%<small>${fmtNum(n)}</small></span>`;
     return `<div class="it-bf ${cls}" role="img" aria-label="${esc(aria)}">${rows.map((r) => `<div class="it-bf-row">${bar(r.pu, r.nu, 'us')}<span class="it-bf-label">${r.label}</span>${bar(r.pt, r.nt, 'them')}</div>`).join('')}</div>`;
   }
-  // Curva de força: Ressonância do 1º ao 30º de cada lado
+  // Curva de força: Ressonância do 1º ao 50º de cada lado
   function intDepthChart(us, them) {
-    const N = 30; const W = 560; const H = 200; const L = 46; const R = 10; const T = 12; const Bm = 26;
+    const N = 50; const W = 560; const H = 200; const L = 46; const R = 10; const T = 12; const Bm = 26;
     const top = (x) => x.chars.map((c) => Number(c.resonance) || 0).filter((n) => n > 0).sort((a, b) => b - a).slice(0, N);
     const a = top(us); const b = top(them);
     const all = [...a, ...b]; if (!all.length) return '';
@@ -7849,7 +7849,7 @@
     const ticks = [hi, (hi + lo) / 2, lo];
     return `<svg class="it-depth" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`Ressonância do 1º ao ${N}º: ${us.name} começa em ${fmtI(a[0])} e termina em ${fmtI(a[a.length - 1])}; ${them.name} começa em ${fmtI(b[0])} e termina em ${fmtI(b[b.length - 1])}`)}">
       ${ticks.map((v) => `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="axis" x="${L - 6}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end">${fmtI(v)}</text>`).join('')}
-      ${[1, 10, 20, 30].map((r) => `<text class="axis" x="${x(r - 1).toFixed(1)}" y="${H - 8}" text-anchor="middle">${r}º</text>`).join('')}
+      ${[1, 10, 20, 30, 40, 50].map((r) => `<text class="axis" x="${x(r - 1).toFixed(1)}" y="${H - 8}" text-anchor="middle">${r}º</text>`).join('')}
       <path class="ln them" d="${path(b)}"/><path class="ln us" d="${path(a)}"/></svg>`;
   }
   function intTabCompare() {
@@ -7904,7 +7904,7 @@
       </div>
       <div class="it-cmp-grid it-cmp-grid-even">
         <section class="it-sec card it-chart"><h2>Faixas de Ressonância</h2>${legend}${bands}</section>
-        <section class="it-sec card it-chart"><h2>Força do 1º ao 30º</h2>${legend}${intDepthChart(us, them)}<p class="muted small">Ressonância de cada posição, do mais forte para o 30º. Mostra quem tem mais gente forte, não só a média.</p></section>
+        <section class="it-sec card it-chart"><h2>Força do 1º ao 50º</h2>${legend}${intDepthChart(us, them)}<p class="muted small">Ressonância de cada posição, do mais forte para o 50º. Mostra quem tem mais gente forte, não só a média.</p></section>
       </div>
       <section class="it-sec card it-chart"><h2>Classes</h2>${legend}${classes}</section>
       <section class="it-sec"><h2>Os 10 mais fortes de cada lado</h2>${tops}</section>`;
