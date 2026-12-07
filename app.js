@@ -778,7 +778,9 @@
     // Resultados de duas Guerras passadas (as observações só a liderança vê)
     db.results.push(
       { event_id: 14, outcome: 'win', opponent: 'Legião Sombria', score_us: 5, score_them: 3, updated_by: 'u1', updated_at: day(-8, 23) },
-      { event_id: 18, outcome: 'loss', opponent: 'Os Imortais', score_us: 2, score_them: 6, updated_by: 'u0', updated_at: day(-20, 23) });
+      { event_id: 18, outcome: 'loss', opponent: 'Os Imortais', score_us: 2, score_them: 6, updated_by: 'u0', updated_at: day(-20, 23) },
+      // Torre: vence quem chega a 1500 pontos (placar em outra escala, por isso as Estatísticas separam por tipo)
+      { event_id: 12, outcome: 'win', opponent: 'Legião Sombria', score_us: 1500, score_them: 1120, updated_by: 'u1', updated_at: day(-10, 23) });
     db.resultNotes.push({ event_id: 18, notes: 'Faltaram healers no segundo round. Reforçar a escalação dos Cruzados.' });
 
     // Um evento passado com times no formato "Outros", com um time renomeado e você escalado
@@ -6716,7 +6718,7 @@
   }
 
   // ---------- Estatísticas do clã (por ciclo do jogo; ícone 📊 ao lado do sininho) ----------
-  const PANEL = { sel: 'cur', inactiveN: 3, type: '', attr: 'resonance', open: new Set() };
+  const PANEL = { sel: 'cur', inactiveN: 3, type: '', wtype: '', attr: 'resonance', open: new Set() };
   const SIDE = { shadows: { icon: '🌑', label: 'das Sombras' }, immortal: { icon: '👑', label: 'Imortal' } };
   const DAY_MS = 86400000;
   const dmy = (t) => new Date(t).toLocaleDateString('pt-BR');
@@ -6830,7 +6832,14 @@
       ${supportOn() ? kpi('🎫', 'Tickets', M.tks.length, `1ª resposta em ${fmtHours(M.firstReply)} (média)`, deltaHtml(M.firstReply, P?.firstReply, { fmt: (h) => fmtHours(Math.abs(h)), invert: true })) : ''}
     </div>`;
 
-    // ----- Guerras -----
+    // ----- Guerras (filtráveis por tipo: placares de tipos diferentes não se somam) -----
+    const wTypeKey = (e) => (e.type_id ? String(e.type_id) : 'none');
+    const wTypeName = (k) => (k === 'none' ? 'Sem tipo' : typeName(Number(k)) || 'Sem tipo');
+    const wTypesSeen = [...new Set(past.filter((e) => resBy[e.id]).map(wTypeKey))];
+    if (PANEL.wtype && !wTypesSeen.includes(PANEL.wtype)) PANEL.wtype = '';
+    const wTypeOk = (e) => !PANEL.wtype || wTypeKey(e) === PANEL.wtype;
+    const wars = M.wars.filter(wTypeOk);
+    const wLabel = PANEL.wtype ? wTypeName(PANEL.wtype) : 'evento';
     const warText = (e) => { const r = resBy[e.id]; return `${fmtShortDate(e.starts_at)} · ${r.outcome === 'win' ? 'Vitória' : 'Derrota'}${r.opponent ? ` contra ${r.opponent}` : ''}${scoreText(r) ? ` · ${scoreText(r)}` : ''}`; };
     const warRow = (e) => { const r = resBy[e.id]; return `<a class="war-chip ${r.outcome}" href="#/evento/${e.id}" aria-label="${esc(warText(e))}">${r.outcome === 'win' ? 'V' : 'D'}</a>`; };
     // Lista visível (sem depender do mouse): as mais recentes primeiro
@@ -6839,41 +6848,51 @@
         <span class="${r.outcome === 'win' ? 'c-yes' : 'c-no'}">${r.outcome === 'win' ? 'Vitória' : 'Derrota'}</span>
         <span class="war-opp">${r.opponent ? esc(r.opponent) : '<span class="muted">adversário não informado</span>'}</span>
         <span class="war-score">${esc(scoreText(r) || '')}</span></li>`; }).join('')}</ul>`;
-    const warsDesc = M.wars.slice().reverse();
-    const seq = M.wars.length ? `<div class="war-seq">${M.wars.map(warRow).join('')}</div>
+    const warsDesc = wars.slice().reverse();
+    const seq = wars.length ? `<div class="war-seq">${wars.map(warRow).join('')}</div>
       <div class="muted small">Sequência da mais antiga para a mais recente.</div>
       ${warList(warsDesc.slice(0, 5))}
       ${warsDesc.length > 5 ? `<details class="more"><summary>Ver as outras ${warsDesc.length - 5}</summary>${warList(warsDesc.slice(5))}</details>` : ''}`
-      : empty('Nenhuma Guerra com resultado registrado neste período.');
+      : empty(PANEL.wtype ? `Nenhum resultado de ${esc(wLabel)} registrado neste período.` : 'Nenhuma Guerra com resultado registrado neste período.');
     const cycleBars = cycles.length >= 2 ? vcols(cycles.slice(-6).map((c) => {
-      const m = metrics({ from: c.from, to: Math.min(c.to, now) });
-      return { label: `${SIDE[c.side].icon} ${fmtShortDate(new Date(c.from).toISOString())}`, title: `${cycleName(c)} (${spanText(c)}): ${m.wins} vitória(s), ${m.losses} derrota(s)`,
-        bars: [{ v: m.wins, cls: 'win' }, { v: m.losses, cls: 'loss' }] };
+      const ws = metrics({ from: c.from, to: Math.min(c.to, now) }).wars.filter(wTypeOk);
+      const w = ws.filter((e) => resBy[e.id].outcome === 'win').length; const l = ws.length - w;
+      return { label: `${SIDE[c.side].icon} ${fmtShortDate(new Date(c.from).toISOString())}`, title: `${cycleName(c)} (${spanText(c)}): ${w} vitória(s), ${l} derrota(s)`,
+        bars: [{ v: w, cls: 'win' }, { v: l, cls: 'loss' }] };
     })) + '<div class="chart-legend"><span class="lg win"></span> vitórias <span class="lg loss"></span> derrotas</div>' : '';
 
     const opp = {};
-    M.wars.forEach((e) => { const r = resBy[e.id]; const k = r.opponent || 'Não informado'; const o = (opp[k] ||= { name: k, n: 0, w: 0, us: 0, them: 0, scored: 0 });
+    wars.forEach((e) => { const r = resBy[e.id]; const k = r.opponent || 'Não informado'; const o = (opp[k] ||= { name: k, n: 0, w: 0, us: 0, them: 0, scored: 0 });
       o.n++; if (r.outcome === 'win') o.w++; if (r.score_us != null && r.score_them != null) { o.us += r.score_us; o.them += r.score_them; o.scored++; } });
     const oppRows = Object.values(opp).sort((a, b) => b.n - a.n || b.w - a.w || a.name.localeCompare(b.name, 'pt-BR'));
-    const oppTable = oppRows.length ? `<table class="mini-table"><thead><tr><th>Clã</th><th>Jogos</th><th>V–D</th><th>Placar total</th></tr></thead><tbody>
+    const oneType = !!PANEL.wtype || wTypesSeen.length <= 1;
+    const oppTable = oppRows.length ? `<table class="mini-table"><thead><tr><th>Clã</th><th>Jogos</th><th>V–D</th>${oneType ? '<th>Placar total</th>' : ''}</tr></thead><tbody>
       ${oppRows.map((o) => `<tr><td>${esc(o.name)}</td><td>${o.n}</td><td><span class="c-yes">${o.w}</span>–<span class="c-no">${o.n - o.w}</span></td>
-        <td>${o.scored ? `${o.us} × ${o.them}` : '—'}</td></tr>`).join('')}</tbody></table>` : empty('Sem adversários registrados no período.');
+        ${oneType ? `<td>${o.scored ? `${o.us} × ${o.them}` : '—'}</td>` : ''}</tr>`).join('')}</tbody></table>
+      ${oneType ? '' : '<div class="muted small">Escolha um tipo de evento para ver o placar total.</div>'}` : empty('Sem adversários registrados no período.');
 
-    const scored = M.wars.filter((e) => resBy[e.id].score_us != null && resBy[e.id].score_them != null);
+    const scored = wars.filter((e) => resBy[e.id].score_us != null && resBy[e.id].score_them != null);
     const avg = (arr, f) => (arr.length ? arr.reduce((s, x) => s + f(x), 0) / arr.length : null);
     const margin = (e) => resBy[e.id].score_us - resBy[e.id].score_them;
     const bigWin = scored.filter((e) => margin(e) > 0).sort((a, b) => margin(b) - margin(a))[0];
     const bigLoss = scored.filter((e) => margin(e) < 0).sort((a, b) => margin(a) - margin(b))[0];
     const evLine = (e) => `<a href="#/evento/${e.id}">${fmtShortDate(e.starts_at)}</a> ${resBy[e.id].opponent ? `contra <b>${esc(resBy[e.id].opponent)}</b>` : ''} · ${esc(scoreText(resBy[e.id]))}`;
-    const dec = (n) => n.toFixed(1).replace('.', ',');
-    const scoreBox = scored.length ? `<div class="score-big">${dec(avg(scored, (e) => resBy[e.id].score_us))} <span class="muted">×</span> ${dec(avg(scored, (e) => resBy[e.id].score_them))}</div>
-      <div class="muted small" style="text-align:center">placar médio (nós × eles) em ${scored.length} Guerra(s)</div>
+    const dec = (n) => (Math.abs(n) >= 100 ? intFmt(n) : n.toFixed(1).replace('.', ',')); // Torre (até 1500) sem casa decimal
+    const scoreByType = () => {
+      const g = {}; scored.forEach((e) => (g[wTypeKey(e)] ||= []).push(e));
+      return `<table class="mini-table"><thead><tr><th>Tipo</th><th>Jogos</th><th>Placar médio</th></tr></thead><tbody>${Object.entries(g)
+        .sort((a, b) => b[1].length - a[1].length || wTypeName(a[0]).localeCompare(wTypeName(b[0]), 'pt-BR'))
+        .map(([k, list]) => `<tr><td>${esc(wTypeName(k))}</td><td>${list.length}</td><td>${dec(avg(list, (e) => resBy[e.id].score_us))} × ${dec(avg(list, (e) => resBy[e.id].score_them))}</td></tr>`).join('')}</tbody></table>
+        <div class="muted small">Placar médio (nós × eles) de cada tipo. Escolha um tipo para ver a maior vitória e a maior derrota.</div>`;
+    };
+    const scoreBox = scored.length && !oneType ? scoreByType() : scored.length ? `<div class="score-big">${dec(avg(scored, (e) => resBy[e.id].score_us))} <span class="muted">×</span> ${dec(avg(scored, (e) => resBy[e.id].score_them))}</div>
+      <div class="muted small" style="text-align:center">placar médio (nós × eles) em ${scored.length} ${PANEL.wtype ? esc(wLabel) : 'Guerra(s)'}</div>
       <ul class="plain-list">${bigWin ? `<li>🏆 Maior vitória: ${evLine(bigWin)}</li>` : ''}${bigLoss ? `<li>💀 Maior derrota: ${evLine(bigLoss)}</li>` : ''}</ul>`
       : empty('Nenhuma Guerra com placar registrado no período.');
 
     const presOf = (e) => e.attendance.filter((a) => a.present).length;
     const confOf = (e) => e.rsvps.filter((r) => r.going).length;
-    const warsAtt = M.wars.filter((e) => e.attendance.length);
+    const warsAtt = wars.filter((e) => e.attendance.length);
     const byOut = (o) => warsAtt.filter((e) => resBy[e.id].outcome === o);
     const wA = byOut('win'); const lA = byOut('loss');
     // Sem vitórias ou sem derrotas: diz isso em texto em vez de mostrar uma barra vazia com "—"
@@ -7122,7 +7141,11 @@
         <div class="todo-grid">${todoPending}${todoInactive}${todoProfiles}</div>
       </section>
       <section class="stats-section" id="pn-sec-wars">
-        <h3>Guerras <span class="muted small">· ${esc(per.label)}</span></h3>
+        <h3>Guerras <span class="muted small">· ${esc(per.label)}</span>
+          ${wTypesSeen.length > 1 ? `<span class="pn-filter"><select class="inline" id="pn-wtype" aria-label="Tipo de evento (filtra só as Guerras)">
+            <option value="">Todos os tipos</option>
+            ${wTypesSeen.sort((a, b) => wTypeName(a).localeCompare(wTypeName(b), 'pt-BR')).map((k) => `<option value="${k}" ${PANEL.wtype === k ? 'selected' : ''}>${esc(wTypeName(k))}</option>`).join('')}
+          </select><span class="muted small">filtra só esta seção</span></span>` : ''}</h3>
         <div class="chart-grid">
           <div class="card chart"><h4>Resultados</h4>${seq}</div>
           ${cycleBars ? `<div class="card chart"><h4>Vitórias e derrotas por ciclo</h4>${cycleBars}</div>` : ''}
@@ -7178,6 +7201,11 @@
     $('#pn-copy-incomplete')?.addEventListener('click', () => copy(['**Perfis para atualizar no site**', ...incomplete.map((r) => `• ${displayName(r.m)} (${r.miss.join(', ')})`)].join('\n'), 'Lista copiada'));
     $('#pn-copy-in')?.addEventListener('click', () => copy(moveCopy(M.joins, 'in'), 'Lista copiada'));
     $('#pn-copy-out')?.addEventListener('click', () => copy(moveCopy(M.exits, 'out'), 'Lista copiada'));
+    $('#pn-wtype')?.addEventListener('change', (e) => {
+      PANEL.wtype = e.target.value;
+      const y = window.scrollY;
+      viewPanel().then(() => window.scrollTo(0, y)).catch(fail);
+    });
     $('#pn-type').addEventListener('change', (e) => {
       PANEL.type = e.target.value;
       const y = window.scrollY;
