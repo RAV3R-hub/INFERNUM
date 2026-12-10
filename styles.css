@@ -2724,7 +2724,6 @@ body.route-panel #app .it-vs-swap { align-self: center; min-height: 44px; }
 }
 
 /* Patch notes: lista com capa e artigo de leitura (resumos em português com as imagens oficiais) */
-.pt-intro { margin: -4px 0 16px; max-width: 70ch; }
 .pt-list { display: grid; gap: 14px; }
 .pt-card { display: grid; grid-template-columns: minmax(180px, 320px) 1fr; gap: 0; padding: 0; overflow: hidden; color: inherit; text-decoration: none; transition: border-color .15s; }
 .pt-card:hover, .pt-card:focus-visible { border-color: var(--gold); }

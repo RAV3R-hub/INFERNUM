@@ -4896,7 +4896,6 @@
     }
     main.innerHTML = `
       <div class="page-head"><h1>Patch notes</h1></div>
-      <p class="muted pt-intro">As novidades do Diablo Immortal resumidas em português, com as imagens oficiais. O link para o artigo original fica no fim de cada um.</p>
       ${list.length ? `<div class="pt-list">${list.map((p, i) => `<a class="card pt-card${i === 0 ? ' latest' : ''}" href="#/patch/${esc(p.id)}">
           ${patchImgOk(p.cover) ? `<img src="${esc(p.cover)}" alt="" loading="${i < 2 ? 'eager' : 'lazy'}">` : ''}
           <div class="pt-card-txt">
