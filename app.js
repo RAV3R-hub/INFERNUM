@@ -2258,7 +2258,7 @@
 
     const nav = $('#nav');
     if (memberUI()) {
-      const links = [['#/', 'Próximos', 'upcoming'], ['#/passados', 'Passados', 'past'], ['#/news', 'Malah News', 'news']];
+      const links = [['#/', 'Próximos', 'upcoming'], ['#/passados', 'Passados', 'past'], ['#/news', 'Malah News', 'news'], ['#/patch', 'Patch notes', 'patch']];
       if (RECRUIT_ON) links.push(['#/recrutamentos', 'Recrutamentos', 'recruits']);
       if (isOfficer()) links.push(['#/membros', 'Membros', 'members']);
       if (can('freq_view')) links.push(['#/frequencia', 'Frequência', 'freq']);
@@ -4848,6 +4848,62 @@
       if (!(await confirmDialog(`Apagar a edição “${post.title}”? A imagem também será apagada.`, 'Apagar'))) return;
       try { await api.deleteNews(post); toast('Edição apagada'); state.latestNews = await api.latestNewsAt().catch(() => null); await viewNews(); } catch (e) { fail(e); }
     }));
+  }
+
+  // ----- Patch notes: resumos em português, com as imagens e vídeos originais da Blizzard (patchnotes.json) -----
+  let PATCHES = null;
+  async function loadPatches() {
+    if (PATCHES) return PATCHES;
+    const r = await fetch('patchnotes.json', { cache: 'no-cache' });
+    if (!r.ok) throw new Error('Não foi possível carregar os patch notes.');
+    const list = await r.json();
+    PATCHES = (Array.isArray(list) ? list : []).sort((a, b) => String(b.published).localeCompare(String(a.published)));
+    return PATCHES;
+  }
+  // Só aceita imagens e vídeos dos endereços da Blizzard e do YouTube
+  const patchImgOk = (u) => /^https:\/\/bnetcmsus-a\.akamaihd\.net\//.test(String(u || ''));
+  const patchInline = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  const patchDate = (d) => (d ? fmtDay3(d) : '');
+  function patchBlock(b) {
+    if (b.h) return `<h2>${esc(b.h)}</h2>`;
+    if (b.h3) return `<h3>${esc(b.h3)}</h3>`;
+    if (b.p) return `<p>${patchInline(b.p)}</p>`;
+    if (b.ul) return `<ul>${b.ul.map((li) => `<li>${patchInline(li)}</li>`).join('')}</ul>`;
+    if (b.img && patchImgOk(b.img)) return `<figure class="pt-fig"><a href="${esc(b.img)}" target="_blank" rel="noopener" title="Abrir no tamanho original"><img src="${esc(b.img)}" alt="${esc(b.alt || '')}" loading="lazy" decoding="async"></a></figure>`;
+    if (b.video && /^[\w-]{6,20}$/.test(b.video)) return `<div class="pt-video"><iframe src="https://www.youtube-nocookie.com/embed/${b.video}" title="${esc(b.title || 'Vídeo')}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
+    return '';
+  }
+  async function viewPatch(id) {
+    loading();
+    const list = await loadPatches();
+    const credit = (p) => `<p class="pt-credit muted small">Resumo em português feito pelo INFERNUM. Texto original, imagens e vídeos © Blizzard Entertainment. <a href="${esc(p.source)}" target="_blank" rel="noopener">Ler o artigo completo em inglês</a></p>`;
+    if (id) {
+      const p = list.find((x) => x.id === id);
+      if (!p) { main.innerHTML = '<div class="page-head"><h1>Patch notes</h1></div><div class="card empty">Patch não encontrado. <a href="#/patch">Ver todos</a></div>'; return; }
+      main.innerHTML = `
+        <a class="pt-back" href="#/patch">← Todos os patch notes</a>
+        <article class="pt-article">
+          ${patchImgOk(p.cover) ? `<img class="pt-cover" src="${esc(p.cover)}" alt="">` : ''}
+          <header class="pt-head">
+            <div class="muted small">${p.kind ? `<span class="badge gold">${esc(p.kind)}</span> ` : ''}${esc(patchDate(p.published))}</div>
+            <h1>${esc(p.title)}</h1>
+          </header>
+          <div class="pt-body">${(p.blocks || []).map(patchBlock).join('')}</div>
+          ${credit(p)}
+        </article>`;
+      window.scrollTo(0, 0);
+      return;
+    }
+    main.innerHTML = `
+      <div class="page-head"><h1>Patch notes</h1></div>
+      <p class="muted pt-intro">As novidades do Diablo Immortal resumidas em português, com as imagens oficiais. O link para o artigo original fica no fim de cada um.</p>
+      ${list.length ? `<div class="pt-list">${list.map((p, i) => `<a class="card pt-card${i === 0 ? ' latest' : ''}" href="#/patch/${esc(p.id)}">
+          ${patchImgOk(p.cover) ? `<img src="${esc(p.cover)}" alt="" loading="${i < 2 ? 'eager' : 'lazy'}">` : ''}
+          <div class="pt-card-txt">
+            <div class="muted small">${p.kind ? `<span class="badge gold">${esc(p.kind)}</span> ` : ''}${esc(patchDate(p.published))}</div>
+            <h2>${esc(p.title)}</h2>
+            ${p.summary ? `<p class="muted">${esc(p.summary)}</p>` : ''}
+          </div></a>`).join('')}</div>` : '<div class="card empty">Nenhum patch publicado ainda.</div>'}`;
   }
 
   // Nova edição (com imagem) ou edição do título/legenda de uma existente
@@ -9840,22 +9896,23 @@
     const h = location.hash.replace(/^#/, '') || '/';
     const ev = h.match(/^\/evento\/(\d+)$/);
     const tm = h.match(/^\/evento\/(\d+)\/times$/);
+    const pn = h.match(/^\/patch(?:\/([\w-]+))?$/); // patch notes em português
     const mp = h.match(/^\/membro\/([\w%-]+)$/); // perfil de um membro (oficiais e líder)
     const ms = h.match(/^\/minhas-configuracoes(?:\/([\w%-]+))?$/); // configurações da conta (minha ou pilotada)
     const rc = RECRUIT_ON ? h.match(/^\/recrutamento\/(\d+)$/) : null;
     const tk = TICKETS_ON ? h.match(/^\/ticket\/(\d+)$/) : null;
-    const key = h === '/passados' ? 'past' : h === '/frequencia' ? 'freq' : h === '/estatisticas' ? 'panel' : h === '/rivais' ? 'rivals' : h === '/inteligencia' ? 'intel' : h === '/news' ? 'news' : h === '/utils' ? 'utils'
+    const key = h === '/passados' ? 'past' : h === '/frequencia' ? 'freq' : h === '/estatisticas' ? 'panel' : h === '/rivais' ? 'rivals' : h === '/inteligencia' ? 'intel' : h === '/news' ? 'news' : pn ? 'patch' : h === '/utils' ? 'utils'
       : h === '/config' ? 'config' : h === '/solicitacoes' ? 'requests'
       : RECRUIT_ON && h === '/recrutamentos' ? 'recruits' : rc ? 'recruits'
       : TICKETS_ON && h === '/tickets' ? 'tickets' : TICKETS_ON && h === '/atendimento' ? 'support' : tk ? 'ticket'
       : h === '/perfil' || ms ? 'profile' : h === '/membros' ? (isOfficer() ? 'members' : 'profile') : mp ? 'members'
       : tm ? 'teams' : ev ? 'event' : 'upcoming';
-    return { ev, tm, mp, ms, rc, tk, key };
+    return { ev, tm, mp, ms, rc, tk, pn, key };
   }
   const currentRouteKey = () => parseRoute().key;
 
   async function route() {
-    const { ev, tm, mp, ms, rc, tk, key } = parseRoute();
+    const { ev, tm, mp, ms, rc, tk, pn, key } = parseRoute();
     // Tudo ao mesmo tempo; só o sininho espera as regras do líder (elas dizem quem registra presença)
     state.upFresh = false;
     if (state.user && isMember()) {
@@ -9873,6 +9930,7 @@
     try {
       if (key === 'past') await viewEvents(true);
       else if (key === 'news') await viewNews();
+      else if (key === 'patch') await viewPatch(pn[1]);
       else if (key === 'utils') viewUtils();
       else if (key === 'config') await viewConfig();
       else if (key === 'requests') await viewRequests();

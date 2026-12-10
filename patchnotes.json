@@ -1,0 +1,54 @@
+[
+  {
+    "id": "rule-in-flames-previa",
+    "title": "Rule in Flames: primeira olhada na próxima atualização",
+    "kind": "Prévia",
+    "published": "2026-12-10",
+    "source": "https://news.blizzard.com/en-us/article/24315745/rule-in-flames-your-first-look-at-our-next-update",
+    "cover": "https://bnetcmsus-a.akamaihd.net/cms/blog_header/3g/3GB1QSE1895C1796883321893.jpg",
+    "summary": "O capítulo final de Nação em Agonia leva a história para baixo de Lut Gholein, com Duriel e Andariel, três chefes novos no Helliquary, duas áreas novas e duas Gemas Lendárias.",
+    "blocks": [
+      { "video": "Xi5HieivCWEN", "title": "Trailer de Rule in Flames" },
+      { "p": "Resumo em português da prévia da próxima atualização. As notas completas saem em **14/12/2026**." },
+
+      { "h": "Final de Nação em Agonia" },
+      { "p": "A história do ano, Nação em Agonia, termina no capítulo **Rule in Flames**. Você desce para baixo de Lut Gholein, enfrenta Duriel e Andariel e decide o destino da cidade." },
+      { "p": "Terminar a história rende experiência, Ouro, equipamento e o visual **Gilded Crimson Sands**." },
+
+      { "h": "Três chefes novos no Helliquary" },
+      { "img": "https://bnetcmsus-a.akamaihd.net/cms/content_entry_media/w3/W38WZGUDALEJ1796865925596.png", "alt": "Os três novos chefes do Helliquary" },
+      { "p": "Entram **Duriel**, o Senhor da Dor, **Andariel**, a Donzela da Angústia, e **Azabghul**, o Mordomo da Dor." },
+      { "img": "https://bnetcmsus-a.akamaihd.net/cms/content_entry_media/0b/0BQPEJ16XEA91796865255338.gif", "alt": "Animação de um dos chefes novos" },
+
+      { "h": "Horrid Helliquary: Ecos da Agonia" },
+      { "img": "https://bnetcmsus-a.akamaihd.net/cms/content_entry_media/7d/7DTOQV8XJKHW1796865394730.png", "alt": "Horrid Helliquary: Ecos da Agonia" },
+      { "p": "Novo nível de chefes PvE: versões reforçadas de chefes antigos do Helliquary, com afixos mais fortes. Recomendado para grupo de **8** com equipamento de fim de jogo." },
+      { "ul": [
+        "**Afixos semanais:** toda quinta-feira entra um conjunto novo de afixos. O que funcionou numa semana pode não funcionar na outra.",
+        "**Recompensas por marco:** ganhas ao atingir marcos contra cada Eco.",
+        "**Primeira vitória da semana em cada Eco:** baú com equipamento raro, Impressões Despertadas e um item Lendário à escolha.",
+        "**Placar de primeira conclusão (só na 1ª semana):** os times que derrotarem os três Ecos mais rápido escolhem itens de Conjunto e levam recompensas extras."
+      ] },
+
+      { "h": "Duas áreas novas embaixo de Lut Gholein" },
+      { "p": "**Esgotos:** cheios de larvas e múmias, ficaram ainda piores com a chegada de Duriel." },
+      { "img": "https://bnetcmsus-a.akamaihd.net/cms/content_entry_media/hx/HXZW9VVJV0MF1796865484063.gif", "alt": "Os Esgotos de Lut Gholein" },
+      { "p": "**Subcidade de Lut Gholein:** uma antiga cidadela Vizjerei, hoje covil de Andariel e palco dos experimentos dela com prisioneiros." },
+      { "img": "https://bnetcmsus-a.akamaihd.net/cms/content_entry_media/9l/9L8DKXZCXZEA1796865587922.gif", "alt": "A Subcidade de Lut Gholein" },
+      { "p": "As duas áreas têm monstros procurados novos, recompensas para completar e cantos para explorar." },
+
+      { "h": "Duas Gemas Lendárias novas" },
+      { "img": "https://bnetcmsus-a.akamaihd.net/cms/content_entry_media/99/99HKWH27LHNG1796865676802.jpg", "alt": "As gemas Chronocyst e Dulcet Malady" },
+      { "h3": "Chronocyst (5 estrelas)" },
+      { "ul": [
+        "**Efeito principal:** ao causar dano, cria um Domínio do Tempo à sua volta por **9 s** (recarga de 20 s). Dentro dele o tempo corre **10%** mais rápido: velocidade de ataque, dano contínuo e Campo Mágico. Seus ataques contra inimigos dentro do domínio podem repetir o mesmo dano, e essa repetição pode encadear até mais 2 vezes.",
+        "**Efeito secundário:** com o domínio ativo, a cada **8 m** percorridos as recargas das suas habilidades avançam. Acontece no máximo 2 vezes por domínio."
+      ] },
+      { "h3": "Dulcet Malady (2 estrelas)" },
+      { "ul": [
+        "**Efeito principal:** seus ataques amaldiçoam o inimigo por **6 s** (recarga de 20 s por inimigo). O amaldiçoado recebe menos cura e menos escudo.",
+        "**Efeito secundário:** mais dano contra inimigos amaldiçoados."
+      ] }
+    ]
+  }
+]
