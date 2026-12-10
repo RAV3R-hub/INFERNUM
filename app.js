@@ -4861,7 +4861,7 @@
     return PATCHES;
   }
   // Só aceita imagens e vídeos dos endereços da Blizzard e do YouTube
-  const patchImgOk = (u) => /^https:\/\/bnetcmsus-a\.akamaihd\.net\//.test(String(u || ''));
+  const patchImgOk = (u) => /^https:\/\/bnetcmsus-a\.akamaihd\.net\//.test(String(u || '')) || /^img\/patch\/[\w-]+\/[\w-]+\.(webp|png|jpg|gif)$/.test(String(u || ''));
   const patchInline = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
   const patchDate = (d) => (d ? fmtDay3(d) : '');
   function patchBlock(b) {
@@ -4869,14 +4869,14 @@
     if (b.h3) return `<h3>${esc(b.h3)}</h3>`;
     if (b.p) return `<p>${patchInline(b.p)}</p>`;
     if (b.ul) return `<ul>${b.ul.map((li) => `<li>${patchInline(li)}</li>`).join('')}</ul>`;
-    if (b.img && patchImgOk(b.img)) return `<figure class="pt-fig"><a href="${esc(b.img)}" target="_blank" rel="noopener" title="Abrir no tamanho original"><img src="${esc(b.img)}" alt="${esc(b.alt || '')}" loading="lazy" decoding="async"></a></figure>`;
+    if (b.img && patchImgOk(b.img)) return `<figure class="pt-fig${b.w === 'narrow' ? ' pt-fig-narrow' : b.w === 'small' ? ' pt-fig-small' : ''}"><a href="${esc(b.img)}" target="_blank" rel="noopener" title="Abrir no tamanho original"><img src="${esc(b.img)}" alt="${esc(b.alt || '')}" loading="lazy" decoding="async"></a></figure>`;
     if (b.video && /^[\w-]{6,20}$/.test(b.video)) return `<div class="pt-video"><iframe src="https://www.youtube-nocookie.com/embed/${b.video}" title="${esc(b.title || 'Vídeo')}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
     return '';
   }
   async function viewPatch(id) {
     loading();
     const list = await loadPatches();
-    const credit = (p) => `<p class="pt-credit muted small">Resumo em português feito pelo INFERNUM. Texto original, imagens e vídeos © Blizzard Entertainment. <a href="${esc(p.source)}" target="_blank" rel="noopener">Ler o artigo completo em inglês</a></p>`;
+    const credit = (p) => `<p class="pt-credit muted small">Resumo em português feito pelo INFERNUM. Textos originais, imagens e vídeos © Blizzard Entertainment. <a href="${esc(p.source)}" target="_blank" rel="noopener">Ler o artigo completo em inglês</a>${(p.extra || []).filter((x) => /^https:\/\//.test(x.url || '')).map((x) => ` · <a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label || 'Outra fonte')}</a>`).join('')}</p>`;
     if (id) {
       const p = list.find((x) => x.id === id);
       if (!p) { main.innerHTML = '<div class="page-head"><h1>Patch notes</h1></div><div class="card empty">Patch não encontrado. <a href="#/patch">Ver todos</a></div>'; return; }

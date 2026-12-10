@@ -6,53 +6,207 @@
     "published": "2026-12-10",
     "source": "https://news.blizzard.com/en-us/article/24315745/rule-in-flames-your-first-look-at-our-next-update",
     "cover": "https://bnetcmsus-a.akamaihd.net/cms/blog_header/3g/3GB1QSE1895C1796883321893.jpg",
-    "summary": "O capítulo final de Nação em Agonia leva a história para baixo de Lut Gholein, com Duriel e Andariel, três chefes novos no Infernicário, duas áreas novas e duas Gemas Lendárias.",
+    "summary": "O capítulo final de Nação em Agonia leva a história para baixo de Lut Gholein, com Duriel e Andariel, três chefes novos no Infernicário, duas áreas novas, duas Gemas Lendárias e, na prévia chinesa, uma Guerra das Sombras 25 contra 25.",
     "blocks": [
-      { "video": "Xi5HieivCWEN", "title": "Trailer de Reinado em Chamas" },
-      { "p": "Resumo em português da prévia da próxima atualização. As notas completas saem em **14/12/2026**." },
-
-      { "h": "Final de Nação em Agonia" },
-      { "p": "A história do ano, Nação em Agonia, termina no capítulo **Reinado em Chamas** (Rule in Flames). Você desce para baixo de Lut Gholein, enfrenta Duriel e Andariel e decide o destino da cidade." },
-      { "p": "Terminar a história rende experiência, Ouro, equipamento e o visual **Areias Carmesins Douradas** (Gilded Crimson Sands)." },
-
-      { "h": "Três chefes novos no Infernicário" },
-      { "img": "https://bnetcmsus-a.akamaihd.net/cms/content_entry_media/w3/W38WZGUDALEJ1796865925596.png", "alt": "Os três novos chefes do Infernicário" },
-      { "p": "Entram **Duriel**, o Senhor da Dor, **Andariel**, a Donzela da Angústia, e **Azabghul**, o Mordomo da Dor." },
-      { "img": "https://bnetcmsus-a.akamaihd.net/cms/content_entry_media/0b/0BQPEJ16XEA91796865255338.gif", "alt": "Animação de um dos chefes novos" },
-
-      { "h": "Infernicário Horrendo: Ecos da Agonia" },
-      { "img": "https://bnetcmsus-a.akamaihd.net/cms/content_entry_media/7d/7DTOQV8XJKHW1796865394730.png", "alt": "Infernicário Horrendo: Ecos da Agonia" },
-      { "p": "Novo nível de chefes PvE: versões reforçadas de chefes antigos do Infernicário, com afixos mais fortes. Recomendado para grupo de **8** com equipamento de fim de jogo." },
-      { "ul": [
-        "**Afixos semanais:** toda quinta-feira entra um conjunto novo de afixos nas lutas contra os Ecos. O que funcionou numa semana pode não funcionar na outra.",
-        "**Recompensas por marco:** ganhas ao atingir marcos contra cada Eco.",
-        "**Primeira vitória da semana em cada Eco:** baú com equipamento raro, Impressões Despertadas e um item Lendário à escolha.",
-        "**Placar de primeira conclusão (só na 1ª semana):** os times que derrotarem os três Ecos mais rápido escolhem itens de Conjunto e levam recompensas extras."
-      ] },
-
-      { "h": "Duas áreas novas embaixo de Lut Gholein" },
-      { "p": "**Esgotos:** cheios de larvas e múmias, ficaram ainda piores com a chegada de Duriel." },
-      { "img": "https://bnetcmsus-a.akamaihd.net/cms/content_entry_media/hx/HXZW9VVJV0MF1796865484063.gif", "alt": "Os Esgotos de Lut Gholein" },
-      { "p": "**Subcidade de Lut Gholein:** uma antiga cidadela Vizjerei, hoje covil de Andariel e palco dos experimentos dela com prisioneiros." },
-      { "img": "https://bnetcmsus-a.akamaihd.net/cms/content_entry_media/9l/9L8DKXZCXZEA1796865587922.gif", "alt": "A Subcidade de Lut Gholein" },
-      { "p": "As duas áreas têm monstros procurados novos, recompensas para completar e cantos para explorar." },
-
-      { "h": "Duas Gemas Lendárias novas" },
-      { "img": "https://bnetcmsus-a.akamaihd.net/cms/content_entry_media/99/99HKWH27LHNG1796865676802.jpg", "alt": "As gemas Cronocisto e Doce Moléstia" },
-      { "h3": "Cronocisto (Chronocyst), 5 estrelas" },
-      { "ul": [
-        "**Efeito principal:** ao causar dano, cria um Domínio do Tempo à sua volta por **9 s** (recarga de 20 s). Dentro dele o tempo corre **10%** mais rápido: velocidade de ataque, dano contínuo e Campo Mágico. Seus ataques contra inimigos dentro do domínio podem ativar o **Retrocesso do Tempo** (Time Rewind), que repete o mesmo dano; ao ativar, ele ainda pode encadear até mais 2 vezes.",
-        "**Efeito secundário:** com o domínio ativo, a cada **8 m** percorridos você ativa a **Aceleração do Tempo** (Time Acceleration), que adianta as recargas das suas habilidades. Acontece no máximo 2 vezes por domínio."
-      ] },
-      { "h3": "Doce Moléstia (Dulcet Malady), 2 estrelas" },
-      { "ul": [
-        "**Efeito principal:** seus ataques amaldiçoam o inimigo por **6 s** (recarga de 20 s por inimigo). O amaldiçoado recebe menos cura e menos escudo.",
-        "**Efeito secundário:** mais dano contra inimigos amaldiçoados."
-      ] },
-
-      { "h": "Fechamento" },
-      { "p": "O ato final de Nação em Agonia se aproxima, e é você quem decide qual é a maior ameaça a Santuário: a **Dor** (Duriel) ou a **Angústia** (Andariel)." },
-      { "p": "Esta é só a primeira olhada; as notas completas saem em **14/12/2026**." }
+      {
+        "video": "Xi5HieivCWEN",
+        "title": "Trailer de Reinado em Chamas"
+      },
+      {
+        "p": "Resumo em português da prévia da próxima atualização. As notas completas saem em **14/12/2026**. A prévia da versão chinesa (servidores da NetEase) trouxe mais detalhes, e eles também estão aqui, marcados com **(prévia chinesa)**. Datas e regras podem ser diferentes nos nossos servidores."
+      },
+      {
+        "h": "Final de Nação em Agonia"
+      },
+      {
+        "p": "A história do ano, Nação em Agonia, termina no capítulo **Reinado em Chamas** (Rule in Flames). Você desce para baixo de Lut Gholein, enfrenta Duriel e Andariel e decide o destino da cidade."
+      },
+      {
+        "p": "Terminar a história rende experiência, Ouro, equipamento e o visual **Areias Carmesins Douradas** (Gilded Crimson Sands)."
+      },
+      {
+        "p": "**Requisitos (prévia chinesa):** nível de Paragon **120** e a história atual de Lut Gholein concluída."
+      },
+      {
+        "h": "Três chefes novos no Infernicário"
+      },
+      {
+        "img": "https://bnetcmsus-a.akamaihd.net/cms/content_entry_media/w3/W38WZGUDALEJ1796865925596.png",
+        "alt": "Os três novos chefes do Infernicário"
+      },
+      {
+        "p": "Entram três chefes. A prévia chinesa traz a dificuldade de cada um (modo Calamidade, nome traduzido do chinês) e a dica principal da luta:"
+      },
+      {
+        "p": "**Azabghul**, o Mordomo da Dor (Calamidade **16**): braço direito de Andariel, cuida das torturas. Prende as vítimas com tentáculos e as corta com uma serra de sangue gigante. **Dica:** use a própria serra de sangue para se soltar das amarras dele."
+      },
+      {
+        "img": "img/patch/rule-in-flames/54ff6f95.webp",
+        "alt": "Azabghul, o Mordomo da Dor",
+        "w": "narrow"
+      },
+      {
+        "p": "**Duriel**, o Senhor da Dor (Calamidade **17**): ataca com veneno e fúria, cospe veneno e puxa o grupo para a luta corpo a corpo. Cria uma armadura de osso que bloqueia todo o dano. **Dica:** detone as bombas de veneno na hora certa para quebrar a armadura."
+      },
+      {
+        "img": "img/patch/rule-in-flames/9c51b96e.webp",
+        "alt": "Duriel, o Senhor da Dor",
+        "w": "narrow"
+      },
+      {
+        "p": "**Andariel**, a Donzela da Angústia (Calamidade **18**): prende as presas com correntes e controla ganchos de ferro enormes que rondam a arena, fisgam e arrastam quem pegam. **Dica:** ande pelos espaços entre os ganchos."
+      },
+      {
+        "img": "img/patch/rule-in-flames/af1a3790.webp",
+        "alt": "Andariel, a Donzela da Angústia",
+        "w": "narrow"
+      },
+      {
+        "img": "https://bnetcmsus-a.akamaihd.net/cms/content_entry_media/0b/0BQPEJ16XEA91796865255338.gif",
+        "alt": "Animação de um dos chefes novos"
+      },
+      {
+        "h": "Infernicário Horrendo: Ecos da Agonia"
+      },
+      {
+        "img": "https://bnetcmsus-a.akamaihd.net/cms/content_entry_media/7d/7DTOQV8XJKHW1796865394730.png",
+        "alt": "Infernicário Horrendo: Ecos da Agonia"
+      },
+      {
+        "p": "Novo nível de chefes PvE: versões reforçadas de chefes antigos do Infernicário, com afixos mais fortes. Recomendado para grupo de **8** com equipamento de fim de jogo."
+      },
+      {
+        "ul": [
+          "**Evento por tempo limitado (prévia chinesa):** de **17/12/2026 a 10/02/2027**.",
+          "**Para entrar (prévia chinesa):** ter a dificuldade Calamidade liberada e um grupo de **4 a 8** jogadores.",
+          "**Os três Ecos (prévia chinesa):** Rei da Corrupção, Sopro Ceifa-Almas e Rasga-Céus, versões fortalecidas pela marca do Inferno do Caos. Os nomes são traduzidos do chinês; os oficiais em inglês ainda não saíram."
+        ]
+      },
+      {
+        "img": "img/patch/rule-in-flames/01dfb77e.webp",
+        "alt": "Os três Ecos da Agonia (prévia chinesa)"
+      },
+      {
+        "img": "img/patch/rule-in-flames/ff28dae0.webp",
+        "alt": "Luta contra um dos Ecos (prévia chinesa, interface em chinês)"
+      },
+      {
+        "img": "img/patch/rule-in-flames/1f05c8ee.webp",
+        "alt": "Luta contra um dos Ecos (prévia chinesa, interface em chinês)"
+      },
+      {
+        "img": "img/patch/rule-in-flames/4cf5f67c.webp",
+        "alt": "Luta contra um dos Ecos (prévia chinesa, interface em chinês)"
+      },
+      {
+        "ul": [
+          "**Afixos semanais:** toda quinta-feira entra um conjunto novo de afixos nas lutas contra os Ecos. O que funcionou numa semana pode não funcionar na outra.",
+          "**Recompensas por marco:** ganhas ao atingir marcos contra cada Eco.",
+          "**Primeira vitória da semana em cada Eco:** baú com equipamento raro, Impressões Despertadas e um item Lendário à escolha.",
+          "**Placar de primeira conclusão (só na 1ª semana):** os times que derrotarem os três Ecos mais rápido escolhem itens de Conjunto e levam recompensas extras."
+        ]
+      },
+      {
+        "h": "Duas áreas novas embaixo de Lut Gholein"
+      },
+      {
+        "p": "**Esgotos:** cheios de larvas e múmias, ficaram ainda piores com a chegada de Duriel."
+      },
+      {
+        "img": "https://bnetcmsus-a.akamaihd.net/cms/content_entry_media/hx/HXZW9VVJV0MF1796865484063.gif",
+        "alt": "Os Esgotos de Lut Gholein"
+      },
+      {
+        "img": "img/patch/rule-in-flames/95b40c33.webp",
+        "alt": "Os Esgotos (prévia chinesa)"
+      },
+      {
+        "p": "**Subcidade de Lut Gholein:** uma antiga cidadela Vizjerei, hoje covil de Andariel e palco dos experimentos dela com prisioneiros."
+      },
+      {
+        "img": "https://bnetcmsus-a.akamaihd.net/cms/content_entry_media/9l/9L8DKXZCXZEA1796865587922.gif",
+        "alt": "A Subcidade de Lut Gholein"
+      },
+      {
+        "img": "img/patch/rule-in-flames/c5f35e49.webp",
+        "alt": "A Subcidade de Lut Gholein (prévia chinesa)"
+      },
+      {
+        "p": "As duas áreas têm monstros procurados novos, recompensas para completar e cantos para explorar."
+      },
+      {
+        "p": "**Dificuldade (prévia chinesa):** as duas áreas abrem a partir do **Inferno 1**."
+      },
+      {
+        "h": "Guerra das Sombras: 25 contra 25 (prévia chinesa)"
+      },
+      {
+        "img": "img/patch/rule-in-flames/b33984d3.webp",
+        "alt": "Arte da nova Guerra das Sombras (prévia chinesa)"
+      },
+      {
+        "p": "Na China, a Guerra das Sombras deixa o formato **8 contra 8** e vira um modo novo, **25 contra 25** (o nome chinês é algo como \"Disputa das Sombras\")."
+      },
+      {
+        "ul": [
+          "**Mapa novo**, com pontos de controle e captura de bandeira.",
+          "**Ritmo mais rápido.** Força, comando e trabalho em equipe pesam juntos.",
+          "**Treino antes:** a partir de **17/12**, dá para criar salas personalizadas do modo novo na arena de PvP.",
+          "**Vale de verdade a partir de 21/12/2026.** As regras detalhadas saem num anúncio próprio."
+        ]
+      },
+      {
+        "p": "Essa mudança **não aparece na prévia em inglês**. Pode ser só da China, ou chegar aqui depois com outras datas."
+      },
+      {
+        "h": "Duas Gemas Lendárias novas"
+      },
+      {
+        "img": "https://bnetcmsus-a.akamaihd.net/cms/content_entry_media/99/99HKWH27LHNG1796865676802.jpg",
+        "alt": "As gemas Cronocisto e Doce Moléstia"
+      },
+      {
+        "h3": "Cronocisto (Chronocyst), 5 estrelas"
+      },
+      {
+        "img": "img/patch/rule-in-flames/344a625c.webp",
+        "alt": "Cronocisto"
+      },
+      {
+        "ul": [
+          "**Efeito principal:** ao causar dano, cria um Domínio do Tempo à sua volta por **9 s** (recarga de 20 s). Dentro dele o tempo corre **10%** mais rápido: velocidade de ataque, dano contínuo e Campo Mágico. Seus ataques contra inimigos dentro do domínio podem ativar o **Retrocesso do Tempo** (Time Rewind), que repete o mesmo dano; ao ativar, ele ainda pode encadear até mais 2 vezes.",
+          "**Efeito secundário:** com o domínio ativo, a cada **8 m** percorridos você ativa a **Aceleração do Tempo** (Time Acceleration), que adianta as recargas das suas habilidades. Acontece no máximo 2 vezes por domínio."
+        ]
+      },
+      {
+        "h3": "Doce Moléstia (Dulcet Malady), 2 estrelas"
+      },
+      {
+        "img": "img/patch/rule-in-flames/6e692380.webp",
+        "alt": "Doce Moléstia",
+        "w": "small"
+      },
+      {
+        "ul": [
+          "**Efeito principal:** seus ataques amaldiçoam o inimigo por **6 s** (recarga de 20 s por inimigo). O amaldiçoado recebe menos cura e menos escudo.",
+          "**Efeito secundário:** mais dano contra inimigos amaldiçoados."
+        ]
+      },
+      {
+        "h": "Fechamento"
+      },
+      {
+        "p": "O ato final de Nação em Agonia se aproxima, e é você quem decide qual é a maior ameaça a Santuário: a **Dor** (Duriel) ou a **Angústia** (Andariel)."
+      },
+      {
+        "p": "Esta é só a primeira olhada; as notas completas saem em **14/12/2026**. Na China, a atualização entra em **17/12/2026**."
+      }
+    ],
+    "extra": [
+      {
+        "label": "Ver a prévia chinesa",
+        "url": "https://di.blizzard.cn/news/update/20261210/34092_1322638.html"
+      }
     ]
   }
 ]
