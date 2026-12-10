@@ -24,7 +24,7 @@
       { "img": "https://bnetcmsus-a.akamaihd.net/cms/content_entry_media/7d/7DTOQV8XJKHW1796865394730.png", "alt": "Infernicário Horrendo: Ecos da Agonia" },
       { "p": "Novo nível de chefes PvE: versões reforçadas de chefes antigos do Infernicário, com afixos mais fortes. Recomendado para grupo de **8** com equipamento de fim de jogo." },
       { "ul": [
-        "**Afixos semanais:** toda quinta-feira entra um conjunto novo de afixos. O que funcionou numa semana pode não funcionar na outra.",
+        "**Afixos semanais:** toda quinta-feira entra um conjunto novo de afixos nas lutas contra os Ecos. O que funcionou numa semana pode não funcionar na outra.",
         "**Recompensas por marco:** ganhas ao atingir marcos contra cada Eco.",
         "**Primeira vitória da semana em cada Eco:** baú com equipamento raro, Impressões Despertadas e um item Lendário à escolha.",
         "**Placar de primeira conclusão (só na 1ª semana):** os times que derrotarem os três Ecos mais rápido escolhem itens de Conjunto e levam recompensas extras."
@@ -41,14 +41,18 @@
       { "img": "https://bnetcmsus-a.akamaihd.net/cms/content_entry_media/99/99HKWH27LHNG1796865676802.jpg", "alt": "As gemas Cronocisto e Doce Moléstia" },
       { "h3": "Cronocisto (Chronocyst), 5 estrelas" },
       { "ul": [
-        "**Efeito principal:** ao causar dano, cria um Domínio do Tempo à sua volta por **9 s** (recarga de 20 s). Dentro dele o tempo corre **10%** mais rápido: velocidade de ataque, dano contínuo e Campo Mágico. Seus ataques contra inimigos dentro do domínio podem repetir o mesmo dano, e essa repetição pode encadear até mais 2 vezes.",
-        "**Efeito secundário:** com o domínio ativo, a cada **8 m** percorridos as recargas das suas habilidades avançam. Acontece no máximo 2 vezes por domínio."
+        "**Efeito principal:** ao causar dano, cria um Domínio do Tempo à sua volta por **9 s** (recarga de 20 s). Dentro dele o tempo corre **10%** mais rápido: velocidade de ataque, dano contínuo e Campo Mágico. Seus ataques contra inimigos dentro do domínio podem ativar o **Retrocesso do Tempo** (Time Rewind), que repete o mesmo dano; ao ativar, ele ainda pode encadear até mais 2 vezes.",
+        "**Efeito secundário:** com o domínio ativo, a cada **8 m** percorridos você ativa a **Aceleração do Tempo** (Time Acceleration), que adianta as recargas das suas habilidades. Acontece no máximo 2 vezes por domínio."
       ] },
       { "h3": "Doce Moléstia (Dulcet Malady), 2 estrelas" },
       { "ul": [
         "**Efeito principal:** seus ataques amaldiçoam o inimigo por **6 s** (recarga de 20 s por inimigo). O amaldiçoado recebe menos cura e menos escudo.",
         "**Efeito secundário:** mais dano contra inimigos amaldiçoados."
-      ] }
+      ] },
+
+      { "h": "Fechamento" },
+      { "p": "O ato final de Nação em Agonia se aproxima, e é você quem decide qual é a maior ameaça a Santuário: a **Dor** (Duriel) ou a **Angústia** (Andariel)." },
+      { "p": "Esta é só a primeira olhada; as notas completas saem em **14/12/2026**." }
     ]
   }
 ]
