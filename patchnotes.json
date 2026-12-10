@@ -13,7 +13,7 @@
         "title": "Trailer de Reinado em Chamas"
       },
       {
-        "p": "Resumo em português da prévia da próxima atualização. As notas completas saem em **14/12/2026**. A prévia da versão chinesa (servidores da NetEase) trouxe mais detalhes, e eles também estão aqui, marcados com **(prévia chinesa)**. Datas e regras podem ser diferentes nos nossos servidores."
+        "p": "Resumo em português da prévia da próxima atualização. A prévia da versão chinesa (servidores da NetEase) trouxe mais detalhes, e eles também estão aqui, marcados com **(prévia chinesa)**. Datas e regras podem ser diferentes nos nossos servidores."
       },
       {
         "h": "Final de Nação em Agonia"
@@ -31,14 +31,10 @@
         "h": "Três chefes novos no Infernicário"
       },
       {
-        "img": "https://bnetcmsus-a.akamaihd.net/cms/content_entry_media/w3/W38WZGUDALEJ1796865925596.png",
-        "alt": "Os três novos chefes do Infernicário"
+        "p": "Entram três chefes. A prévia chinesa traz o nível de Inferno em que cada um abre e a dica principal da luta:"
       },
       {
-        "p": "Entram três chefes. A prévia chinesa traz a dificuldade de cada um (modo Calamidade, nome traduzido do chinês) e a dica principal da luta:"
-      },
-      {
-        "p": "**Azabghul**, o Mordomo da Dor (Calamidade **16**): braço direito de Andariel, cuida das torturas. Prende as vítimas com tentáculos e as corta com uma serra de sangue gigante. **Dica:** use a própria serra de sangue para se soltar das amarras dele."
+        "p": "**Azabghul**, o Mordomo da Dor (Inferno **16**): braço direito de Andariel, cuida das torturas. Prende as vítimas com tentáculos e as corta com uma serra de sangue gigante. **Dica:** use a própria serra de sangue para se soltar das amarras dele."
       },
       {
         "img": "img/patch/rule-in-flames/54ff6f95.webp",
@@ -46,7 +42,7 @@
         "w": "narrow"
       },
       {
-        "p": "**Duriel**, o Senhor da Dor (Calamidade **17**): ataca com veneno e fúria, cospe veneno e puxa o grupo para a luta corpo a corpo. Cria uma armadura de osso que bloqueia todo o dano. **Dica:** detone as bombas de veneno na hora certa para quebrar a armadura."
+        "p": "**Duriel**, o Senhor da Dor (Inferno **17**): ataca com veneno e fúria, cospe veneno e puxa o grupo para a luta corpo a corpo. Cria uma armadura de osso que bloqueia todo o dano. **Dica:** detone as bombas de veneno na hora certa para quebrar a armadura."
       },
       {
         "img": "img/patch/rule-in-flames/9c51b96e.webp",
@@ -54,7 +50,7 @@
         "w": "narrow"
       },
       {
-        "p": "**Andariel**, a Donzela da Angústia (Calamidade **18**): prende as presas com correntes e controla ganchos de ferro enormes que rondam a arena, fisgam e arrastam quem pegam. **Dica:** ande pelos espaços entre os ganchos."
+        "p": "**Andariel**, a Donzela da Angústia (Inferno **18**): prende as presas com correntes e controla ganchos de ferro enormes que rondam a arena, fisgam e arrastam quem pegam. **Dica:** ande pelos espaços entre os ganchos."
       },
       {
         "img": "img/patch/rule-in-flames/af1a3790.webp",
@@ -69,8 +65,8 @@
         "h": "Infernicário Horrendo: Ecos da Agonia"
       },
       {
-        "img": "https://bnetcmsus-a.akamaihd.net/cms/content_entry_media/7d/7DTOQV8XJKHW1796865394730.png",
-        "alt": "Infernicário Horrendo: Ecos da Agonia"
+        "img": "img/patch/rule-in-flames/01dfb77e.webp",
+        "alt": "Os três Ecos da Agonia (prévia chinesa)"
       },
       {
         "p": "Novo nível de chefes PvE: versões reforçadas de chefes antigos do Infernicário, com afixos mais fortes. Recomendado para grupo de **8** com equipamento de fim de jogo."
@@ -78,13 +74,13 @@
       {
         "ul": [
           "**Evento por tempo limitado (prévia chinesa):** de **17/12/2026 a 10/02/2027**.",
-          "**Para entrar (prévia chinesa):** ter a dificuldade Calamidade liberada e um grupo de **4 a 8** jogadores.",
-          "**Os três Ecos (prévia chinesa):** Rei da Corrupção, Sopro Ceifa-Almas e Rasga-Céus, versões fortalecidas pela marca do Inferno do Caos. Os nomes são traduzidos do chinês; os oficiais em inglês ainda não saíram."
+          "**Para entrar (prévia chinesa):** ter a dificuldade Inferno liberada e um grupo de **4 a 8** jogadores.",
+          "**Os três Ecos (prévia chinesa):** Rei da Corrupção, Sopro Ceifa-Almas e Rasga-Céus, versões fortalecidas pela marca do Inferno do Caos. Os nomes são traduzidos do chinês; os oficiais em inglês ainda não saíram.",
+          "**Afixos semanais:** toda quinta-feira entra um conjunto novo de afixos nas lutas contra os Ecos. O que funcionou numa semana pode não funcionar na outra.",
+          "**Recompensas por marco:** ganhas ao atingir marcos contra cada Eco.",
+          "**Primeira vitória da semana em cada Eco:** baú com equipamento raro, Impressões Despertadas e um item Lendário à escolha.",
+          "**Placar de primeira conclusão (só na 1ª semana):** os times que derrotarem os três Ecos mais rápido escolhem itens de Conjunto e levam recompensas extras."
         ]
-      },
-      {
-        "img": "img/patch/rule-in-flames/01dfb77e.webp",
-        "alt": "Os três Ecos da Agonia (prévia chinesa)"
       },
       {
         "img": "img/patch/rule-in-flames/ff28dae0.webp",
@@ -97,14 +93,6 @@
       {
         "img": "img/patch/rule-in-flames/4cf5f67c.webp",
         "alt": "Luta contra um dos Ecos (prévia chinesa, interface em chinês)"
-      },
-      {
-        "ul": [
-          "**Afixos semanais:** toda quinta-feira entra um conjunto novo de afixos nas lutas contra os Ecos. O que funcionou numa semana pode não funcionar na outra.",
-          "**Recompensas por marco:** ganhas ao atingir marcos contra cada Eco.",
-          "**Primeira vitória da semana em cada Eco:** baú com equipamento raro, Impressões Despertadas e um item Lendário à escolha.",
-          "**Placar de primeira conclusão (só na 1ª semana):** os times que derrotarem os três Ecos mais rápido escolhem itens de Conjunto e levam recompensas extras."
-        ]
       },
       {
         "h": "Duas áreas novas embaixo de Lut Gholein"
@@ -138,14 +126,14 @@
         "p": "**Dificuldade (prévia chinesa):** as duas áreas abrem a partir do **Inferno 1**."
       },
       {
-        "h": "Guerra das Sombras: 25 contra 25 (prévia chinesa)"
+        "h": "Guerra das Sombras: de 8 contra 8 para 25 contra 25 (prévia chinesa)"
       },
       {
         "img": "img/patch/rule-in-flames/b33984d3.webp",
         "alt": "Arte da nova Guerra das Sombras (prévia chinesa)"
       },
       {
-        "p": "Na China, a Guerra das Sombras deixa o formato **8 contra 8** e vira um modo novo, **25 contra 25** (o nome chinês é algo como \"Disputa das Sombras\")."
+        "p": "A Guerra das Sombras, que hoje é **8 contra 8** (como nos nossos servidores), vira um modo novo, **25 contra 25** (o nome chinês é algo como \"Disputa das Sombras\")."
       },
       {
         "ul": [
@@ -156,14 +144,10 @@
         ]
       },
       {
-        "p": "Essa mudança **não aparece na prévia em inglês**. Pode ser só da China, ou chegar aqui depois com outras datas."
+        "p": "Essa mudança **ainda não aparece na prévia em inglês**. Como o formato atual é o mesmo daqui, ela pode chegar também, talvez com outras datas."
       },
       {
         "h": "Duas Gemas Lendárias novas"
-      },
-      {
-        "img": "https://bnetcmsus-a.akamaihd.net/cms/content_entry_media/99/99HKWH27LHNG1796865676802.jpg",
-        "alt": "As gemas Cronocisto e Doce Moléstia"
       },
       {
         "h3": "Cronocisto (Chronocyst), 5 estrelas"
