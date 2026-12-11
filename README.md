@@ -103,6 +103,9 @@ Em todos os modos, os mais fortes vão para as salas mais altas, e as salas da m
 No Rito há o modo **Equilibrado**, que distribui os confirmados em times completos de 8, com a Ressonância equilibrada.
 A sugestão entra como **rascunho**: ajuste o que quiser e clique em **💾 Salvar**.
 
+**🚫 Restrições na Guerra:** no perfil do membro, o líder e os oficiais (com a permissão "Montar e revisar times") marcam em quais categorias ele não deve jogar (Exaltação, Eminência, Renome ou Orgulho), com motivo e data de fim opcionais. Só a liderança vê.
+Na montagem, o membro aparece com a marca 🚫. Escalá-lo numa sala restrita **não é bloqueado**: aparece um aviso, e o topo da montagem lista quem está escalado contra uma restrição. O **✨ Sugerir times** respeita a restrição e coloca o membro na próxima categoria permitida. Requer o arquivo `supabase/restricoes_guerra.sql`.
+
 **⏳ Prazo para responder:** ao criar ou editar um evento, escolha até quando os membros podem responder (ex.: "2h antes", que é o padrão; ou "Sem prazo").
 Os cards mostram "⏳ Responda até …". Depois do prazo, aparece "⛔ Respostas encerradas" e os membros não conseguem mais mudar a resposta.
 

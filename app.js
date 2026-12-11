@@ -353,6 +353,12 @@
       async notes() { return ok(await sb.from('member_notes').select('*').order('created_at', { ascending: false })); },
       async addNote(memberId, body) { ok(await sb.from('member_notes').insert({ member_id: memberId, body })); },
       async deleteNote(id) { ok(await sb.from('member_notes').delete().eq('id', id)); },
+      // Restrições de escalação na Guerra (só oficiais e líder)
+      async warRestrictions() { return ok(await sb.from('war_restrictions').select('*')); },
+      async saveWarRestrictions(memberId, rows) {
+        ok(await sb.from('war_restrictions').delete().eq('member_id', memberId));
+        if (rows.length) ok(await sb.from('war_restrictions').insert(rows.map((r) => ({ member_id: memberId, war_group: r.war_group, reason: r.reason || null, until: r.until || null }))));
+      },
       // Pedidos de saída (depois do prazo ou com os times travados)
       async requestWithdrawal(eventId, reason, accountId) { ok(await sb.rpc('request_withdrawal', { p_event: eventId, p_reason: reason, p_user: accountId || state.user.id })); },
       async cancelWithdrawal(eventId, accountId) { ok(await sb.rpc('cancel_withdrawal', { p_event: eventId, p_user: accountId || state.user.id })); },
@@ -601,6 +607,10 @@
     db.notes = [
       { id: 900, member_id: 'u5', author_id: 'u1', body: 'Avisou que troca de turno no trabalho às quintas; pode chegar atrasado na Guerra.', created_at: day(-3, 22) },
       { id: 901, member_id: 'u2', author_id: 'u0', body: 'Ótimo shotcaller. Considerar para liderar uma sala de Exaltação.', created_at: day(-10, 21) },
+    ];
+    // Exemplo de restrição na Guerra
+    db.warRestrictions = [
+      { member_id: db.profiles[14].id, war_group: 'Exaltação', reason: 'Ainda sem força para Exaltação', until: null, created_by: 'u0', created_at: day(-2, 21) },
     ];
     // Malah News: uma edição de exemplo (imagem desenhada aqui mesmo, sem arquivos externos)
     const demoNewsSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1100" viewBox="0 0 800 1100">
@@ -1321,6 +1331,12 @@
       async notes() { return isOfficer() ? db.notes.filter((n) => !canActAsDemo(n.member_id)).map((n) => ({ ...n })) : []; },
       async addNote(memberId, body) { db.notes.unshift({ id: db.nextId++, member_id: memberId, author_id: state.user.id, body, created_at: new Date().toISOString() }); },
       async deleteNote(id) { db.notes = db.notes.filter((n) => n.id !== id); },
+      async warRestrictions() { return isOfficer() ? db.warRestrictions.map((r) => ({ ...r })) : []; },
+      async saveWarRestrictions(memberId, rows) {
+        if (!isOfficer()) throw new Error('Só oficiais e o líder alteram restrições');
+        db.warRestrictions = db.warRestrictions.filter((r) => r.member_id !== memberId)
+          .concat(rows.map((r) => ({ member_id: memberId, war_group: r.war_group, reason: r.reason || null, until: r.until || null, created_by: state.user.id, created_at: new Date().toISOString() })));
+      },
       async requestWithdrawal(eventId, reason, accountId) {
         const acct = accountId || state.user.id;
         if (!canActAsDemo(acct)) throw new Error('Você não pode responder por esta conta');
@@ -1820,6 +1836,7 @@
       return ['leave_approve', `${approve ? 'Aprovar' : 'Recusar'} a saída do clã de ${nameOf(l.user_id)} · motivo: “${l.reason}”${note ? ` · observação: “${note}”` : ''}`];
     },
     saveTeams: () => ['teams_build'],
+    saveWarRestrictions: () => ['teams_build'],
     renameTeam: () => ['teams_build'],
     removeTeams: () => ['teams_build'],
     saveAttendance: () => ['attendance'],
@@ -3117,8 +3134,15 @@
     });
   }
 
+  // Restrições de escalação na Guerra: só valem as que não passaram da data de fim
+  const restrActive = (r) => !r.until || r.until >= localDay();
+  const groupOfRoom = (team) => WAR_GROUPS.find((g) => String(team || '').startsWith(`${g} `)) || null;
+  const restrFor = (uid) => (T.restr || []).filter((r) => r.member_id === uid);
+  const restrIn = (uid, team) => { const g = groupOfRoom(team); return g ? restrFor(uid).find((r) => r.war_group === g) || null : null; };
+  const restrText = (r) => `${r.war_group}${r.reason ? `: ${r.reason}` : ''}${r.until ? ` (até ${r.until.split('-').reverse().join('/')})` : ''}`;
+
   // bare = só nome e classe (sem atributos), usado na visão do membro e na opção "Ocultar"
-  function chip(p, { draggable = false, removable = false, selected = false, compact = false, bare = false, medals = false } = {}) {
+  function chip(p, { draggable = false, removable = false, selected = false, compact = false, bare = false, medals = false, restr = false, room = null } = {}) {
     const mine = p.id === actingId();
     const who = `${p.name} · ${CLASS[p.build.char_class]?.label || 'sem classe'}`;
     // Oficiais e líder veem os 5 atributos (também nos times); a dica (title) repete os nomes completos
@@ -3127,9 +3151,11 @@
     // Na montagem, o chip tem um botão por dentro (o × fica ao lado, nunca dentro dele)
     const tag = draggable ? 'span' : 'div';
     const short = `${p.name}, ${CLASS[p.build.char_class]?.label || 'sem classe'}, Ressonância ${Number.isFinite(p.build.resonance) ? fmtNum(p.build.resonance) : 'não informada'}`;
-    return `<div class="chip${selected ? ' sel' : ''}${mine ? ' mine' : ''}${compact ? ' compact' : ''}${bare ? ' bare' : ''}" data-uid="${esc(p.id)}" title="${esc(bare ? who : `${who}\n${full}`)}" ${draggable ? 'draggable="true"' : ''}>
+    const rs = restr && T.ev?.team_format === 'guerra' ? restrFor(p.id) : [];
+    const rsHere = room ? rs.find((r) => r.war_group === groupOfRoom(room)) : null;
+    return `<div class="chip${selected ? ' sel' : ''}${mine ? ' mine' : ''}${compact ? ' compact' : ''}${bare ? ' bare' : ''}${rsHere ? ' restricted-here' : ''}" data-uid="${esc(p.id)}" title="${esc(bare ? who : `${who}\n${full}`)}" ${draggable ? 'draggable="true"' : ''}>
       ${draggable ? `<button type="button" class="chip-main" aria-pressed="${selected}" aria-label="${esc(short)}">` : ''}${classTag(p.build.char_class)}
-      <${tag} class="chip-body"><${tag} class="chip-name">${esc(p.name)}${medals ? medalsHtml(p.id) : ''}${p.discord ? ` ${dcIcon}` : ''}${p.wd && isOfficer() ? ` <span class="wd-flag" title="Pediu para sair: ${esc(p.wd)}">⚠</span>` : ''}${isOfficer() && approvedPilotIds(p.id).length ? ` <span class="pilot-flag" title="Pilotada por ${esc(approvedPilotIds(p.id).map((i) => displayName(memberById(i))).join(', '))}">🧑‍✈️</span>` : ''}</${tag}>${bare ? `<${tag} class="chip-class">${esc(CLASS[p.build.char_class]?.label || 'Sem classe')}</${tag}>` : `<${tag} class="chip-stats">${stats}</${tag}>`}</${tag}>${draggable && selected ? '<span class="chip-selmark" aria-hidden="true">✓ Selecionado</span>' : ''}${draggable ? '</button>' : ''}
+      <${tag} class="chip-body"><${tag} class="chip-name">${esc(p.name)}${medals ? medalsHtml(p.id) : ''}${p.discord ? ` ${dcIcon}` : ''}${p.wd && isOfficer() ? ` <span class="wd-flag" title="Pediu para sair: ${esc(p.wd)}">⚠</span>` : ''}${rs.length ? ` <span class="rs-flag${rsHere ? ' here' : ''}" title="${esc(`Restrição na Guerra · ${rs.map(restrText).join(' · ')}`)}">🚫${compact ? '' : ` ${esc(rs.map((r) => r.war_group).join(', '))}`}</span>` : ''}${isOfficer() && approvedPilotIds(p.id).length ? ` <span class="pilot-flag" title="Pilotada por ${esc(approvedPilotIds(p.id).map((i) => displayName(memberById(i))).join(', '))}">🧑‍✈️</span>` : ''}</${tag}>${bare ? `<${tag} class="chip-class">${esc(CLASS[p.build.char_class]?.label || 'Sem classe')}</${tag}>` : `<${tag} class="chip-stats">${stats}</${tag}>`}</${tag}>${draggable && selected ? '<span class="chip-selmark" aria-hidden="true">✓ Selecionado</span>' : ''}${draggable ? '</button>' : ''}
       ${removable ? `<button class="chip-x" data-unassign="${esc(p.id)}" title="Tirar do time" aria-label="Tirar ${esc(p.name)} do time">×</button>` : ''}
     </div>`;
   }
@@ -3179,7 +3205,7 @@
     return `<div class="team${mineHere ? ' mine' : ''}${full ? ' full' : ''}${editable && sel && !full && !selHere ? ' target' : ''}" data-team="${esc(name)}">
       <div class="team-head"><${hTag} class="team-name">${esc(name)}</${hTag}>${renameIndex !== null ? `<button type="button" class="team-rename" data-rename="${renameIndex}" title="Renomear este time" aria-label="Renomear ${esc(name)}">✏️</button>` : ''}<span class="muted small team-count">${people.some((p) => p.discord) ? `<span class="dc-count" title="Integrantes no Discord">🎧 ${people.filter((p) => p.discord).length}</span> · ` : ''}${people.length}/${size}${editable && full ? ' · cheio' : ''}</span>${put}</div>
       ${edits ? editTag(edits[name]) : ''}
-      <div class="team-slots">${people.map((p) => chip(p, { draggable: editable, removable: editable, selected: sel === p.id, compact: true, bare: hide, medals: true })).join('')}${empties}</div>
+      <div class="team-slots">${people.map((p) => chip(p, { draggable: editable, removable: editable, selected: sel === p.id, compact: true, bare: hide, medals: true, restr: editable, room: name })).join('')}${empties}</div>
       ${people.length && showFoot && !hide ? teamFoot(people) : ''}
     </div>`;
   }
@@ -4041,6 +4067,7 @@
     T.orig = new Map(T.slots);
     T.sel = null;
     T.log = await api.eventLog(id).catch((e) => { console.warn('histórico do evento', e); return []; });
+    T.restr = (await api.warRestrictions().catch(() => [])).filter(restrActive); // sem o SQL novo: nenhuma restrição
     renderTeams();
   }
 
@@ -4071,6 +4098,8 @@
     const flags = [
       samePilotBanner(),
       ev.teams_locked ? '<details class="tm-flag"><summary>🔒 Times travados</summary><div>Quem está escalado não consegue sair sozinho: precisa enviar um pedido de saída, que aparece na página do evento. Você continua podendo editar os times.</div></details>' : '',
+      (() => { const bad = ev.team_format === 'guerra' ? T.people.filter((p) => restrIn(p.id, T.slots.get(p.id))) : [];
+        return bad.length ? `<details class="tm-flag warn"><summary>🚫 ${bad.length} ${bad.length === 1 ? 'membro escalado' : 'membros escalados'} contra uma restrição</summary><div>${bad.map((p) => `<b>${esc(p.name)}</b> em ${esc(T.slots.get(p.id))} · ${esc(restrText(restrIn(p.id, T.slots.get(p.id))))}`).join('<br>')}<br>A restrição é só um aviso: dá para manter se for necessário.</div></details>` : ''; })(),
       nWd ? `<details class="tm-flag warn"><summary>⚠ ${nWd} ${nWd === 1 ? 'pedido de saída' : 'pedidos de saída'}</summary><div>${nWd === 1 ? '1 membro pediu' : `${nWd} membros pediram`} para sair. Decida na <a href="#/evento/${ev.id}">página do evento</a>.</div></details>` : '',
     ].filter(Boolean).join('');
     const head = `
@@ -4149,7 +4178,7 @@
             ${advFilterHtml()}
           </div>
           <div class="pool-list">
-            ${pool.map((p) => chip(p, { draggable: true, selected: T.sel === p.id, medals: true })).join('')
+            ${pool.map((p) => chip(p, { draggable: true, selected: T.sel === p.id, medals: true, restr: true })).join('')
               || `<p class="muted small center">${!T.people.length ? 'Ninguém confirmou presença ainda.' : T.cls && T.people.length > assigned ? `Ninguém de ${esc(CLASS[T.cls]?.label || 'esta classe')} sem time.` : 'Todos os confirmados já estão em times.'}</p>`}
           </div>
           ${classSummary()}
@@ -4238,15 +4267,19 @@
       const m = SUGGEST_MODES[modeKey].rooms;
       tiers = WAR_GROUPS.map((g) => m[g].map((n) => `${g} ${n}`));
     }
+    // Na Guerra, quem tem restrição numa categoria é pulado nela e entra na próxima permitida
     const slots = new Map();
-    let i = 0;
+    let rest = pool;
     for (const rooms of tiers) {
-      if (i >= pool.length) break;
-      const chunk = pool.slice(i, i + rooms.length * teamSize(T.ev));
-      i += chunk.length;
+      if (!rest.length) break;
+      const g = modeKey === 'equilibrado' ? null : groupOfRoom(rooms[0]);
+      const ok = rest.filter((p) => !g || !restrFor(p.id).some((r) => r.war_group === g));
+      const chunk = ok.slice(0, rooms.length * teamSize(T.ev));
+      const taken = new Set(chunk.map((p) => p.id));
+      rest = rest.filter((p) => !taken.has(p.id));
       balanceInto(rooms.length, chunk).forEach((members, r) => members.forEach((p) => slots.set(p.id, rooms[r])));
     }
-    return { slots, left: pool.length - i, noRes: pool.filter((p) => !Number.isFinite(p.build.resonance)).length };
+    return { slots, left: rest.length, noRes: pool.filter((p) => !Number.isFinite(p.build.resonance)).length };
   }
 
   function openSuggestDialog() {
@@ -4374,6 +4407,8 @@
     T.focus = chipFocus(uid);
     renderTeams();
     teamsSay(`${T.people.find((p) => p.id === uid)?.name || 'Membro'} em ${team} (${count + 1}/${teamSize(T.ev)}). Ainda não salvo.`);
+    const rr = T.ev.team_format === 'guerra' ? restrIn(uid, team) : null;
+    if (rr) toast(`Atenção: ${T.people.find((p) => p.id === uid)?.name || 'este membro'} tem restrição em ${restrText(rr)}`, true);
   }
   function unassign(uid) {
     if (!T.slots.has(uid)) return;
@@ -5771,11 +5806,13 @@
     loading();
     const since = P.days ? new Date(Date.now() - P.days * 86400000).toISOString() : null;
     const showNotes = !self && can('notes') && !canActAs(targetId);
-    const [members, past, upcoming, changes, allNotes, mlog, pilots, absences] = await Promise.all([
+    const showRestr = isOfficer();
+    const [members, past, upcoming, changes, allNotes, mlog, pilots, absences, warRestr] = await Promise.all([
       api.members(), api.history(since), api.events(false), api.profileHistory(), showNotes ? api.notes() : Promise.resolve([]),
       api.membershipLog(targetId).catch(() => []), // se o banco ainda não tiver o histórico, mostra vazio
       api.pilots().catch(() => state.pilots || []),
       api.absences().catch(() => null), // null = o SQL das ausências ainda não foi rodado
+      showRestr ? api.warRestrictions().catch(() => null) : Promise.resolve(null), // null = o SQL das restrições ainda não foi rodado
     ]);
     state.pilots = pilots;
     state.members = members;
@@ -5928,6 +5965,7 @@
       ${membershipCard(mlog.filter((h) => h.user_id === me.id), members)}
       ${leaveCard(me)}
       ${ticketsCard(me, self)}
+      ${showRestr && ACTIVE_ROLES.includes(me.role) ? restrCard(me, warRestr) : ''}
       ${showNotes ? notesCard(me, allNotes.filter((n) => n.member_id === me.id), members) : ''}`;
 
     $('#btn-edit-pf')?.addEventListener('click', () => openProfile());
@@ -5965,6 +6003,22 @@
       $('#pf-cmp-avg').replaceWith(tmp.children[0]);
       $('#pf-cmp-band').replaceWith(tmp.children[0]);
     }));
+
+    // Restrições na Guerra
+    $('#rs-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = e.currentTarget;
+      const groups = [...f.querySelectorAll('[name="rs-g"]:checked')].map((c) => c.value);
+      const reason = $('#rs-reason').value.trim().slice(0, 200);
+      const until = $('#rs-until').value || null;
+      if (until && until < localDay()) { toast('A data de fim já passou', true); return; }
+      e.submitter && (e.submitter.disabled = true);
+      try {
+        await api.saveWarRestrictions(me.id, groups.map((g) => ({ war_group: g, reason, until })));
+        toast(groups.length ? 'Restrições salvas' : 'Restrições removidas');
+        await viewMyPanel(userId);
+      } catch (err) { fail(err); if (e.submitter) e.submitter.disabled = false; }
+    });
 
     // Anotações internas
     $('#note-form')?.addEventListener('submit', async (e) => {
@@ -6510,6 +6564,32 @@
         try { await api.addPilot(account.id, id); dlg.close(); await after(); } catch (err) { fail(err); }
       });
     });
+  }
+
+  // Restrições de escalação na Guerra: o oficial ainda pode escalar (só aparece um aviso); o "Sugerir times" respeita
+  function restrCard(member, all) {
+    const head = `<h2>🚫 Restrições na Guerra <span class="muted small">· só oficiais e o líder veem</span></h2>`;
+    if (all === null) return `<div class="card notes-card">${head}<p class="muted small">Rode o arquivo <code>supabase/restricoes_guerra.sql</code> no Supabase para usar as restrições.</p></div>`;
+    const mine = all.filter((r) => r.member_id === member.id);
+    const active = mine.filter(restrActive);
+    const edit = can('teams_build');
+    const first = active[0] || {};
+    const status = active.length
+      ? `<p class="rs-now">${active.map((r) => `<span class="rs-flag here">🚫 ${esc(r.war_group)}</span>`).join(' ')}${first.reason ? ` <span class="muted small">${esc(first.reason)}</span>` : ''}${first.until ? ` <span class="muted small">· até ${esc(first.until.split('-').reverse().join('/'))}</span>` : ''}</p>`
+      : '<p class="muted small">Nenhuma restrição. Pode ser escalado em qualquer sala.</p>';
+    if (!edit) return `<div class="card notes-card">${head}${status}</div>`;
+    return `<div class="card notes-card rs-card">${head}${status}
+      <form id="rs-form" class="stack rs-form">
+        <fieldset class="rs-groups"><legend class="muted small">Não escalar ${esc(displayName(member))} em:</legend>
+          ${WAR_GROUPS.map((g) => `<label class="rs-opt"><input type="checkbox" name="rs-g" value="${esc(g)}" ${active.some((r) => r.war_group === g) ? 'checked' : ''}> ${esc(g)}</label>`).join('')}
+        </fieldset>
+        <div class="rs-row">
+          <label class="rs-field"><span class="muted small">Motivo (opcional)</span><input id="rs-reason" maxlength="200" value="${esc(first.reason || '')}" placeholder="Ex.: ainda sem força para Exaltação"></label>
+          <label class="rs-field rs-until"><span class="muted small">Até (opcional)</span><input type="date" id="rs-until" value="${esc(first.until || '')}"></label>
+        </div>
+        <p class="muted small" style="margin:0">Na montagem dos times, escalar mesmo assim só mostra um aviso. O <b>✨ Sugerir times</b> respeita a restrição.</p>
+        <div><button type="submit" class="btn primary small">Salvar restrições</button></div>
+      </form></div>`;
   }
 
   function notesCard(member, notes, members) {

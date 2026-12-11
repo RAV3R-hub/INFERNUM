@@ -2753,3 +2753,14 @@ body.route-panel #app .it-vs-swap { align-self: center; min-height: 44px; }
 }
 .pt-fig-narrow { max-width: 420px; margin-left: auto; margin-right: auto; }
 .pt-fig-small { max-width: 280px; margin-left: auto; margin-right: auto; }
+/* Restrições de escalação na Guerra */
+.rs-flag { color: #ffb4a6; font-size: .78em; font-weight: 600; white-space: nowrap; cursor: help; }
+.rs-flag.here { color: #ff7a66; }
+.chip.restricted-here { outline: 1px dashed #ff7a66; outline-offset: -1px; }
+.rs-now { margin: 4px 0 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.rs-groups { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.rs-groups legend { padding: 0; margin-bottom: 6px; }
+.rs-opt { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.rs-row { display: flex; gap: 12px; flex-wrap: wrap; }
+.rs-field { display: flex; flex-direction: column; gap: 4px; flex: 1 1 240px; }
+.rs-field.rs-until { flex: 0 1 180px; }
