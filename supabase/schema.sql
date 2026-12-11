@@ -3808,3 +3808,24 @@ end $$;
 
 revoke execute on function public.staff_set_rsvp(bigint, uuid, text) from public, anon;
 grant  execute on function public.staff_set_rsvp(bigint, uuid, text) to authenticated;
+
+-- =====================================================================
+-- Correção de vazamentos (auditoria de segurança)
+-- 1) officer_perm só responde para oficial ou líder (antes qualquer conta
+--    logada, até pendente, lia os modos de permissão dos oficiais).
+-- 2) Visitante sem login deixa de chamar as funções auxiliares que
+--    respondiam "é membro ativo?" / "está em time travado?".
+-- =====================================================================
+create or replace function public.officer_perm(p_key text) returns text
+language sql stable security definer set search_path = public as $$
+  select case when public.my_role() in ('officer','leader')
+    then coalesce((select mode from public.officer_permissions where perm_key = p_key), 'allow')
+  end
+$$;
+
+revoke execute on function public.is_active_account(uuid)           from public, anon;
+revoke execute on function public.rsvp_open(bigint)                 from public, anon;
+revoke execute on function public.can_change_rsvp_for(bigint, uuid) from public, anon;
+grant  execute on function public.is_active_account(uuid)           to authenticated;
+grant  execute on function public.rsvp_open(bigint)                 to authenticated;
+grant  execute on function public.can_change_rsvp_for(bigint, uuid) to authenticated;
