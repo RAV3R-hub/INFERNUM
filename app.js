@@ -2279,8 +2279,7 @@
           <select id="acting-select" class="inline">${accounts.map((a) => `<option value="${esc(a.id)}" ${a.id === actingId() ? 'selected' : ''}>${esc(displayName(a))}${a.id === state.user.id ? ' (você)' : ' 🧑‍✈️'}</option>`).join('')}</select>
         </label>` : ''}
         ${memberUI() ? '<div class="bell-wrap" id="bell-wrap"></div>' : ''}
-        ${memberUI() && (can('panel_view') || can('rivals_view')) ? `<a class="gear${currentKey === 'panel' || currentKey === 'rivals' ? ' active' : ''}" href="${can('panel_view') ? '#/estatisticas' : '#/rivais'}" title="Estatísticas" aria-label="Estatísticas"><span aria-hidden="true">📊</span></a>` : ''}
-        ${memberUI() && isOfficer() ? `<a class="gear${currentKey === 'intel' ? ' active' : ''}" href="#/inteligencia" title="Inteligência" aria-label="Inteligência"><span aria-hidden="true">🛰️</span></a>` : ''}
+        ${memberUI() && (can('panel_view') || can('rivals_view') || isOfficer()) ? `<a class="gear${currentKey === 'panel' || currentKey === 'rivals' || currentKey === 'intel' ? ' active' : ''}" href="${can('panel_view') ? '#/estatisticas' : can('rivals_view') ? '#/rivais' : '#/inteligencia'}" title="Estatísticas" aria-label="Estatísticas"><span aria-hidden="true">📊</span></a>` : ''}
         ${isLeader() ? `<a class="gear${currentKey === 'config' ? ' active' : ''}" href="#/config" title="Configurações" aria-label="Configurações"><span aria-hidden="true">⚙️</span></a>` : ''}
         <button class="who" id="btn-profile" title="Meu perfil">${avatar(state.me)}<span class="label">${esc(displayName(state.me))}</span></button>
         <button class="btn ghost small" id="btn-logout">Sair</button>`;
@@ -7183,6 +7182,7 @@
         </div>
         <div class="pn-actions">
           ${can('rivals_view') ? '<a class="btn" href="#/rivais">🛡️ Clãs rivais</a>' : ''}
+          ${isOfficer() ? '<a class="btn" href="#/inteligencia">🛰️ Inteligência</a>' : ''}
           ${can('cycles') ? '<button class="btn" id="pn-cycles">🗓 Ciclos</button>' : ''}
         </div>
       </header>
@@ -7689,6 +7689,10 @@
         <div class="pn-title"><span class="pn-seal">${LOCK_ICON}Área restrita · líder e oficiais</span><h1>Inteligência</h1>
           <p class="muted small it-sub">Dados extraídos do jogo. Não se misturam com membros, eventos e times do site.</p>
           ${stale.length && INT.tab !== 'capturas' ? `<p class="small it-stale">${stale.map(({ s, l }) => `O dump mais recente do ${esc(s.name)} tem ${Math.round((Date.now() - Date.parse(`${l.captured_on}T12:00:00-03:00`)) / 86400000)} dias.`).join(' ')} <button type="button" class="it-inline-link" data-it-tab="capturas">Importar um novo</button></p>` : ''}</div>
+        <div class="pn-actions">
+          ${can('panel_view') ? '<a class="btn" href="#/estatisticas">📊 Estatísticas do clã</a>' : ''}
+          ${can('rivals_view') ? '<a class="btn" href="#/rivais">🛡️ Clãs rivais</a>' : ''}
+        </div>
       </header>`;
     const fileInput = '<input type="file" id="it-file" accept=".csv,.xlsx" hidden>';
     const bindFile = () => {
@@ -8564,6 +8568,7 @@
         <div class="pn-title"><span class="pn-seal">${LOCK_ICON}Área restrita · líder e oficiais</span><h1>Clãs rivais</h1></div>
         <div class="pn-actions">
           ${can('panel_view') ? '<a class="btn" href="#/estatisticas">📊 Estatísticas do clã</a>' : ''}
+          ${isOfficer() ? '<a class="btn" href="#/inteligencia">🛰️ Inteligência</a>' : ''}
           ${can('rivals_import') ? '<button class="btn primary" id="rv-import">📥 Importar planilha</button><input type="file" id="rv-file" accept=".xlsx" hidden>' : ''}
         </div>
       </header>`;
