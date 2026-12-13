@@ -8845,15 +8845,14 @@
       : oneSrc && one ? `<p class="it-cs-src">Atributos ${one.src === 'rival' ? 'da' : 'do'} ${INT_SRC_NAME[one.src]}${one.seen ? ` de ${intAtDm(one.seen)}` : ''}${bests.some((b) => b.src === 'edit') ? ' e editados à mão (✎)' : ''}.</p>` : '';
     const summary = `<dl class="it-ch-list">
         ${item('Ressonância', `${resNote}${val(c.resonance, resEdited)}`)}
+        ${INT_ATTR.map(attrItem).join('')}
+        <hr>
         ${item('Paragon', val(c.paragon, c.par_now == null && ed?.paragon != null))}
         ${item('Taxa de combate', val(c.combat, c.combat_now == null && ed?.combat != null))}
-        ${item('Nível', fmtI(c.level))}
         <hr>
         ${item('Pontos PvP', pvp ? `${intTier(pvp.c.pvp_tier)}<span title="Ranking PvP do dump de ${intDmy(pvp.s.captured_on)}">${fmtI(pvp.c.pvp_points)}</span>` : '<span class="muted">—</span>')}
         ${item('Taxa de vitórias', pvp?.c.pvp_winrate != null ? `${String(pvp.c.pvp_winrate).replace('.', ',')}%` : '<span class="muted">—</span>')}
         ${item('Posição na classe', pvp?.c.pvp_position ? `${pvp.c.pvp_position}º <small class="muted">${esc(INT_CLS_GAME[pvp.c.pvp_class] || '')}</small>` : '<span class="muted">—</span>')}
-        <hr>
-        ${INT_ATTR.map(attrItem).join('')}
       </dl>${srcLine}`;
     const many = new Set(rows.map((r) => r.s.server_id)).size > 1;
     const table = `<div class="table-scroll it-dlg-scroll"><table class="it-table it-char-dumps">
