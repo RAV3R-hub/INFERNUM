@@ -2843,3 +2843,12 @@ body.route-panel #app .it-vs-swap { align-self: center; min-height: 44px; }
 }
 .it-lk-form select, .it-lk-form input { padding: 5px 10px; font-size: .85rem; min-height: 0; height: auto; }
 .it-lk-form select { width: auto; }
+.it-lk-bulk { position: sticky; top: var(--topbar-h, 64px); z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; }
+.it-lk-bulk > span { margin-right: auto; }
+.it-lk-chk { width: 34px; }
+.it-lk-chk input { width: 18px; height: 18px; cursor: pointer; accent-color: var(--gold); }
+@media (max-width: 640px) {
+  .it-lk-table tbody tr { position: relative; }
+  .it-lk-table td.it-lk-chk { position: absolute; top: 12px; right: 10px; width: auto; padding: 0; border: 0; }
+  .it-lk-table thead .it-lk-chk { display: none; }
+}

@@ -8675,6 +8675,33 @@
       <div class="it-lk-row"><span class="it-lk-k">Clãs rivais</span><span class="it-lk-v">${rRow}${r?.pl && intAttrLine(r.pl) ? `<small class="muted it-lk-attrs">${intAttrLine(r.pl)}</small>` : ''}</span></div>
       ${sug}${form}</div>`;
   }
+  // Marcar várias sugestões e confirmar (ou descartar) de uma vez
+  function intLinkBulkBind() {
+    const picks = () => [...main.querySelectorAll('[data-lnpick]')];
+    const sync = () => {
+      const n = picks().filter((x) => x.checked).length;
+      const all = $('#it-ln-all'); if (all) { all.checked = n > 0 && n === picks().length; all.indeterminate = n > 0 && n < picks().length; }
+      main.querySelectorAll('[data-lnbulk]').forEach((b) => { b.disabled = !n; b.textContent = `${b.dataset.lnbulk === 'linked' ? 'Confirmar' : 'Descartar'} ${n ? `${n} ` : ''}marcada${n === 1 ? '' : 's'}`; });
+      const t = $('#it-ln-n'); if (t) t.textContent = n ? `${n} ${n === 1 ? 'sugestão marcada' : 'sugestões marcadas'}` : 'Marque as sugestões para confirmar ou descartar várias de uma vez.';
+    };
+    picks().forEach((x) => x.addEventListener('change', sync));
+    $('#it-ln-all')?.addEventListener('change', (e) => { picks().forEach((x) => { x.checked = e.target.checked; }); sync(); });
+    main.querySelectorAll('[data-lnbulk]').forEach((b) => b.addEventListener('click', async () => {
+      const st = b.dataset.lnbulk;
+      const list = picks().filter((x) => x.checked).map((x) => JSON.parse(x.dataset.lnpick));
+      // Confirmar: um personagem fica com um membro (e um jogador de leitura) só, e cada um com um personagem só
+      const used = new Set(); let skip = 0;
+      const go = st === 'linked' ? list.filter((o) => { const a = `${o.k}|${o.s}`; const z = o.s === 'member' ? `m|${o.m}` : `r|${norm(o.c)}|${o.n}`; if (used.has(a) || used.has(z)) { skip++; return false; } used.add(a); used.add(z); return true; }) : list;
+      main.querySelectorAll('[data-lnbulk], [data-ln], [data-lnpick], #it-ln-all').forEach((x) => { x.disabled = true; });
+      let done = 0;
+      try {
+        for (const o of go) { await api.intelSetLink(o.k, { source: o.s, member_id: o.m, rival_clan: o.c, rival_name: o.n, status: st }); done++; }
+        await intReloadLinks();
+        toast(`${done} ${st === 'linked' ? (done === 1 ? 'ligação confirmada' : 'ligações confirmadas') : (done === 1 ? 'sugestão descartada' : 'sugestões descartadas')}${skip ? `. ${skip} ficaram de fora por repetir o personagem, o membro ou o jogador` : ''}`);
+        intRedraw();
+      } catch (err) { if (done) await intReloadLinks().catch(() => {}); fail(err); intRedraw(); }
+    }));
+  }
   function intLinkBind(root, after) {
     root.querySelectorAll('[data-ln]').forEach((b) => b.addEventListener('click', async () => {
       const o = JSON.parse(b.dataset.ln);
@@ -8709,6 +8736,9 @@
     const L = intLinkAll();
     const sug = L.sug.slice().sort((a, b) => (a.source === b.source ? 0 : a.source === 'member' ? -1 : 1) || a.x.c.name.localeCompare(b.x.c.name, 'pt-BR'));
     const shown = sug.slice(0, INT.lnN);
+    const off = INT_SRC.linksOff;
+    const bulk = off || !shown.length ? '' : `<div class="it-lk-bulk" id="it-ln-bulk"><span class="small" id="it-ln-n">Marque as sugestões para confirmar ou descartar várias de uma vez.</span>
+      <button type="button" class="btn small primary" data-lnbulk="linked" disabled>Confirmar marcadas</button><button type="button" class="btn small ghost" data-lnbulk="rejected" disabled>Descartar marcadas</button></div>`;
     const rTot = L.scans.reduce((s, x) => s + x.n, 0); const rOk = L.scans.reduce((s, x) => s + x.linked, 0);
     const mOk = L.mAuto + L.mConf;
     const kpi = `<dl class="it-kpis it-lk-kpis">
@@ -8717,8 +8747,9 @@
       <div><dt>Sugestões para conferir</dt><dd>${fmtI(sug.length)}</dd></div>
       <div><dt>Confirmadas à mão</dt><dd>${fmtI(INT_SRC.links.filter((l) => l.status === 'linked').length)}</dd></div></dl>`;
     const table = shown.length ? `<div class="table-scroll"><table class="it-table it-cards it-lk-table">
-      <thead><tr><th scope="col">Personagem</th><th scope="col">Pode ser o</th><th scope="col">Por quê</th><th scope="col"><span class="sr">Ações</span></th></tr></thead>
+      <thead><tr>${off ? '' : '<th scope="col" class="it-lk-chk"><input type="checkbox" id="it-ln-all" aria-label="Marcar todas as sugestões mostradas"></th>'}<th scope="col">Personagem</th><th scope="col">Pode ser o</th><th scope="col">Por quê</th><th scope="col"><span class="sr">Ações</span></th></tr></thead>
       <tbody>${shown.map((s) => { const c = s.x.c; const sid = s.sid; const cl = c.clan_id ? intClan(sid, c.clan_id) : null; return `<tr>
+        ${off ? '' : `<td class="it-lk-chk"><input type="checkbox" data-lnpick="${esc(JSON.stringify({ k: c.char_key, s: s.source, m: s.member_id || null, c: s.rival_clan || null, n: s.rival_name || null }))}" aria-label="Marcar ${esc(c.name)}"></td>`}
         <th scope="row" class="it-card-head">${intClsTag(c.class)} <button type="button" class="it-link it-char" data-it-hist="${esc(c.char_key)}" data-sid="${sid}" title="Ver o histórico">${esc(c.name)}</button> <small class="muted">${cl ? esc(intClanText(sid, cl.cid, cl.name)) : c.clan_name ? esc(c.clan_name) : 'sem clã'} · ${esc(intServer(sid)?.name || '')}</small></th>
         <td class="it-card-wide">${intSugWhat(s)}</td>
         <td data-l="Por quê" class="muted small">${esc(s.why)}</td>
@@ -8740,7 +8771,7 @@
       <p class="muted small">Os dumps identificam o personagem pelo ID do jogo; o perfil dos membros e as leituras de Clãs rivais só têm o nome. Quando o nome bate no mesmo clã, a ligação é feita sozinha. Os casos duvidosos aparecem aqui para você confirmar. Com a ligação, a ficha do personagem mostra Armadura, Perfurar Armadura, Potência e Resistência, valendo o valor mais recente.</p>
       ${INT_SRC.linksOff ? '<p class="small it-old-note">Para confirmar ou descartar sugestões, o administrador do site precisa rodar o arquivo <code>supabase/inteligencia_ligacoes.sql</code> no banco de dados.</p>' : ''}
       ${kpi}
-      <h2>Sugestões para conferir</h2>${table}${free}
+      <h2>Sugestões para conferir</h2>${bulk}${table}${free}
       <h2>Leituras de Clãs rivais</h2>
       <p class="muted small">A leitura mais recente de cada clã. Quando o nome do clã na leitura é diferente do nome no jogo, dê a ele um codinome igual ao da leitura na aba Clãs.</p>
       ${scans}</section>`;
@@ -9101,7 +9132,7 @@
     });
     on('[data-it-rkmore]', 'click', () => { INT.rkN += 50; intRedraw(); });
     on('[data-it-lnmore]', 'click', () => { INT.lnN += 50; intRedraw(); });
-    if (INT.tab === 'ligacoes') intLinkBind(main, () => intRedraw());
+    if (INT.tab === 'ligacoes') { intLinkBind(main, () => intRedraw()); intLinkBulkBind(); }
     // Comparar: busca de clãs e alianças
     on('[data-it-cmpus]', 'click', (e) => {
       const u = intUs(); const ours = intUsAlly();
