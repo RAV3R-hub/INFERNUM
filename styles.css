@@ -2792,3 +2792,8 @@ body.route-panel #app .it-vs-swap { align-self: center; min-height: 44px; }
   .it-rk-more .btn { width: 100%; }
 }
 .it-res-low { color: var(--no-text); font-size: .72rem; font-weight: 600; white-space: nowrap; cursor: help; }
+/* Ranking PvP: o cabeçalho da tabela acompanha a rolagem no computador */
+@media (min-width: 1100px) {
+  .table-scroll:has(> .it-rank) { overflow: visible; }
+  .it-rank thead th { position: sticky; top: var(--topbar-h, 64px); z-index: 2; background: var(--bg); box-shadow: 0 1px 0 var(--border); }
+}
