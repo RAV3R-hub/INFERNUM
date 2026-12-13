@@ -2799,14 +2799,14 @@ body.route-panel #app .it-vs-swap { align-self: center; min-height: 44px; }
 }
 
 /* Inteligência › ficha completa do personagem */
-.dialog:has(.it-char) { width: min(900px, calc(100vw - 32px)); }
-.it-char h3 { font-family: "Inter", system-ui, sans-serif; font-size: .95rem; color: var(--gold); margin: 6px 0 0; }
+.dialog:has(.it-chardlg) { width: min(900px, calc(100vw - 32px)); }
+.it-chardlg h3 { font-family: "Inter", system-ui, sans-serif; font-size: .95rem; color: var(--gold); margin: 6px 0 0; }
 .it-char-kpis { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
 .it-char-kpis dd small { display: block; font-size: .72rem; font-weight: 400; }
 .it-ed-tag { color: var(--gold); font-size: .7rem; font-weight: 600; white-space: nowrap; }
 .it-char-pvp { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .it-char-obs { margin: 0; border-left: 2px solid var(--gold); padding: 4px 0 4px 10px; }
-.it-char-dumps th[scope="row"] { white-space: nowrap; font-weight: 600; }
+.it-char-dumps th[scope="row"], .it-char-dumps td:nth-child(2) { white-space: nowrap; font-weight: 600; }
 .it-char-dumps td, .it-char-dumps th { font-size: .85rem; }
 .it-char-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .it-char-form label { display: flex; flex-direction: column; gap: 4px; font-size: .8rem; color: var(--muted); }

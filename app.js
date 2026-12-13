@@ -8473,7 +8473,7 @@
       </form>`;
     const fmtV = (f, v) => (v == null || v === '' ? 'vazio' : f === 'note' ? `“${esc(String(v))}”` : fmtI(Number(v)));
     const logHtml = log.length ? `<details class="it-char-log"><summary>Histórico de edições (${log.length})</summary><ul>${log.map((l) => `<li><small class="muted">${intWhen(l.changed_at)} · ${esc(l.changed_by_name || 'staff')}</small> ${Object.entries(l.changes || {}).map(([f, [a, b]]) => `${esc(INT_EDIT_LABEL[f] || f)}: ${fmtV(f, a)} → ${fmtV(f, b)}`).join('; ')}</li>`).join('')}</ul></details>` : '';
-    openDialog(`<div class="stack it-dlg it-char">
+    openDialog(`<div class="stack it-dlg it-chardlg">
       <h2>${intClsTag(c.class)} ${esc(c.name)}</h2>
       <p class="muted small" style="margin:0">${esc(intServer(sid)?.name || '')} · ${clan ? intClanLabel(clan, { noOld: true }) : c.clan_id ? esc(c.clan_name || '?') : 'sem clã'} · ${esc(INT_CLS_GAME[c.class] || '')}${names.length ? ` · antes: ${names.map(esc).join(', ')}` : ''}</p>
       ${summary}${pvpBox}
