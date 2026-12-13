@@ -7749,7 +7749,7 @@
   let INT_DATA = null;
   const INT_CHARS = {};
   const INT_COPY = {}; // texto do Copiar para o Discord de cada aba
-  const INT_TABS = [['geral', 'Visão geral'], ['clas', 'Clãs'], ['aliancas', 'Alianças'], ['comparar', 'Comparar'], ['movim', 'Movimentações'], ['pvp', 'Ranking PvP'], ['ligacoes', 'Ligações'], ['capturas', 'Dumps']];
+  const INT_TABS = [['geral', 'Visão geral'], ['clas', 'Clãs'], ['aliancas', 'Alianças'], ['comparar', 'Comparar'], ['movim', 'Movimentações'], ['pvp', 'Ranking PvP'], ['ligacoes', 'Vínculos'], ['capturas', 'Dumps']];
   // Código da classe no jogo → classe do site
   const GAME_CLASS = { 1: 'mago', 2: 'barbaro', 3: 'monge', 4: 'dh', 5: 'cruzado', 6: 'necromante', 7: 'bk', 8: 'tempest', 9: 'druida', 10: 'bruxo' };
   const INT_BANDS = [[0, 4000, 'até 3.999'], [4000, 6000, '4.000–5.999'], [6000, 8000, '6.000–7.999'], [8000, 10000, '8.000–9.999'], [10000, 12000, '10.000–11.999'], [12000, Infinity, '12.000+']];
@@ -8653,26 +8653,26 @@
   function intLinkBox(key) {
     if (!INT_SRC) return '<p class="muted small">Não foi possível carregar o perfil dos membros e as leituras de Clãs rivais.</p>';
     const e = intLinkAll().by.get(key) || { member: null, rival: null, sug: [] };
-    const how = (x) => (x.how === 'auto' ? 'ligado pelo nome' : `confirmado por ${esc(x.by || 'staff')}`);
+    const how = (x) => (x.how === 'auto' ? 'vinculado pelo nome' : `confirmado por ${esc(x.by || 'staff')}`);
     const mRow = e.member ? `<b>${esc(e.member.m.game_name)}</b>${e.member.m.alias ? ` <small class="muted">(${esc(e.member.m.alias)})</small>` : ''} <small class="muted">· ${how(e.member)}</small>
-        ${intLnBtn(key, { source: 'member', member_id: e.member.m.id }, 'rejected', 'Não é este', 'ghost')}` : '<span class="muted">Nenhum membro ligado.</span>';
+        ${intLnBtn(key, { source: 'member', member_id: e.member.m.id }, 'rejected', 'Remover', 'ghost')}` : '<span class="muted">Nenhum membro vinculado.</span>';
     const r = e.rival;
     const rRow = r ? `<b>${esc(r.name)}</b> da leitura de <b>${esc(r.clan)}</b>${r.sc ? ` <small class="muted">(${intDmy(r.sc.scanned_on)})</small>` : ''} <small class="muted">· ${how(r)}${r.pl ? '' : ' · não está na leitura mais recente desse clã'}</small>
-        ${intLnBtn(key, { source: 'rival', rival_clan: r.clan, rival_name: r.name }, 'rejected', 'Não é este', 'ghost')}` : '<span class="muted">Nenhum jogador de leitura ligado.</span>';
+        ${intLnBtn(key, { source: 'rival', rival_clan: r.clan, rival_name: r.name }, 'rejected', 'Remover', 'ghost')}` : '<span class="muted">Nenhum jogador de leitura vinculado.</span>';
     const sug = e.sug.length ? `<ul class="it-lk-sug">${e.sug.map((s) => `<li><span>Pode ser o ${intSugWhat(s)} <small class="muted">· ${esc(s.why)}</small></span>
         <span class="it-lk-act">${intLnBtn(key, s, 'linked', 'É este', 'primary')}${intLnBtn(key, s, 'rejected', 'Não é', 'ghost')}</span></li>`).join('')}</ul>` : '';
     const opts = intLinkOpts();
-    const form = INT_SRC.linksOff ? '<p class="small it-old-note">Para confirmar, descartar ou ligar à mão, o administrador do site precisa rodar o arquivo <code>supabase/inteligencia_ligacoes.sql</code> no banco de dados. As ligações pelo nome já funcionam.</p>'
-      : `<form class="it-lk-form" id="it-ln-form" data-key="${esc(key)}">
-        <label><span class="sr">Ligar a</span><select name="src"><option value="member">Membro do clã</option><option value="rival">Jogador de leitura</option></select></label>
-        <label class="it-lk-who"><span class="sr">Nome</span><input name="who" list="it-dl-member" placeholder="Ligar a… (digite o nome)" autocomplete="off"></label>
-        <button type="submit" class="btn small">Ligar</button>
+    const form = INT_SRC.linksOff ? '<p class="small it-old-note">Para confirmar, descartar ou vincular à mão, o administrador do site precisa rodar o arquivo <code>supabase/inteligencia_ligacoes.sql</code> no banco de dados. Os vínculos pelo nome já funcionam.</p>'
+      : `<details class="it-lk-hand"><summary>Vincular à mão</summary><form class="it-lk-form" id="it-ln-form" data-key="${esc(key)}">
+        <label><span class="sr">Vincular a</span><select name="src"><option value="member">Membro do clã</option><option value="rival">Jogador de leitura</option></select></label>
+        <label class="it-lk-who"><span class="sr">Nome</span><input name="who" list="it-dl-member" placeholder="Vincular a… (digite o nome)" autocomplete="off"></label>
+        <button type="submit" class="btn small">Vincular</button>
         <datalist id="it-dl-member">${opts.m.map((o) => `<option value="${esc(o.label)}"></option>`).join('')}</datalist>
         <datalist id="it-dl-rival">${opts.r.map((o) => `<option value="${esc(o.label)}"></option>`).join('')}</datalist>
-      </form>`;
+      </form></details>`;
     return `<div class="it-lk">
-      <div class="it-lk-row"><span class="it-lk-k">Membro do clã</span><span class="it-lk-v">${mRow}</span></div>
-      <div class="it-lk-row"><span class="it-lk-k">Clãs rivais</span><span class="it-lk-v">${rRow}${r?.pl && intAttrLine(r.pl) ? `<small class="muted it-lk-attrs">${intAttrLine(r.pl)}</small>` : ''}</span></div>
+      <div class="it-lk-row"><span class="it-lk-k">Membro</span><span class="it-lk-v">${mRow}</span></div>
+      <div class="it-lk-row"><span class="it-lk-k">Clãs rivais</span><span class="it-lk-v">${rRow}</span></div>
       ${sug}${form}</div>`;
   }
   // Personagens atuais para escolher num campo: "nome · clã · servidor"
@@ -8697,7 +8697,7 @@
       try {
         await api.intelSetLink(hit.key, { source: 'member', member_id: f.dataset.lnfree, status: 'linked' });
         await intReloadLinks();
-        toast(`Ligado a ${hit.label.split(' · ')[0]}`); intRedraw();
+        toast(`Vinculado a ${hit.label.split(' · ')[0]}`); intRedraw();
       } catch (err) { btn.disabled = false; fail(err); }
     }));
     const picks = () => [...main.querySelectorAll('[data-lnpick]')];
@@ -8720,7 +8720,7 @@
       try {
         for (const o of go) { await api.intelSetLink(o.k, { source: o.s, member_id: o.m, rival_clan: o.c, rival_name: o.n, status: st }); done++; }
         await intReloadLinks();
-        toast(`${done} ${st === 'linked' ? (done === 1 ? 'ligação confirmada' : 'ligações confirmadas') : (done === 1 ? 'sugestão descartada' : 'sugestões descartadas')}${skip ? `. ${skip} ficaram de fora por repetir o personagem, o membro ou o jogador` : ''}`);
+        toast(`${done} ${st === 'linked' ? (done === 1 ? 'vínculo confirmado' : 'vínculos confirmados') : (done === 1 ? 'sugestão descartada' : 'sugestões descartadas')}${skip ? `. ${skip} ficaram de fora por repetir o personagem, o membro ou o jogador` : ''}`);
         intRedraw();
       } catch (err) { if (done) await intReloadLinks().catch(() => {}); fail(err); intRedraw(); }
     }));
@@ -8732,7 +8732,7 @@
       try {
         await api.intelSetLink(o.k, { source: o.s, member_id: o.m, rival_clan: o.c, rival_name: o.n, status: o.st });
         await intReloadLinks();
-        toast(o.st === 'linked' ? 'Ligação confirmada' : 'Ligação descartada');
+        toast(o.st === 'linked' ? 'Vínculo confirmado' : 'Vínculo removido');
         after(o.k);
       } catch (err) { root.querySelectorAll('[data-ln]').forEach((x) => { x.disabled = false; }); fail(err); }
     }));
@@ -8749,7 +8749,7 @@
       try {
         await api.intelSetLink(f.dataset.key, isM ? { source: 'member', member_id: hit.id, status: 'linked' } : { source: 'rival', rival_clan: hit.clan, rival_name: hit.name, status: 'linked' });
         await intReloadLinks();
-        toast('Ligação feita'); after(f.dataset.key);
+        toast('Vínculo feito'); after(f.dataset.key);
       } catch (err) { btn.disabled = false; fail(err); }
     });
   }
@@ -8765,8 +8765,8 @@
     const rTot = L.scans.reduce((s, x) => s + x.n, 0); const rOk = L.scans.reduce((s, x) => s + x.linked, 0);
     const mOk = L.mAuto + L.mConf;
     const kpi = `<dl class="it-kpis it-lk-kpis">
-      <div><dt>Membros ligados</dt><dd>${fmtI(mOk)} <small class="muted">de ${fmtI(INT_SRC.members.length)}</small></dd></div>
-      <div><dt>Jogadores das leituras ligados</dt><dd>${fmtI(rOk)} <small class="muted">de ${fmtI(rTot)}</small></dd></div>
+      <div><dt>Membros vinculados</dt><dd>${fmtI(mOk)} <small class="muted">de ${fmtI(INT_SRC.members.length)}</small></dd></div>
+      <div><dt>Jogadores das leituras vinculados</dt><dd>${fmtI(rOk)} <small class="muted">de ${fmtI(rTot)}</small></dd></div>
       <div><dt>Sugestões para conferir</dt><dd>${fmtI(sug.length)}</dd></div>
       <div><dt>Confirmadas à mão</dt><dd>${fmtI(INT_SRC.links.filter((l) => l.status === 'linked').length)}</dd></div></dl>`;
     const table = shown.length ? `<div class="table-scroll"><table class="it-table it-cards it-lk-table">
@@ -8783,25 +8783,25 @@
     const freeM = L.mFree.slice().sort((a, b) => a.game_name.localeCompare(b.game_name, 'pt-BR'));
     const charOpts = freeM.length && !off ? intCharOpts() : [];
     const free = freeM.length ? `<h2>Membros sem personagem achado <small class="muted">(${freeM.length})</small></h2>
-      <p class="muted small">Podem ser personagens secundários, nicks bem diferentes do jogo ou quem não veio no dump. Digite o nome do personagem para ligar.</p>
+      <p class="muted small">Podem ser personagens secundários, nicks bem diferentes do jogo ou quem não veio no dump. Digite o nome do personagem para vincular.</p>
       ${off ? '' : `<datalist id="it-dl-chars">${charOpts.map((o) => `<option value="${esc(o.label)}"></option>`).join('')}</datalist>`}
       <div class="table-scroll"><table class="it-table it-cards it-lk-free">
       <thead><tr><th scope="col">Membro</th><th scope="col">Atributos no perfil</th><th scope="col">Personagem no dump</th></tr></thead>
       <tbody>${freeM.map((m) => `<tr>
         <th scope="row" class="it-card-head">${m.char_class ? classTag(m.char_class) : ''} <b>${esc(m.game_name)}</b>${m.alias ? ` <small class="muted">(${esc(m.alias)})</small>` : ''}</th>
         <td class="it-card-wide small muted">${intAttrLine(m) || 'sem atributos'}</td>
-        <td class="it-card-wide">${off ? '<span class="muted small">—</span>' : `<form class="it-lk-form" data-lnfree="${esc(m.id)}"><label class="it-lk-who"><span class="sr">Personagem de ${esc(m.game_name)}</span><input name="who" list="it-dl-chars" placeholder="Nome do personagem…" autocomplete="off"></label><button type="submit" class="btn small">Ligar</button></form>`}</td></tr>`).join('')}</tbody></table></div>` : '';
+        <td class="it-card-wide">${off ? '<span class="muted small">—</span>' : `<form class="it-lk-form" data-lnfree="${esc(m.id)}"><label class="it-lk-who"><span class="sr">Personagem de ${esc(m.game_name)}</span><input name="who" list="it-dl-chars" placeholder="Nome do personagem…" autocomplete="off"></label><button type="submit" class="btn small">Vincular</button></form>`}</td></tr>`).join('')}</tbody></table></div>` : '';
     const scans = L.scans.length ? `<div class="table-scroll"><table class="it-table it-cards it-lk-scans">
-      <thead><tr><th scope="col">Clã da leitura</th><th scope="col">Leitura</th><th scope="col" class="num">Jogadores</th><th scope="col" class="num">Ligados</th><th scope="col">Clã no dump</th></tr></thead>
+      <thead><tr><th scope="col">Clã da leitura</th><th scope="col">Leitura</th><th scope="col" class="num">Jogadores</th><th scope="col" class="num">Vinculados</th><th scope="col">Clã no dump</th></tr></thead>
       <tbody>${L.scans.slice().sort((a, b) => a.sc.clan_name.localeCompare(b.sc.clan_name, 'pt-BR')).map((x) => `<tr>
         <th scope="row" class="it-card-head">${esc(x.sc.clan_name)}</th>
         <td data-l="Leitura">${intDmy(x.sc.scanned_on)}</td>
         <td class="num" data-l="Jogadores">${fmtI(x.n)}</td>
-        <td class="num" data-l="Ligados">${fmtI(x.linked)}</td>
+        <td class="num" data-l="Vinculados">${fmtI(x.linked)}</td>
         <td data-l="Clã no dump" class="it-card-wide">${x.clans.length ? x.clans.map((cl) => `${esc(intClanText(cl.sid, cl.cid, cl.name))} <small class="muted">${esc(intServer(cl.sid)?.name || '')}</small>`).join(', ')
           : `<span class="it-res-low">não achado</span> <small class="muted">Dê ao clã o codinome “${esc(x.sc.clan_name)}” na aba Clãs</small>`}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted small">Nenhuma leitura de Clãs rivais importada.</p>';
     return `<section class="it-sec">
-      <p class="muted small">Os dumps identificam o personagem pelo ID do jogo; o perfil dos membros e as leituras de Clãs rivais só têm o nome. Quando o nome bate no mesmo clã, a ligação é feita sozinha. Os casos duvidosos aparecem aqui para você confirmar. Com a ligação, a ficha do personagem mostra Armadura, Perfurar Armadura, Potência e Resistência, valendo o valor mais recente.</p>
+      <p class="muted small">Os dumps identificam o personagem pelo ID do jogo; o perfil dos membros e as leituras de Clãs rivais só têm o nome. Quando o nome bate no mesmo clã, o vínculo é feito sozinho. Os casos duvidosos aparecem aqui para você confirmar. Com o vínculo, a ficha do personagem mostra Armadura, Perfurar Armadura, Potência e Resistência, valendo o valor mais recente.</p>
       ${INT_SRC.linksOff ? '<p class="small it-old-note">Para confirmar ou descartar sugestões, o administrador do site precisa rodar o arquivo <code>supabase/inteligencia_ligacoes.sql</code> no banco de dados.</p>' : ''}
       ${kpi}
       <div class="it-lk-sugbox"><h2>Sugestões para conferir</h2>${bulk}${table}</div>${free}
@@ -8814,7 +8814,7 @@
   const INT_EDIT_F = [['resonance', 'Ressonância'], ['paragon', 'Paragon'], ['combat', 'Taxa de combate'], ['armor', 'Armadura'], ['armor_pen', 'Perfurar Armadura'], ['potency', 'Potência'], ['resistance', 'Resistência']];
   const INT_EDIT_LABEL = { ...Object.fromEntries(INT_EDIT_F), note: 'Observação' };
   const intWhen = (iso) => (iso ? new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', ' às') : '—');
-  async function openIntelChar(key) {
+  async function openIntelChar(key, opt = {}) {
     const snaps = INT_DATA.snapshots.filter((s) => s.complete).sort((a, b) => a.captured_on.localeCompare(b.captured_on) || a.id - b.id);
     const lists = await Promise.all(snaps.map((s) => intChars(s.id)));
     const rows = snaps.map((s, i) => ({ s, c: lists[i].find((x) => x.char_key === key && intReal(x)) || lists[i].find((x) => x.char_key === key) })).filter((r) => r.c);
@@ -8827,25 +8827,37 @@
     const attrs = intAttrs(key);
     const names = [...new Set(rows.map((r) => r.c.name).filter((n) => n && n !== c.name))];
     const clan = c.clan_id ? intClan(sid, c.clan_id) : null;
-    const mark = (from) => (from ? ' <small class="it-ed-tag" title="Informado à mão">✎ editado</small>' : '');
-    const val = (v, edited) => `${fmtI(v)}${mark(edited && v != null)}`;
+    const mark = (from) => (from ? '<small class="it-ed-tag" title="Informado à mão">✎</small> ' : '');
+    const val = (v, edited) => `${mark(edited && v != null)}${fmtI(v)}`;
     const item = (dt, dd) => `<div><dt>${dt}</dt><dd>${dd}</dd></div>`;
     const resEdited = c.res_src === 'edit';
-    const resNote = c.res_low ? ` <small class="it-res-low">no dump de ${intDm(c.res_day)}: ${fmtI(c.res_now)}</small>` : '';
-    const summary = `<dl class="it-kpis it-char-kpis">
-      ${item('Ressonância', `${val(c.resonance, resEdited)}${resNote}`)}
-      ${item('Paragon', val(c.paragon, c.par_now == null && ed?.paragon != null))}
-      ${item('Taxa de combate', val(c.combat, c.combat_now == null && ed?.combat != null))}
-      ${item('Nível', fmtI(c.level))}
-      ${INT_ATTR.map(([f, l]) => { const b = attrs[f].best; if (!b) return item(l, '<span class="muted">—</span>');
-        const tip = attrs[f].all.map((o) => `${INT_SRC_NAME[o.src]}: ${fmtI(o.v)}${o.seen ? ` (${intAtDm(o.seen)})` : ''}`).join(' · ');
-        return item(l, `${fmtI(b.v)}${b.src === 'edit' ? mark(true) : ''}<small class="it-src" title="${esc(`Vale o mais recente. ${tip}`)}">${b.src === 'edit' ? '' : `${INT_SRC_NAME[b.src]}${b.seen ? ' · ' : ''}`}${intAtDm(b.seen)}${attrs[f].all.length > 1 ? ` · +${attrs[f].all.length - 1}` : ''}</small>`); }).join('')}
-      ${item('Último acesso', c.last_seen ? `${intSeen(c.last_seen)}<small class="muted"> ${intDm(c.last_seen.slice(0, 10))}</small>` : '—')}
-    </dl>`;
-    const pvpBox = pvp ? `<p class="small it-char-pvp">PvP no dump de ${intDmy(pvp.s.captured_on)}: <b>${fmtI(pvp.c.pvp_points)} pontos</b> ${intTier(pvp.c.pvp_tier)} · ${pvp.c.pvp_position}º ${esc(INT_CLS_GAME[pvp.c.pvp_class] || '')}${pvp.c.pvp_winrate != null ? ` · ${String(pvp.c.pvp_winrate).replace('.', ',')}% de vitórias` : ''}</p>` : '<p class="small muted it-char-pvp">Não apareceu no ranking PvP carregado em nenhum dump.</p>';
+    const resNote = c.res_low ? `<small class="it-res-low">no dump de ${intDm(c.res_day)}: ${fmtI(c.res_now)}</small>` : '';
+    // Atributos: quando todos vêm da mesma fonte e data, a origem aparece uma vez só, embaixo da lista
+    const bests = INT_ATTR.map(([f]) => attrs[f].best).filter(Boolean);
+    const srcKeys = new Set(bests.filter((b) => b.src !== 'edit').map((b) => `${b.src}|${b.seen || ''}`));
+    const oneSrc = srcKeys.size <= 1;
+    const one = bests.find((b) => b.src !== 'edit');
+    const attrItem = ([f, l]) => { const b = attrs[f].best; if (!b) return item(l, '<span class="muted">—</span>');
+      const tip = attrs[f].all.map((o) => `${INT_SRC_NAME[o.src]}: ${fmtI(o.v)}${o.seen ? ` (${intAtDm(o.seen)})` : ''}`).join(' · ');
+      const src = b.src === 'edit' || oneSrc ? '' : `<small class="it-src">${b.src === 'member' ? 'perfil' : 'rivais'}${b.seen ? ` · ${intAtDm(b.seen)}` : ''}</small>`;
+      return item(l, `${src}${b.src === 'edit' ? mark(true) : ''}<span title="${esc(`Vale o mais recente. ${tip}`)}">${fmtI(b.v)}</span>`); };
+    const srcLine = !bests.length ? '<p class="it-cs-src">Sem Armadura, Perfurar Armadura, Potência e Resistência. Vincule a um membro ou a um jogador de Clãs rivais, ou preencha em Editar.</p>'
+      : oneSrc && one ? `<p class="it-cs-src">Atributos ${one.src === 'rival' ? 'da' : 'do'} ${INT_SRC_NAME[one.src]}${one.seen ? ` de ${intAtDm(one.seen)}` : ''}${bests.some((b) => b.src === 'edit') ? ' e editados à mão (✎)' : ''}.</p>` : '';
+    const summary = `<dl class="it-ch-list">
+        ${item('Ressonância', `${resNote}${val(c.resonance, resEdited)}`)}
+        ${item('Paragon', val(c.paragon, c.par_now == null && ed?.paragon != null))}
+        ${item('Taxa de combate', val(c.combat, c.combat_now == null && ed?.combat != null))}
+        ${item('Nível', fmtI(c.level))}
+        <hr>
+        ${item('Pontos PvP', pvp ? `${intTier(pvp.c.pvp_tier)}<span title="Ranking PvP do dump de ${intDmy(pvp.s.captured_on)}">${fmtI(pvp.c.pvp_points)}</span>` : '<span class="muted">—</span>')}
+        ${item('Taxa de vitórias', pvp?.c.pvp_winrate != null ? `${String(pvp.c.pvp_winrate).replace('.', ',')}%` : '<span class="muted">—</span>')}
+        ${item('Posição na classe', pvp?.c.pvp_position ? `${pvp.c.pvp_position}º <small class="muted">${esc(INT_CLS_GAME[pvp.c.pvp_class] || '')}</small>` : '<span class="muted">—</span>')}
+        <hr>
+        ${INT_ATTR.map(attrItem).join('')}
+      </dl>${srcLine}`;
     const many = new Set(rows.map((r) => r.s.server_id)).size > 1;
     const table = `<div class="table-scroll it-dlg-scroll"><table class="it-table it-char-dumps">
-      <thead><tr><th scope="col">Dump</th><th scope="col">Nome</th><th scope="col">Clã</th><th scope="col">Classe</th><th scope="col" class="num">Nível</th><th scope="col" class="num">Paragon</th><th scope="col" class="num">Ressonância</th><th scope="col" class="num">Taxa de combate</th><th scope="col" class="num">PvP</th><th scope="col">Último acesso</th></tr></thead>
+      <thead><tr><th scope="col">Dump</th><th scope="col">Nome</th><th scope="col">Clã</th><th scope="col">Classe</th><th scope="col" class="num">Nível</th><th scope="col" class="num">Paragon</th><th scope="col" class="num">Ressonância</th><th scope="col" class="num">Combate</th><th scope="col" class="num">PvP</th><th scope="col">Acesso</th></tr></thead>
       <tbody>${rows.slice().reverse().map(({ s, c: x }) => `<tr><th scope="row">${intDmy(s.captured_on)}${many ? ` <span class="it-srv">${esc(intServer(s.server_id)?.name || '')}</span>` : ''}</th><td>${esc(x.name)}</td>
         <td>${x.clan_id ? esc(intClanText(s.server_id, x.clan_id, x.clan_name)) : '<span class="muted">sem clã</span>'}</td><td>${esc(INT_CLS_GAME[x.class] || '—')}</td>
         <td class="num">${fmtI(x.level)}</td><td class="num">${fmtI(x.par_now)}</td><td class="num">${fmtI(x.res_now)}</td><td class="num">${fmtI(x.combat_now)}</td>
@@ -8856,22 +8868,50 @@
       : `<form id="it-char-form" class="it-char-form">
         <div class="it-char-grid">${INT_EDIT_F.map(([f, l]) => `<label><span>${l}</span><input type="number" name="${f}" min="0" step="1" inputmode="numeric" value="${ed?.[f] ?? ''}" placeholder="${f in dumpOf ? (dumpOf[f] != null ? `dump: ${fmtI(dumpOf[f])}` : 'não veio no dump') : intPh(f)}"></label>`).join('')}</div>
         <label class="it-char-note"><span>Observação</span><textarea name="note" rows="2" maxlength="500" placeholder="Ex.: tira as gemas para jogar PvP">${esc(ed?.note || '')}</textarea></label>
-        <div class="row end"><span class="muted small it-char-who">${ed ? `Editado por ${esc(ed.updated_by_name || 'staff')} em ${intWhen(ed.updated_at)}` : ''}</span><button type="submit" class="btn primary">Salvar complementos</button></div>
+        <div class="row end"><button type="submit" class="btn primary">Salvar ficha</button></div>
       </form>`;
     const fmtV = (f, v) => (v == null || v === '' ? 'vazio' : f === 'note' ? `“${esc(String(v))}”` : fmtI(Number(v)));
     const logHtml = log.length ? `<details class="it-char-log"><summary>Histórico de edições (${log.length})</summary><ul>${log.map((l) => `<li><small class="muted">${intWhen(l.changed_at)} · ${esc(l.changed_by_name || 'staff')}</small> ${Object.entries(l.changes || {}).map(([f, [a, b]]) => `${esc(INT_EDIT_LABEL[f] || f)}: ${fmtV(f, a)} → ${fmtV(f, b)}`).join('; ')}</li>`).join('')}</ul></details>` : '';
-    openDialog(`<div class="stack it-dlg it-chardlg">
-      <h2>${intClsTag(c.class)} ${esc(c.name)}</h2>
-      <p class="muted small" style="margin:0">${esc(intServer(sid)?.name || '')} · ${clan ? intClanLabel(clan, { noOld: true }) : c.clan_id ? esc(c.clan_name || '?') : 'sem clã'} · ${esc(INT_CLS_GAME[c.class] || '')}${names.length ? ` · antes: ${names.map(esc).join(', ')}` : ''}</p>
-      ${summary}${pvpBox}
-      ${ed?.note ? `<p class="small it-char-obs"><b>Observação:</b> ${esc(ed.note)}</p>` : ''}
-      <h3>Ligações</h3>${intLinkBox(key)}
-      <h3>Em cada dump</h3>${table}
-      <h3>Completar a ficha</h3>
-      <p class="muted small" style="margin:0">Os dados dos dumps não mudam. O que você preencher completa o que o dump não trouxe: Paragon e taxa de combate só valem quando o dump vem sem eles, e a Ressonância vale quando o dump traz bem menos (gemas tiradas). Em Armadura, Perfurar Armadura, Potência e Resistência vale o valor mais recente entre o que você preencher, o perfil do membro e a leitura de Clãs rivais.</p>
-      ${form}${logHtml}
-      <div class="row end"><button type="button" class="btn ghost" data-close>Fechar</button></div></div>`, (d) => {
-      intLinkBind(d, () => { if (INT.tab === 'ligacoes') intRedraw(); openIntelChar(key); });
+    const ago = c.last_seen ? intSeen(c.last_seen) : '';
+    const seen = ago && ago !== '—' ? ` · último acesso ${/^\d/.test(ago) ? `há ${ago}` : ago} (${intDm(c.last_seen.slice(0, 10))})` : '';
+    const view = opt.view || 'main';
+    const pane = (id, title, body) => `<section class="it-ch-pane" data-pane="${id}"${view === id ? '' : ' hidden'}>
+        <div class="it-ch-pane-head"><h3>${title}</h3><button type="button" class="it-ch-back" data-chview="main">← Voltar à ficha</button></div>${body}</section>`;
+    const tool = (id, label, icon) => `<button type="button" class="it-ch-tool" data-chview="${id}" aria-label="${label}" title="${label}" aria-pressed="${view === id}">${icon}</button>`;
+    const clsName = INT_CLS_GAME[c.class] || '';
+    openDialog(`<div class="it-dlg it-chardlg">
+      <header class="it-ch-top">
+        <figure class="it-ch-cls">${INT_CLS_IMG[c.class] ? `<img src="img/classes/${INT_CLS_IMG[c.class]}" alt="" width="96" height="96">` : ''}<span class="it-ch-cls-tag">${intClsTag(c.class)}</span><figcaption>${esc(clsName || 'Classe ?')}</figcaption></figure>
+        <div class="it-ch-id">
+          <h2>${esc(c.name)}</h2>
+          <p>${esc(intServer(sid)?.name || '')} · ${clan ? intClanLabel(clan, { noOld: true }) : c.clan_id ? esc(c.clan_name || '?') : 'sem clã'}</p>
+          ${seen ? `<p class="muted small">${seen.replace(/^ · /, '').replace(/^./, (x) => x.toUpperCase())}</p>` : ''}
+          ${names.length ? `<p class="muted small">Antes: ${names.map(esc).join(', ')}</p>` : ''}
+        </div>
+        <div class="it-ch-tools">
+          ${tool('hist', 'Histórico nos dumps', '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>')}
+          ${tool('link', 'Vínculos', '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 20V4M8 4 4 8M8 4l4 4M16 4v16M16 20l-4-4M16 20l4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>')}
+          <button type="button" class="btn small it-ch-edit" data-chview="edit" aria-pressed="${view === 'edit'}"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg> Editar</button>
+        </div>
+      </header>
+      <section class="it-ch-pane" data-pane="main"${view === 'main' ? '' : ' hidden'}>
+        ${summary}
+        ${ed?.note ? `<p class="small it-char-obs"><b>Observação:</b> ${esc(ed.note)}</p>` : ''}
+      </section>
+      ${pane('hist', 'Histórico nos dumps', table)}
+      ${pane('link', 'Vínculos', intLinkBox(key))}
+      ${pane('edit', 'Editar ficha', `<p class="muted small it-ch-help">O dump não muda; preencha só o que faltar. Paragon e taxa de combate valem quando o dump vem sem eles, e a Ressonância quando o dump traz bem menos (gemas tiradas). Nos quatro atributos vale o valor mais recente.${ed ? ` Última edição: ${esc(ed.updated_by_name || 'staff')}, ${intWhen(ed.updated_at)}.` : ''}</p>${form}${logHtml}`)}
+      </div>`, (d) => {
+      $('.it-ch-cls img', d)?.addEventListener('error', (e) => { e.currentTarget.remove(); d.querySelector('.it-ch-cls')?.classList.add('no-img'); });
+      if (!$('.it-ch-cls img', d)) d.querySelector('.it-ch-cls')?.classList.add('no-img');
+      const show = (v) => {
+        d.querySelectorAll('[data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== v; });
+        d.querySelectorAll('.it-ch-tools [data-chview]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.chview === v)));
+      };
+      d.querySelectorAll('[data-chview]').forEach((b) => b.addEventListener('click', () => {
+        const v = b.dataset.chview; show(b.closest('.it-ch-tools') && b.getAttribute('aria-pressed') === 'true' ? 'main' : v);
+      }));
+      intLinkBind(d, () => { if (INT.tab === 'ligacoes') intRedraw(); openIntelChar(key, { view: 'link' }); });
       $('#it-char-form', d)?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const fd = new FormData(e.currentTarget);
@@ -8884,13 +8924,15 @@
           const fresh = await api.intelCharEdit(key);
           INT_DATA.edits = (INT_DATA.edits || []).filter((x) => x.char_key !== key).concat(fresh ? [fresh] : []);
           await intLoadClans();
-          toast('Ficha salva'); intRedraw(); openIntelChar(key);
+          toast('Ficha salva'); intRedraw(); openIntelChar(key, { view: 'edit' });
         } catch (err) { btn.disabled = false; fail(err); }
       });
     });
   }
 
   // ----- Ranking PvP: os rankings por classe do jogo, dos dois servidores, numa lista só -----
+  // Imagem de cada classe na ficha (img/classes); sem a imagem, aparece a sigla da classe
+  const INT_CLS_IMG = { 1: 'arcanista.webp', 2: 'barbaro.webp', 3: 'monge.webp', 4: 'cacador-de-demonios.webp', 5: 'cruzado.webp', 6: 'necromante.webp', 7: 'cavaleiro-sangrento.webp', 8: 'tempestario.webp', 9: 'druida.webp', 10: 'bruxo.webp' };
   const INT_CLS_GAME = { 1: 'Arcanista', 2: 'Bárbaro', 3: 'Monge', 4: 'Caçador de Demônios', 5: 'Cruzado', 6: 'Necromante', 7: 'Cavaleiro Sangrento', 8: 'Tempestário', 9: 'Druida', 10: 'Bruxo' };
   function intPvpList() {
     const out = [];

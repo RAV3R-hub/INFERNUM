@@ -2816,6 +2816,50 @@ body.route-panel #app .it-vs-swap { align-self: center; min-height: 44px; }
 .it-char-who { margin-right: auto; }
 .it-char-log summary { cursor: pointer; color: var(--muted); font-size: .85rem; }
 .it-char-log ul { margin: 6px 0 0; padding-left: 18px; font-size: .85rem; display: grid; gap: 4px; }
+/* Ficha: imagem da classe, atributos em lista e ícones para histórico, vínculos e edição */
+.dialog:has(.it-chardlg) { width: min(680px, calc(100vw - 32px)); }
+.it-chardlg { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.it-ch-top { display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; gap: 18px; align-items: start; padding-right: 40px; }
+.it-ch-cls { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.it-ch-cls img { width: 104px; height: 104px; object-fit: contain; padding: 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--panel-2); }
+.it-ch-cls:not(.no-img) .it-ch-cls-tag { display: none; }
+.it-ch-cls.no-img .it-ch-cls-tag { width: 104px; height: 104px; display: grid; place-items: center; background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; }
+.it-ch-cls.no-img .it-ch-cls-tag > * { font-size: 1rem; padding: 3px 10px; }
+.it-ch-cls figcaption { font-size: .8rem; color: var(--muted); text-align: center; line-height: 1.25; }
+.it-ch-id { min-width: 0; padding-top: 4px; }
+.it-ch-id h2 { margin: 0; padding-right: 0; overflow-wrap: anywhere; }
+.it-ch-id p { margin: 3px 0 0; }
+.it-ch-id .it-char-pvp { margin-top: 8px; display: block; line-height: 1.7; }
+.it-ch-tools { display: flex; gap: 6px; align-items: center; }
+.it-ch-tool { width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; }
+.it-ch-tool:hover { color: var(--text); background: var(--panel-2); }
+.it-ch-tool[aria-pressed="true"], .it-ch-edit[aria-pressed="true"] { color: var(--gold); border-color: var(--gold); }
+.it-ch-edit { display: inline-flex; align-items: center; gap: 6px; }
+.it-ch-list { margin: 0; background: var(--panel-2); border-radius: 10px; padding: 2px 16px; }
+.it-ch-list > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+.it-ch-list > div:last-child { border-bottom: 0; }
+.it-ch-list hr { margin: 0; border: 0; height: 8px; }
+.it-ch-list dt { color: var(--muted); font-size: .9rem; margin: 0; }
+.it-ch-list dd { margin: 0; display: flex; align-items: baseline; gap: 8px; font-weight: 700; font-size: 1.05rem; font-variant-numeric: tabular-nums; text-align: right; }
+.it-ch-list dd small { font-weight: 400; font-size: .72rem; }
+.it-ch-list dd .it-src { display: inline; }
+.it-ch-list dd > span[title] { cursor: help; }
+.it-cs-src { margin: 8px 0 0; font-size: .75rem; color: var(--muted); }
+.it-char-pvp { margin: 0; }
+.it-ch-pane-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.it-ch-pane-head h3 { margin: 0; }
+.it-ch-back { background: none; border: 0; padding: 4px 0; color: var(--muted); cursor: pointer; font-size: .85rem; }
+.it-ch-back:hover { color: var(--gold); }
+.it-ch-help { margin: 0 0 10px; }
+.it-lk-hand > summary { cursor: pointer; color: var(--muted); font-size: .82rem; width: max-content; }
+.it-lk-hand[open] > summary { margin-bottom: 8px; }
+@media (max-width: 640px) {
+  .it-ch-top { grid-template-columns: 76px minmax(0, 1fr); gap: 12px 14px; padding-right: 32px; }
+  .it-ch-cls img, .it-ch-cls.no-img .it-ch-cls-tag { width: 76px; height: 76px; }
+  .it-ch-tools { grid-column: 1 / -1; }
+  .it-ch-edit { margin-left: auto; }
+  .it-ch-list { padding: 2px 12px; }
+}
 @media (max-width: 640px) {
   .it-char-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .it-char-form .row .btn { width: 100%; }
@@ -2824,7 +2868,7 @@ body.route-panel #app .it-vs-swap { align-self: center; min-height: 44px; }
 /* Inteligência › ligações com membros e Clãs rivais */
 .it-src { display: block; font-size: .7rem; font-weight: 400; color: var(--muted); }
 .it-lk { display: grid; gap: 8px; }
-.it-lk-row { display: grid; grid-template-columns: 130px 1fr; gap: 10px; align-items: baseline; font-size: .9rem; }
+.it-lk-row { display: grid; grid-template-columns: 90px 1fr; gap: 10px; align-items: baseline; font-size: .9rem; }
 .it-lk-k { color: var(--muted); font-size: .8rem; }
 .it-lk-v { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
 .it-lk-attrs { flex-basis: 100%; }
