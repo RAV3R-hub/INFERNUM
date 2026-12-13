@@ -8625,7 +8625,7 @@
     openDialog(`<div class="stack"><h2>Histórico no ${esc(intServer(sid)?.name || '')}</h2>
       <p class="muted small" style="margin:0">Em qual clã o personagem estava em cada dump. Ele é reconhecido mesmo se trocou de nome.</p>
       ${intHistCard(sid, key, snaps, all, await intHistFar(sid))}
-      <div class="row end"><button type="button" class="btn" id="it-char-full">Ver dados completos</button><button type="button" class="btn ghost" data-close>Fechar</button></div></div>`,
+      <div class="row end"><button type="button" class="btn" id="it-char-full">Perfil</button><button type="button" class="btn ghost" data-close>Fechar</button></div></div>`,
       (d) => $('#it-char-full', d).addEventListener('click', () => openIntelChar(key)));
   }
 
