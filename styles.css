@@ -2764,3 +2764,8 @@ body.route-panel #app .it-vs-swap { align-self: center; min-height: 44px; }
 .rs-row { display: flex; gap: 12px; flex-wrap: wrap; }
 .rs-field { display: flex; flex-direction: column; gap: 4px; flex: 1 1 240px; }
 .rs-field.rs-until { flex: 0 1 180px; }
+
+/* Inteligência: clã que não veio no dump mais recente (últimos dados conhecidos) */
+.it-clan .it-old, .it-table th .it-old, .it-side .it-old, .it-old { color: var(--gold); font-size: .74rem; font-weight: 600; letter-spacing: 0; text-transform: none; white-space: nowrap; }
+.it-old-note { margin: 4px 0 6px; color: var(--gold); }
+.it-mv-note { margin: 0; max-width: none; overflow-wrap: anywhere; }
