@@ -2791,3 +2791,4 @@ body.route-panel #app .it-vs-swap { align-self: center; min-height: 44px; }
   .it-rank.it-cards tr { gap: 4px 10px; }
   .it-rk-more .btn { width: 100%; }
 }
+.it-res-low { color: var(--no-text); font-size: .72rem; font-weight: 600; white-space: nowrap; cursor: help; }

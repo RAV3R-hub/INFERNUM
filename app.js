@@ -772,6 +772,8 @@
             if (rnd() < 0.04) c.class = 1 + Math.floor(rnd() * 10); // trocou de classe depois de entrar no ranking
           });
         });
+        // Alguns dos melhores no PvP tiraram as gemas: a Ressonância do dump novo cai muito
+        I.chars[snap.id].filter((c) => c.pvp_position && c.pvp_position <= 3 && c.clan_id).slice(0, 4).forEach((c) => { c.resonance = [0, 105, 255, 1000][Math.floor(rnd() * 4)]; });
       });
       [[1, '꧁Ⓡ𝔢𝔦𝔫𝔬꧂', 'Reino'], [1, '† ΛЯCΛ †', 'Arca'], [1, '么LOBOS么', 'Lobos'], [2, '么KAOS么', 'Kaos'], [2, '༺ŞØĿ༻', 'Sol']]
         .forEach(([sid, name, alias]) => I.aliases.push({ id: db.nextId++, server_id: sid, clan_id: clanIds[`${sid}:${name}`], alias }));
@@ -7742,9 +7744,36 @@
     });
     return out;
   }
+  // Ressonância máxima: alguns jogadores tiram as gemas por um tempo (para o PvP, por exemplo). Em cada dump, o personagem
+  // vale a maior Ressonância registrada até aquela data, em qualquer servidor. A lida no dump fica em res_now.
+  const INT_RES_LOW = 0.8; // abaixo de 80% da máxima, a queda aparece nas listas
+  async function intApplyMax() {
+    const snaps = INT_DATA.snapshots.filter((s) => s.complete).sort((a, b) => a.captured_on.localeCompare(b.captured_on) || a.id - b.id);
+    const lists = await Promise.all(snaps.map((s) => intChars(s.id)));
+    const best = {};
+    snaps.forEach((s, i) => {
+      // o mesmo dia pode ter dumps dos dois servidores: primeiro registra todos, depois aplica
+      lists[i].forEach((c) => {
+        if (c.res_now === undefined) c.res_now = c.resonance ?? null;
+        const b = best[c.char_key];
+        if (c.res_now > 0 && (!b || c.res_now > b.v)) best[c.char_key] = { v: c.res_now, day: s.captured_on };
+      });
+      lists[i].forEach((c) => {
+        const b = best[c.char_key];
+        c.resonance = b ? Math.max(b.v, c.res_now || 0) : c.res_now;
+        c.res_low = !!(b && c.res_now != null && c.res_now < b.v * INT_RES_LOW);
+        c.res_max_day = c.res_low ? b.day : null;
+        c.res_day = s.captured_on;
+      });
+    });
+  }
   async function intLoadClans() {
+    await intApplyMax();
     INT_CLANS = (await Promise.all(INT_DATA.servers.map(intLoadServer))).flat();
   }
+  // Ressonância de um personagem: a máxima, e a queda quando o dump trouxe bem menos
+  const intResLow = (c) => (c?.res_low ? ` <small class="it-res-low" title="No dump de ${intDmy(c.res_day)} estava com ${fmtI(c.res_now)}. A maior registrada é de ${intDmy(c.res_max_day)}.">↓${fmtI(c.res_now)}</small>` : '');
+  const intRes = (c) => `${fmtI(c?.resonance)}${intResLow(c)}`;
   const intOldTag = (c) => (c?.old ? `<small class="it-old" title="Este clã não veio no dump mais recente. Estes são os últimos dados conhecidos.">dados de ${intDm(c.snap.captured_on)}</small>` : '');
   const intClan = (sid, cid) => INT_CLANS.find((c) => c.sid === sid && c.cid === cid);
   const intClanName = (sid, cid, fallback) => intAlias(sid, cid) || intClan(sid, cid)?.name || fallback || '(clã sem nome)';
@@ -7975,7 +8004,7 @@
         <label class="it-search"><span class="sr">Buscar clã</span><input type="search" id="it-q" placeholder="Buscar por nome ou codinome" value="${esc(INT.q)}"></label>
         <select id="it-ally" class="inline" aria-label="Filtrar por aliança"><option value="">Todas as alianças</option><option value="none" ${INT.ally === 'none' ? 'selected' : ''}>Sem aliança</option>${INT_DATA.alliances.map((a) => `<option value="${a.id}" ${String(a.id) === INT.ally ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select>
       </div>
-      <p class="muted small it-count">${rows.length} ${rows.length === 1 ? 'clã' : 'clãs'}. Dê um <b>codinome</b> aos clãs com símbolos no nome: todas as buscas da Inteligência encontram o clã por ele.${rows.some((r) => r.c.old) ? ' Clãs com a etiqueta “dados de…” não vieram no dump mais recente: aparecem com os últimos dados conhecidos.' : ''}</p>
+      <p class="muted small it-count">${rows.length} ${rows.length === 1 ? 'clã' : 'clãs'}. Dê um <b>codinome</b> aos clãs com símbolos no nome: todas as buscas da Inteligência encontram o clã por ele. A Ressonância de cada personagem é a maior já registrada nos dumps, para não contar quem tirou as gemas por um tempo.${rows.some((r) => r.c.old) ? ' Clãs com a etiqueta “dados de…” não vieram no dump mais recente: aparecem com os últimos dados conhecidos.' : ''}</p>
       ${rows.length ? `<div class="table-scroll"><table class="it-table it-clans it-cards">
         <thead><tr><th scope="col">Clã</th><th scope="col">Servidor</th><th scope="col" class="num">Membros</th><th scope="col" class="num">Ressonância somada</th><th scope="col" class="num">Média</th><th scope="col" class="num">Média top 10</th><th scope="col" class="num">Ativos (7 dias)</th><th scope="col">Aliança</th><th scope="col"><span class="sr">Codinome</span></th></tr></thead>
         <tbody>${rows.map(({ c, st }) => { const nm = intClanText(c.sid, c.cid, c.name); const has = !!intAlias(c.sid, c.cid); return `<tr${intIsUs(c) ? ' class="it-us-row"' : ''}>
@@ -8309,7 +8338,7 @@
         <thead><tr><th scope="col">Personagem</th><th scope="col" class="num">Ressonância</th><th scope="col">Estava em</th><th scope="col"><span class="sr">para</span></th><th scope="col">Agora em</th></tr></thead>
         <tbody>${shown.slice(0, LIM).map((m) => { const c = m.b || m.a; const renamed = m.a && m.b && m.a.name !== m.b.name; return `<tr class="it-mv-${m.type}">
           <th scope="row" class="it-card-head">${intClsTag(c.class)} <button type="button" class="it-link it-char" data-it-hist="${esc(c.char_key)}">${esc(c.name)}</button>${renamed ? `<small class="muted it-was">antes: ${esc(m.a.name)}</small>` : ''}</th>
-          <td class="num" data-l="Ressonância">${fmtI(c.resonance)}</td><td data-l="Estava em">${m.a ? placeCell(m.a) : '<span class="muted">novo no dump</span>'}</td><td class="it-arrow" aria-hidden="true">→</td>
+          <td class="num" data-l="Ressonância">${intRes(c)}</td><td data-l="Estava em">${m.a ? placeCell(m.a) : '<span class="muted">novo no dump</span>'}</td><td class="it-arrow" aria-hidden="true">→</td>
           <td data-l="Agora em">${m.b ? placeCell(m.b) : '<span class="muted">não aparece no dump novo</span>'}</td></tr>`; }).join('')}</tbody></table></div>
         ${shown.length > LIM ? `<p class="muted small">Mostrando os ${LIM} de maior Ressonância, de ${shown.length}. Use a busca ou os filtros para achar os outros.</p>` : ''}` : '<div class="card empty">Nenhuma movimentação com esses filtros.</div>'}
       <div class="it-sec it-hist-search"><h2>Histórico de um personagem</h2>
@@ -8350,7 +8379,7 @@
       const steps = [...snaps.map((s, i) => ({ s, c: all[i].find((x) => x.char_key === k) })), ...away]
         .sort((a, b) => a.s.captured_on.localeCompare(b.s.captured_on) || (Date.parse(a.c?.last_seen || '') || 0) - (Date.parse(b.c?.last_seen || '') || 0));
       const last = steps.filter((x) => x.c).slice(-1)[0].c;
-      return `<div class="card it-hist"><b>${intClsTag(last.class)} ${esc(last.name)}</b> <span class="muted small">Ressonância ${fmtI(last.resonance)}</span>
+      return `<div class="card it-hist"><b>${intClsTag(last.class)} ${esc(last.name)}</b> <span class="muted small">Ressonância ${fmtI(last.resonance)}${last.res_low ? `, mas no dump de ${intDmy(last.res_day)} estava com ${fmtI(last.res_now)}` : ''}</span>
         <ol class="it-steps">${steps.map(({ s, c }) => `<li><small>${intDmy(s.captured_on)}${away.length ? ` · ${esc(intServer(s.server_id)?.name || '')}` : ''}</small>${!c ? '<span class="muted">não aparece</span>' : c.clan_id ? `<b>${esc(intAlias(s.server_id, c.clan_id) || c.clan_name || '?')}</b>${c.name !== last.name ? `<small class="muted">como ${esc(c.name)}</small>` : ''}` : '<span class="muted">sem clã</span>'}</li>`).join('')}</ol></div>`;
     }
   }
@@ -8400,7 +8429,7 @@
       <div class="it-tools">
         <label class="it-search it-rk-search"><span class="sr">Buscar no ranking</span><input type="search" id="it-rkq" placeholder="Buscar por personagem, clã, servidor, aliança ou classe" value="${esc(INT.rkQ)}"></label>
       </div>
-      <p class="muted small it-count">${count} ${INT.rkQ ? "A posição é dentro da busca, pela pontuação" : "A posição é pela pontuação"}, juntando o ranking de cada classe dos dumps ${srcTxt}. Entram só os personagens do ranking que foi carregado antes de gerar o dump.</p>
+      <p class="muted small it-count">${count} ${INT.rkQ ? "A posição é dentro da busca, pela pontuação" : "A posição é pela pontuação"}, juntando o ranking de cada classe dos dumps ${srcTxt}. Entram só os personagens do ranking que foi carregado antes de gerar o dump. A Ressonância é a maior já registrada; a seta mostra quando o dump trouxe bem menos.</p>
       ${shown.length ? `<div class="table-scroll"><table class="it-table it-rank it-cards">
         <thead><tr><th scope="col">Personagem</th><th scope="col">Clã</th><th scope="col">Servidor</th><th scope="col" class="num">Pontos</th><th scope="col">Ranque</th><th scope="col">Na classe</th><th scope="col" class="num">Ressonância</th><th scope="col" class="num">Vitórias</th></tr></thead>
         <tbody>${shown.map((x, i) => { const c = x.c; const other = c.class && c.pvp_class && c.class !== c.pvp_class; return `<tr${x.clan && intIsUs(x.clan) ? ' class="it-us-row"' : ''}>
@@ -8410,7 +8439,7 @@
           <td class="num" data-l="Pontos"><b>${fmtI(c.pvp_points)}</b></td>
           <td data-l="Ranque">${intTier(c.pvp_tier)}</td>
           <td data-l="Na classe">${c.pvp_position}º ${esc(INT_CLS_GAME[c.pvp_class] || '')}${other ? ` <small class="muted it-rk-other" title="Hoje joga de ${esc(INT_CLS_GAME[c.class] || '')}">hoje ${esc(INT_CLS_GAME[c.class] || '')}</small>` : ''}</td>
-          <td class="num" data-l="Ressonância">${fmtI(c.resonance)}</td>
+          <td class="num" data-l="Ressonância">${intRes(c)}</td>
           <td class="num" data-l="Vitórias">${c.pvp_winrate == null ? '—' : `${String(Math.round(c.pvp_winrate * 10) / 10).replace('.', ',')}%`}</td>
                   </tr>`; }).join('')}</tbody></table></div>
         ${list.length > shown.length ? `<div class="row it-rk-more"><button type="button" class="btn" data-it-rkmore>Mostrar mais ${Math.min(50, list.length - shown.length)}</button></div>` : ''}`
@@ -8443,7 +8472,7 @@
       ${c.old ? `<p class="small it-old-note">Este clã não veio no dump mais recente (${intDmy(intLatest(c.sid)?.captured_on)}). Você está vendo os últimos dados conhecidos, de ${intDmy(c.snap.captured_on)}. Quem já apareceu em outro clã não está na lista.</p>` : ''}
       <dl class="it-kpis"><div><dt>Membros</dt><dd>${st.n}</dd></div><div><dt>Ressonância somada</dt><dd>${fmtI(st.sum)}</dd></div><div><dt>Média</dt><dd>${fmtI(st.avg)}</dd></div><div><dt>Ativos (7 dias)</dt><dd>${st.active == null ? '—' : `${Math.round(st.active)}%`}</dd></div></dl>
       <div class="table-scroll it-dlg-scroll"><table class="it-table"><thead><tr><th scope="col">#</th><th scope="col">Personagem</th><th scope="col" class="num">Ressonância</th><th scope="col" class="num">Paragon</th><th scope="col" class="num">Taxa de combate</th><th scope="col">Último acesso</th></tr></thead>
-        <tbody>${list.map((x, i) => { const idle = (intDaysAgo(x.last_seen) ?? 0) > 30; return `<tr${idle ? ' class="it-idle"' : ''}><td class="muted">${i + 1}</td><th scope="row">${intClsTag(x.class)} ${esc(x.name)}</th><td class="num">${fmtI(x.resonance)}</td><td class="num">${fmtI(x.paragon)}</td><td class="num">${fmtI(x.combat)}</td><td class="it-seen">${intSeen(x.last_seen)}${idle ? ' <span class="it-idle-tag">inativo</span>' : ''}</td></tr>`; }).join('')}</tbody></table></div>
+        <tbody>${list.map((x, i) => { const idle = (intDaysAgo(x.last_seen) ?? 0) > 30; return `<tr${idle ? ' class="it-idle"' : ''}><td class="muted">${i + 1}</td><th scope="row">${intClsTag(x.class)} ${esc(x.name)}</th><td class="num">${intRes(x)}</td><td class="num">${fmtI(x.paragon)}</td><td class="num">${fmtI(x.combat)}</td><td class="it-seen">${intSeen(x.last_seen)}${idle ? ' <span class="it-idle-tag">inativo</span>' : ''}</td></tr>`; }).join('')}</tbody></table></div>
       ${idleN ? `<p class="muted small" style="margin:0">${idleN} ${idleN === 1 ? 'personagem está' : 'personagens estão'} há mais de 30 dias sem entrar no jogo.</p>` : ''}
       <div class="row end"><button type="button" class="btn ghost" data-close>Fechar</button></div></div>`);
   }
