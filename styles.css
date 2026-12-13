@@ -2769,3 +2769,25 @@ body.route-panel #app .it-vs-swap { align-self: center; min-height: 44px; }
 .it-clan .it-old, .it-table th .it-old, .it-side .it-old, .it-old { color: var(--gold); font-size: .74rem; font-weight: 600; letter-spacing: 0; text-transform: none; white-space: nowrap; }
 .it-old-note { margin: 4px 0 6px; color: var(--gold); }
 .it-mv-note { margin: 0; max-width: none; overflow-wrap: anywhere; }
+
+/* Inteligência › Ranking PvP */
+.it-rk-search { max-width: 520px; }
+.it-rank tbody th { white-space: nowrap; }
+.it-rk-pos { display: inline-block; min-width: 2.6em; font-variant-numeric: tabular-nums; font-weight: 700; color: var(--muted); }
+.it-rank tbody tr:nth-child(-n+3) .it-rk-pos { color: var(--gold); }
+.it-rank td.num { font-variant-numeric: tabular-nums; }
+.it-rk-other { display: block; font-size: .72rem; }
+.it-rk-more { justify-content: center; margin-top: 14px; }
+.it-tier { display: inline-block; font-size: .75rem; font-weight: 600; border: 1px solid currentColor; border-radius: 4px; padding: 0 6px; line-height: 1.6; white-space: nowrap; }
+.it-tier-lenda { color: var(--ember); background: rgba(255, 122, 47, .1); }
+.it-tier-ouro { color: var(--gold); }
+.it-tier-prata { color: #c9c2ba; }
+.it-tier-bronze { color: #c48a5a; }
+@media (max-width: 640px) {
+  .it-rank.it-cards .it-card-head { font-size: 1rem; }
+  .it-rank.it-cards tr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .it-rank.it-cards .it-card-wide { grid-column: 1 / -1; }
+  .it-rank.it-cards .it-rk-clan .it-link { min-height: 32px; padding: 0; }
+  .it-rank.it-cards tr { gap: 4px 10px; }
+  .it-rk-more .btn { width: 100%; }
+}

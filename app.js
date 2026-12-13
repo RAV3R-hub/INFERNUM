@@ -757,6 +757,22 @@
         });
         I.snapshots.forEach((x) => { x.chars = I.chars[x.id].length; });
       }
+      // Ranking PvP do dump mais recente: até 100 por classe em cada servidor, puxado pela Ressonância com um tanto de sorte
+      [I.snapshots[1], I.snapshots[3]].forEach((snap) => {
+        const by = {};
+        I.chars[snap.id].filter((c) => c.level >= 60 && rnd() < 0.6).forEach((c) => { (by[c.class] ||= []).push({ c, k: c.resonance * (0.55 + rnd() * 0.9) }); });
+        Object.values(by).forEach((arr) => {
+          const top = arr.sort((a, b) => b.k - a.k).slice(0, 40 + Math.floor(rnd() * 61));
+          let pts = 4200 + Math.floor(rnd() * 3200);
+          top.forEach(({ c }, i) => {
+            if (i) pts = Math.max(400, pts - Math.floor(10 + rnd() * (i < 10 ? 260 : 60)));
+            const tier = pts >= 3000 ? 'Lenda' : `${['Bronze', 'Prata', 'Ouro'][Math.floor(pts / 1000)]} ${['I', 'II', 'III', 'IV', 'V'][Math.floor((pts % 1000) / 200)]}`;
+            Object.assign(c, { pvp_class: c.class, pvp_position: i + 1, pvp_points: pts, pvp_tier: tier, pvp_matches: 8 + Math.floor(rnd() * 180),
+              pvp_winrate: Math.round(1000 * Math.min(0.95, 0.35 + (pts / 8000) * 0.5 + rnd() * 0.15)) / 10, pvp_updated: new Date(Date.now() - (4 + rnd()) * 86400000).toISOString() });
+            if (rnd() < 0.04) c.class = 1 + Math.floor(rnd() * 10); // trocou de classe depois de entrar no ranking
+          });
+        });
+      });
       [[1, '꧁Ⓡ𝔢𝔦𝔫𝔬꧂', 'Reino'], [1, '† ΛЯCΛ †', 'Arca'], [1, '么LOBOS么', 'Lobos'], [2, '么KAOS么', 'Kaos'], [2, '༺ŞØĿ༻', 'Sol']]
         .forEach(([sid, name, alias]) => I.aliases.push({ id: db.nextId++, server_id: sid, clan_id: clanIds[`${sid}:${name}`], alias }));
       const A1 = db.nextId++; const A2 = db.nextId++;
@@ -7660,11 +7676,11 @@
   // =====================================================================
   //  Inteligência (staff): dados extraídos do jogo, separados do resto do site
   // =====================================================================
-  const INT = { tab: 'geral', server: 0, q: '', ally: '', cmp: null, cmpq: '', cmpqi: -1, mvServer: 0, from: 0, to: 0, mvType: 'all', mvAlly: '', mvQ: '', hist: '', mvView: 'fluxos', mvLevel: 'cla', mvDump: false, mvPair: '', mvAllFlows: false, mvAllBal: false };
+  const INT = { tab: 'geral', server: 0, q: '', ally: '', cmp: null, cmpq: '', cmpqi: -1, mvServer: 0, from: 0, to: 0, mvType: 'all', mvAlly: '', mvQ: '', hist: '', mvView: 'fluxos', mvLevel: 'cla', mvDump: false, mvPair: '', mvAllFlows: false, mvAllBal: false, rkQ: '', rkN: 50 };
   let INT_DATA = null;
   const INT_CHARS = {};
   const INT_COPY = {}; // texto do Copiar para o Discord de cada aba
-  const INT_TABS = [['geral', 'Visão geral'], ['clas', 'Clãs'], ['aliancas', 'Alianças'], ['comparar', 'Comparar'], ['movim', 'Movimentações'], ['capturas', 'Dumps']];
+  const INT_TABS = [['geral', 'Visão geral'], ['clas', 'Clãs'], ['aliancas', 'Alianças'], ['comparar', 'Comparar'], ['movim', 'Movimentações'], ['pvp', 'Ranking PvP'], ['capturas', 'Dumps']];
   // Código da classe no jogo → classe do site
   const GAME_CLASS = { 1: 'mago', 2: 'barbaro', 3: 'monge', 4: 'dh', 5: 'cruzado', 6: 'necromante', 7: 'bk', 8: 'tempest', 9: 'druida', 10: 'bruxo' };
   const INT_BANDS = [[0, 4000, 'até 3.999'], [4000, 6000, '4.000–5.999'], [6000, 8000, '6.000–7.999'], [8000, 10000, '8.000–9.999'], [10000, 12000, '10.000–11.999'], [12000, Infinity, '12.000+']];
@@ -7828,7 +7844,7 @@
     }
     const tabs = `<div class="it-tabs-wrap"><nav class="it-tabs" aria-label="Seções da Inteligência">${INT_TABS.map(([k, l]) => `<button type="button" data-it-tab="${k}" ${INT.tab === k ? 'aria-current="page"' : ''}>${l}</button>`).join('')}</nav></div>`;
     const body = INT.tab === 'clas' ? intTabClans() : INT.tab === 'aliancas' ? intTabAlliances() : INT.tab === 'comparar' ? intTabCompare()
-      : INT.tab === 'movim' ? await intTabMoves() : INT.tab === 'capturas' ? intTabSnaps() : intTabOverview();
+      : INT.tab === 'movim' ? await intTabMoves() : INT.tab === 'pvp' ? intTabPvp() : INT.tab === 'capturas' ? intTabSnaps() : intTabOverview();
     main.innerHTML = `<div class="it-page">${head}${tabs}<div class="it-body">${body}</div>${fileInput}</div>`;
     bindFile();
     main.querySelectorAll('[data-it-tab]').forEach((b) => b.addEventListener('click', () => { INT.tab = b.dataset.itTab; viewIntel(true).then(() => scrollTo(0, 0)); }));
@@ -8348,6 +8364,60 @@
       <div class="row end"><button type="button" class="btn ghost" data-close>Fechar</button></div></div>`);
   }
 
+  // ----- Ranking PvP: os rankings por classe do jogo, dos dois servidores, numa lista só -----
+  const INT_CLS_GAME = { 1: 'Arcanista', 2: 'Bárbaro', 3: 'Monge', 4: 'Caçador de Demônios', 5: 'Cruzado', 6: 'Necromante', 7: 'Cavaleiro Sangrento', 8: 'Tempestário', 9: 'Druida', 10: 'Bruxo' };
+  function intPvpList() {
+    const out = [];
+    INT_DATA.servers.forEach((sv) => {
+      const snap = intLatest(sv.id);
+      if (!snap) return;
+      (INT_CHARS[snap.id] || []).forEach((c) => { if (c.pvp_points != null && c.pvp_position) out.push({ c, sid: sv.id, snap }); });
+    });
+    out.sort((a, b) => b.c.pvp_points - a.c.pvp_points || a.c.pvp_position - b.c.pvp_position || (b.c.resonance || 0) - (a.c.resonance || 0));
+    out.forEach((x, i) => { x.pos = i + 1; x.clan = x.c.clan_id ? intClan(x.sid, x.c.clan_id) : null; x.ally = x.c.clan_id ? intAllyOf(x.sid, x.c.clan_id) : null; });
+    return out;
+  }
+  // Todas as palavras da busca precisam aparecer em algum lugar: nome, clã, codinome, servidor, aliança ou classe
+  function intPvpMatch(x, q) {
+    const words = simp(q).split(' ').filter(Boolean);
+    if (!words.length) return !norm(q) || norm(x.c.name).includes(norm(q));
+    const cls = [x.c.pvp_class, x.c.class].filter(Boolean).flatMap((k) => [INT_CLS_GAME[k], CLASS[GAME_CLASS[k]]?.label]);
+    const hay = simp([x.c.name, x.c.clan_name, x.clan?.name, x.c.clan_id ? intAlias(x.sid, x.c.clan_id) : '', x.c.clan_id ? '' : 'sem cla', intServer(x.sid)?.name, x.ally?.name, ...cls].join(' | '));
+    const flat = hay.replace(/ /g, '');
+    return words.every((w) => hay.includes(w) || flat.includes(w)) || norm(x.c.name).includes(norm(q));
+  }
+  const intTier = (t) => (t ? `<span class="it-tier it-tier-${esc(simp(t).split(' ')[0])}">${esc(t)}</span>` : '<span class="muted">—</span>');
+  function intTabPvp() {
+    const all = intPvpList();
+    const dumps = INT_DATA.servers.map((sv) => ({ sv, snap: intLatest(sv.id) })).filter((d) => d.snap && all.some((x) => x.sid === d.sv.id));
+    if (!all.length) return '<section class="it-sec"><div class="card empty">Nenhum dump com ranking PvP ainda. Importe a planilha que traz as colunas de PvP na aba Dumps.</div></section>';
+    const list = INT.rkQ ? all.filter((x) => intPvpMatch(x, INT.rkQ)) : all;
+    const shown = list.slice(0, INT.rkN);
+    const srcTxt = dumps.map((d) => `do ${esc(d.sv.name)} (${intDmy(d.snap.captured_on)})`).join(' e ');
+    const count = INT.rkQ ? `${fmtNum(list.length)} ${list.length === 1 ? 'personagem encontrado' : 'personagens encontrados'}${list.length > shown.length ? `. Mostrando os ${shown.length} primeiros` : ''}.`
+      : `Os ${shown.length} primeiros de ${fmtNum(all.length)} personagens no ranking.`;
+    return `<section class="it-sec">
+      <div class="it-tools">
+        <label class="it-search it-rk-search"><span class="sr">Buscar no ranking</span><input type="search" id="it-rkq" placeholder="Buscar por personagem, clã, servidor, aliança ou classe" value="${esc(INT.rkQ)}"></label>
+      </div>
+      <p class="muted small it-count">${count} A posição é a geral, pela pontuação, juntando o ranking de cada classe dos dumps ${srcTxt}. Entram só os personagens do ranking que foi carregado antes de gerar o dump.</p>
+      ${shown.length ? `<div class="table-scroll"><table class="it-table it-rank it-cards">
+        <thead><tr><th scope="col">Personagem</th><th scope="col">Clã</th><th scope="col">Servidor</th><th scope="col" class="num">Pontos</th><th scope="col">Ranque</th><th scope="col">Na classe</th><th scope="col" class="num">Vitórias</th><th scope="col" class="num">Partidas</th></tr></thead>
+        <tbody>${shown.map((x) => { const c = x.c; const other = c.class && c.pvp_class && c.class !== c.pvp_class; return `<tr${x.clan && intIsUs(x.clan) ? ' class="it-us-row"' : ''}>
+          <th scope="row" class="it-card-head"><span class="it-rk-pos">${x.pos}º</span> ${intClsTag(c.pvp_class || c.class)} <button type="button" class="it-link it-char" data-it-hist="${esc(c.char_key)}" data-sid="${x.sid}" title="Ver o histórico">${esc(c.name)}</button> <span class="it-card-srv">${intSrvTag(x.sid)}</span></th>
+          <td class="it-card-wide it-rk-clan">${x.clan ? `<button type="button" class="it-link" data-it-clan="${esc(x.clan.key)}">${intClanLabel(x.clan, { noOld: true })}</button>` : c.clan_name ? esc(c.clan_name) : '<span class="muted">sem clã</span>'}</td>
+          <td class="it-card-hide">${intSrvTag(x.sid)}</td>
+          <td class="num" data-l="Pontos"><b>${fmtI(c.pvp_points)}</b></td>
+          <td data-l="Ranque">${intTier(c.pvp_tier)}</td>
+          <td data-l="Na classe">${c.pvp_position}º ${esc(INT_CLS_GAME[c.pvp_class] || '')}${other ? ` <small class="muted it-rk-other" title="Hoje joga de ${esc(INT_CLS_GAME[c.class] || '')}">hoje ${esc(INT_CLS_GAME[c.class] || '')}</small>` : ''}</td>
+          <td class="num" data-l="Vitórias">${c.pvp_winrate == null ? '—' : `${String(Math.round(c.pvp_winrate * 10) / 10).replace('.', ',')}%`}</td>
+          <td class="num" data-l="Partidas">${fmtI(c.pvp_matches)}</td>
+        </tr>`; }).join('')}</tbody></table></div>
+        ${list.length > shown.length ? `<div class="row it-rk-more"><button type="button" class="btn" data-it-rkmore>Mostrar mais ${Math.min(50, list.length - shown.length)}</button></div>` : ''}`
+        : '<div class="card empty">Ninguém no ranking com essa busca. Tente o nome do clã, o servidor (Malah, Mega) ou a classe.</div>'}
+    </section>`;
+  }
+
   // ----- Dumps importados -----
   function intTabSnaps() {
     return `<section class="it-sec"><div class="it-sec-bar"><p class="muted small">Cada dump importado fica guardado com a data. É comparando os dumps que a aba Movimentações descobre quem trocou de clã. Importe a planilha unificada de personagens (.csv ou .xlsx) de um servidor por vez.</p><button type="button" class="btn primary" data-it-import>Importar dump</button></div>
@@ -8539,7 +8609,12 @@
       INT.cmp = [{ t: 'c', sid: u.sid, cid: u.cid }, { t: 'c', sid: o.sid, cid: o.cid }]; INT.tab = 'comparar';
       viewIntel(true).then(() => scrollTo(0, 0));
     });
-    on('[data-it-hist]', 'click', (e) => openIntelHist(INT.mvServer, e.currentTarget.dataset.itHist));
+    on('[data-it-hist]', 'click', (e) => openIntelHist(Number(e.currentTarget.dataset.sid) || INT.mvServer, e.currentTarget.dataset.itHist));
+    $('#it-rkq')?.addEventListener('input', (e) => {
+      clearTimeout(qt);
+      qt = setTimeout(async () => { INT.rkQ = e.target.value; INT.rkN = 50; await intRedraw(); const el = $('#it-rkq'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 250);
+    });
+    on('[data-it-rkmore]', 'click', () => { INT.rkN += 50; intRedraw(); });
     // Comparar: busca de clãs e alianças
     on('[data-it-cmpus]', 'click', (e) => {
       const u = intUs(); const ours = intUsAlly();
