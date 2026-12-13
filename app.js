@@ -282,8 +282,14 @@
         if (sv.error) { if (sv.error.code === '42P01' || sv.error.code === 'PGRST205' || /does not exist|could not find the table/i.test(sv.error.message || '')) return null; throw sv.error; }
         const bad = [sn, al, ac, ca].find((r) => r.error);
         if (bad) throw bad.error;
-        return { servers: sv.data, snapshots: sn.data || [], alliances: al.data || [], allianceClans: ac.data || [], aliases: ca.data || [] };
+        // Complementos das fichas (inteligencia_fichas.sql): sem a tabela, a Inteligência funciona e só a edição fica indisponível
+        const ed = await sb.from('intel_char_edits').select('*');
+        if (ed.error && !(ed.error.code === '42P01' || ed.error.code === 'PGRST205' || /does not exist|could not find the table/i.test(ed.error.message || ''))) throw ed.error;
+        return { servers: sv.data, snapshots: sn.data || [], alliances: al.data || [], allianceClans: ac.data || [], aliases: ca.data || [], edits: ed.error ? [] : ed.data || [], editsOff: !!ed.error };
       },
+      async intelSaveCharEdit(key, data) { ok(await sb.rpc('intel_save_char_edit', { p_char_key: key, p_data: data })); },
+      async intelCharEdit(key) { const r = await sb.from('intel_char_edits').select('*').eq('char_key', key).maybeSingle(); ok(r); return r.data; },
+      async intelCharLog(key) { return ok(await sb.from('intel_char_edit_log').select('*').eq('char_key', key).order('changed_at', { ascending: false }).limit(30)); },
       async intelChars(snapshotId) {
         const out = [];
         for (let from = 0; ; from += 1000) {
@@ -1297,8 +1303,26 @@
         if (!isOfficer()) throw new Error('Só oficiais e o líder usam a Inteligência');
         const I = db.intel;
         return { servers: I.servers.map((x) => ({ ...x })), snapshots: I.snapshots.map((x) => ({ ...x })), alliances: I.alliances.map((x) => ({ ...x })),
-          allianceClans: I.allianceClans.map((x) => ({ ...x })), aliases: I.aliases.map((x) => ({ ...x })) };
+          allianceClans: I.allianceClans.map((x) => ({ ...x })), aliases: I.aliases.map((x) => ({ ...x })), edits: (I.edits ||= []).map((x) => ({ ...x })), editsOff: false };
       },
+      async intelSaveCharEdit(key, data) {
+        if (!isOfficer()) throw new Error('Só oficiais e o líder usam a Inteligência');
+        const I = db.intel; I.edits ||= []; I.editLog ||= [];
+        const old = I.edits.find((x) => x.char_key === key) || {};
+        const F = ['resonance', 'paragon', 'combat', 'armor', 'armor_pen', 'potency', 'resistance'];
+        const nw = { char_key: key };
+        F.forEach((f) => { const v = data[f] === '' || data[f] == null ? null : Math.round(Number(data[f])); nw[f] = Number.isFinite(v) ? v : null; });
+        nw.note = String(data.note || '').trim().slice(0, 500) || null;
+        const chg = {};
+        [...F, 'note'].forEach((f) => { if ((old[f] ?? null) !== nw[f]) chg[f] = [old[f] ?? null, nw[f]]; });
+        if (!Object.keys(chg).length) return;
+        const who = displayName(state.me);
+        I.edits = I.edits.filter((x) => x.char_key !== key);
+        if ([...F, 'note'].some((f) => nw[f] != null)) I.edits.push({ ...nw, updated_by: state.user.id, updated_by_name: who, updated_at: new Date().toISOString() });
+        I.editLog.unshift({ id: db.nextId++, char_key: key, changes: chg, changed_by: state.user.id, changed_by_name: who, changed_at: new Date().toISOString() });
+      },
+      async intelCharEdit(key) { const e = (db.intel.edits || []).find((x) => x.char_key === key); return e ? { ...e } : null; },
+      async intelCharLog(key) { return (db.intel.editLog || []).filter((x) => x.char_key === key).map((x) => ({ ...x })); },
       async intelChars(snapshotId) { return (db.intel.chars[snapshotId] || []).map((x) => ({ ...x })); },
       async intelAddServer(name) {
         const n = String(name || '').trim().slice(0, 40);
@@ -7751,6 +7775,7 @@
     const snaps = INT_DATA.snapshots.filter((s) => s.complete).sort((a, b) => a.captured_on.localeCompare(b.captured_on) || a.id - b.id);
     const lists = await Promise.all(snaps.map((s) => intChars(s.id)));
     const best = {};
+    const edits = Object.fromEntries((INT_DATA.edits || []).map((e) => [e.char_key, e]));
     snaps.forEach((s, i) => {
       // o mesmo dia pode ter dumps dos dois servidores: primeiro registra todos, depois aplica
       lists[i].forEach((c) => {
@@ -7759,11 +7784,19 @@
         if (c.res_now > 0 && (!b || c.res_now > b.v)) best[c.char_key] = { v: c.res_now, day: s.captured_on };
       });
       lists[i].forEach((c) => {
+        if (c.par_now === undefined) { c.par_now = c.paragon ?? null; c.combat_now = c.combat ?? null; }
         const b = best[c.char_key];
-        c.resonance = b ? Math.max(b.v, c.res_now || 0) : c.res_now;
-        c.res_low = !!(b && c.res_now != null && c.res_now < b.v * INT_RES_LOW);
-        c.res_max_day = c.res_low ? b.day : null;
+        // Complemento feito à mão: só preenche o que o dump não trouxe, ou a Ressonância muito abaixo da máxima
+        const e = (c.res_now != null || c.par_now != null) ? edits[c.char_key] : null;
+        const top = Math.max(b?.v || 0, e?.resonance || 0);
+        c.resonance = top ? Math.max(top, c.res_now || 0) : c.res_now;
+        c.res_src = e?.resonance && e.resonance >= (b?.v || 0) && e.resonance > (c.res_now || 0) ? 'edit' : 'dump';
+        if (c.res_src === 'edit' && c.res_now != null && c.res_now >= e.resonance * INT_RES_LOW) { c.resonance = Math.max(b?.v || 0, c.res_now); c.res_src = 'dump'; }
+        c.res_low = !!(c.res_now != null && c.resonance && c.res_now < c.resonance * INT_RES_LOW);
+        c.res_max_day = c.res_low && c.res_src === 'dump' ? b?.day : null;
         c.res_day = s.captured_on;
+        c.paragon = c.par_now ?? e?.paragon ?? null;
+        c.combat = c.combat_now ?? e?.combat ?? null;
       });
     });
   }
@@ -7772,7 +7805,7 @@
     INT_CLANS = (await Promise.all(INT_DATA.servers.map(intLoadServer))).flat();
   }
   // Ressonância de um personagem: a máxima, e a queda quando o dump trouxe bem menos
-  const intResLow = (c) => (c?.res_low ? ` <small class="it-res-low" title="No dump de ${intDmy(c.res_day)} estava com ${fmtI(c.res_now)}. A maior registrada é de ${intDmy(c.res_max_day)}.">↓${fmtI(c.res_now)}</small>` : '');
+  const intResLow = (c) => (c?.res_low ? ` <small class="it-res-low" title="No dump de ${intDmy(c.res_day)} estava com ${fmtI(c.res_now)}. ${c.res_src === 'edit' ? 'A Ressonância mostrada foi informada à mão.' : `A maior registrada é de ${intDmy(c.res_max_day)}.`}">↓${fmtI(c.res_now)}</small>` : '');
   const intRes = (c) => `${fmtI(c?.resonance)}${intResLow(c)}`;
   const intOldTag = (c) => (c?.old ? `<small class="it-old" title="Este clã não veio no dump mais recente. Estes são os últimos dados conhecidos.">dados de ${intDm(c.snap.captured_on)}</small>` : '');
   const intClan = (sid, cid) => INT_CLANS.find((c) => c.sid === sid && c.cid === cid);
@@ -8390,7 +8423,82 @@
     openDialog(`<div class="stack"><h2>Histórico no ${esc(intServer(sid)?.name || '')}</h2>
       <p class="muted small" style="margin:0">Em qual clã o personagem estava em cada dump. Ele é reconhecido mesmo se trocou de nome.</p>
       ${intHistCard(sid, key, snaps, all, await intHistFar(sid))}
-      <div class="row end"><button type="button" class="btn ghost" data-close>Fechar</button></div></div>`);
+      <div class="row end"><button type="button" class="btn" id="it-char-full">Ver dados completos</button><button type="button" class="btn ghost" data-close>Fechar</button></div></div>`,
+      (d) => $('#it-char-full', d).addEventListener('click', () => openIntelChar(key)));
+  }
+
+  // ----- Ficha completa do personagem: tudo o que os dumps trouxeram + complementos feitos à mão -----
+  const INT_EDIT_F = [['resonance', 'Ressonância'], ['paragon', 'Paragon'], ['combat', 'Taxa de combate'], ['armor', 'Armadura'], ['armor_pen', 'Perfurar Armadura'], ['potency', 'Potência'], ['resistance', 'Resistência']];
+  const INT_EDIT_LABEL = { ...Object.fromEntries(INT_EDIT_F), note: 'Observação' };
+  const intWhen = (iso) => (iso ? new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', ' às') : '—');
+  async function openIntelChar(key) {
+    const snaps = INT_DATA.snapshots.filter((s) => s.complete).sort((a, b) => a.captured_on.localeCompare(b.captured_on) || a.id - b.id);
+    const lists = await Promise.all(snaps.map((s) => intChars(s.id)));
+    const rows = snaps.map((s, i) => ({ s, c: lists[i].find((x) => x.char_key === key && intReal(x)) || lists[i].find((x) => x.char_key === key) })).filter((r) => r.c);
+    if (!rows.length) { toast('Personagem não encontrado nos dumps'); return; }
+    const last = (rows.filter((r) => intReal(r.c)).slice(-1)[0] || rows.slice(-1)[0]);
+    const c = last.c; const sid = last.s.server_id;
+    const pvp = rows.filter((r) => r.c.pvp_points != null).slice(-1)[0];
+    const ed = (INT_DATA.edits || []).find((e) => e.char_key === key) || null;
+    const log = await api.intelCharLog(key).catch(() => []);
+    const names = [...new Set(rows.map((r) => r.c.name).filter((n) => n && n !== c.name))];
+    const clan = c.clan_id ? intClan(sid, c.clan_id) : null;
+    const mark = (from) => (from ? ' <small class="it-ed-tag" title="Informado à mão">✎ editado</small>' : '');
+    const val = (v, edited) => `${fmtI(v)}${mark(edited && v != null)}`;
+    const item = (dt, dd) => `<div><dt>${dt}</dt><dd>${dd}</dd></div>`;
+    const resEdited = c.res_src === 'edit';
+    const resNote = c.res_low ? ` <small class="it-res-low">no dump de ${intDm(c.res_day)}: ${fmtI(c.res_now)}</small>` : '';
+    const summary = `<dl class="it-kpis it-char-kpis">
+      ${item('Ressonância', `${val(c.resonance, resEdited)}${resNote}`)}
+      ${item('Paragon', val(c.paragon, c.par_now == null && ed?.paragon != null))}
+      ${item('Taxa de combate', val(c.combat, c.combat_now == null && ed?.combat != null))}
+      ${item('Nível', fmtI(c.level))}
+      ${INT_EDIT_F.slice(3).map(([f, l]) => item(l, ed?.[f] != null ? val(ed[f], true) : '<span class="muted">—</span>')).join('')}
+      ${item('Último acesso', c.last_seen ? `${intSeen(c.last_seen)}<small class="muted"> ${intDm(c.last_seen.slice(0, 10))}</small>` : '—')}
+    </dl>`;
+    const pvpBox = pvp ? `<p class="small it-char-pvp">PvP no dump de ${intDmy(pvp.s.captured_on)}: <b>${fmtI(pvp.c.pvp_points)} pontos</b> ${intTier(pvp.c.pvp_tier)} · ${pvp.c.pvp_position}º ${esc(INT_CLS_GAME[pvp.c.pvp_class] || '')}${pvp.c.pvp_winrate != null ? ` · ${String(pvp.c.pvp_winrate).replace('.', ',')}% de vitórias` : ''}</p>` : '<p class="small muted it-char-pvp">Não apareceu no ranking PvP carregado em nenhum dump.</p>';
+    const many = new Set(rows.map((r) => r.s.server_id)).size > 1;
+    const table = `<div class="table-scroll it-dlg-scroll"><table class="it-table it-char-dumps">
+      <thead><tr><th scope="col">Dump</th><th scope="col">Nome</th><th scope="col">Clã</th><th scope="col">Classe</th><th scope="col" class="num">Nível</th><th scope="col" class="num">Paragon</th><th scope="col" class="num">Ressonância</th><th scope="col" class="num">Taxa de combate</th><th scope="col" class="num">PvP</th><th scope="col">Último acesso</th></tr></thead>
+      <tbody>${rows.slice().reverse().map(({ s, c: x }) => `<tr><th scope="row">${intDmy(s.captured_on)}${many ? ` <span class="it-srv">${esc(intServer(s.server_id)?.name || '')}</span>` : ''}</th><td>${esc(x.name)}</td>
+        <td>${x.clan_id ? esc(intClanText(s.server_id, x.clan_id, x.clan_name)) : '<span class="muted">sem clã</span>'}</td><td>${esc(INT_CLS_GAME[x.class] || '—')}</td>
+        <td class="num">${fmtI(x.level)}</td><td class="num">${fmtI(x.par_now)}</td><td class="num">${fmtI(x.res_now)}</td><td class="num">${fmtI(x.combat_now)}</td>
+        <td class="num">${x.pvp_points != null ? `${fmtI(x.pvp_points)}<small class="muted"> ${esc(x.pvp_tier || '')}</small>` : '—'}</td><td>${x.last_seen ? intDm(x.last_seen.slice(0, 10)) : '—'}</td></tr>`).join('')}</tbody></table></div>`;
+    const dumpOf = { resonance: c.res_now, paragon: c.par_now, combat: c.combat_now };
+    const form = INT_DATA.editsOff ? '<p class="small it-old-note">Para completar a ficha, o administrador do site precisa rodar o arquivo <code>supabase/inteligencia_fichas.sql</code> no banco de dados.</p>'
+      : `<form id="it-char-form" class="it-char-form">
+        <div class="it-char-grid">${INT_EDIT_F.map(([f, l]) => `<label><span>${l}</span><input type="number" name="${f}" min="0" step="1" inputmode="numeric" value="${ed?.[f] ?? ''}" placeholder="${f in dumpOf ? (dumpOf[f] != null ? `dump: ${fmtI(dumpOf[f])}` : 'não veio no dump') : 'não vem no dump'}"></label>`).join('')}</div>
+        <label class="it-char-note"><span>Observação</span><textarea name="note" rows="2" maxlength="500" placeholder="Ex.: tira as gemas para jogar PvP">${esc(ed?.note || '')}</textarea></label>
+        <div class="row end"><span class="muted small it-char-who">${ed ? `Editado por ${esc(ed.updated_by_name || 'staff')} em ${intWhen(ed.updated_at)}` : ''}</span><button type="submit" class="btn primary">Salvar complementos</button></div>
+      </form>`;
+    const fmtV = (f, v) => (v == null || v === '' ? 'vazio' : f === 'note' ? `“${esc(String(v))}”` : fmtI(Number(v)));
+    const logHtml = log.length ? `<details class="it-char-log"><summary>Histórico de edições (${log.length})</summary><ul>${log.map((l) => `<li><small class="muted">${intWhen(l.changed_at)} · ${esc(l.changed_by_name || 'staff')}</small> ${Object.entries(l.changes || {}).map(([f, [a, b]]) => `${esc(INT_EDIT_LABEL[f] || f)}: ${fmtV(f, a)} → ${fmtV(f, b)}`).join('; ')}</li>`).join('')}</ul></details>` : '';
+    openDialog(`<div class="stack it-dlg it-char">
+      <h2>${intClsTag(c.class)} ${esc(c.name)}</h2>
+      <p class="muted small" style="margin:0">${esc(intServer(sid)?.name || '')} · ${clan ? intClanLabel(clan, { noOld: true }) : c.clan_id ? esc(c.clan_name || '?') : 'sem clã'} · ${esc(INT_CLS_GAME[c.class] || '')}${names.length ? ` · antes: ${names.map(esc).join(', ')}` : ''}</p>
+      ${summary}${pvpBox}
+      ${ed?.note ? `<p class="small it-char-obs"><b>Observação:</b> ${esc(ed.note)}</p>` : ''}
+      <h3>Em cada dump</h3>${table}
+      <h3>Completar a ficha</h3>
+      <p class="muted small" style="margin:0">Os dados dos dumps não mudam. O que você preencher completa o que o dump não trouxe: Paragon e taxa de combate só valem quando o dump vem sem eles, e a Ressonância vale quando o dump traz bem menos (gemas tiradas).</p>
+      ${form}${logHtml}
+      <div class="row end"><button type="button" class="btn ghost" data-close>Fechar</button></div></div>`, (d) => {
+      $('#it-char-form', d)?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.currentTarget);
+        const data = Object.fromEntries([...INT_EDIT_F.map(([f]) => f), 'note'].map((f) => [f, String(fd.get(f) ?? '').trim()]));
+        const bad = INT_EDIT_F.find(([f]) => data[f] !== '' && !(/^\d+$/.test(data[f])));
+        if (bad) { toast(`${bad[1]}: use só números inteiros`); return; }
+        const btn = e.currentTarget.querySelector('[type=submit]'); btn.disabled = true;
+        try {
+          await api.intelSaveCharEdit(key, data);
+          const fresh = await api.intelCharEdit(key);
+          INT_DATA.edits = (INT_DATA.edits || []).filter((x) => x.char_key !== key).concat(fresh ? [fresh] : []);
+          await intLoadClans();
+          toast('Ficha salva'); intRedraw(); openIntelChar(key);
+        } catch (err) { btn.disabled = false; fail(err); }
+      });
+    });
   }
 
   // ----- Ranking PvP: os rankings por classe do jogo, dos dois servidores, numa lista só -----
