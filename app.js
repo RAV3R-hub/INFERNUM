@@ -8402,7 +8402,7 @@
       </div>
       <p class="muted small it-count">${count} ${INT.rkQ ? "A posição é dentro da busca, pela pontuação" : "A posição é pela pontuação"}, juntando o ranking de cada classe dos dumps ${srcTxt}. Entram só os personagens do ranking que foi carregado antes de gerar o dump.</p>
       ${shown.length ? `<div class="table-scroll"><table class="it-table it-rank it-cards">
-        <thead><tr><th scope="col">Personagem</th><th scope="col">Clã</th><th scope="col">Servidor</th><th scope="col" class="num">Pontos</th><th scope="col">Ranque</th><th scope="col">Na classe</th><th scope="col" class="num">Vitórias</th><th scope="col" class="num">Partidas</th></tr></thead>
+        <thead><tr><th scope="col">Personagem</th><th scope="col">Clã</th><th scope="col">Servidor</th><th scope="col" class="num">Pontos</th><th scope="col">Ranque</th><th scope="col">Na classe</th><th scope="col" class="num">Ressonância</th><th scope="col" class="num">Vitórias</th></tr></thead>
         <tbody>${shown.map((x, i) => { const c = x.c; const other = c.class && c.pvp_class && c.class !== c.pvp_class; return `<tr${x.clan && intIsUs(x.clan) ? ' class="it-us-row"' : ''}>
           <th scope="row" class="it-card-head"><span class="it-rk-pos"${INT.rkQ ? ` title="${x.pos}º no ranking geral"` : ""}>${i + 1}º</span> ${intClsTag(c.pvp_class || c.class)} <button type="button" class="it-link it-char" data-it-hist="${esc(c.char_key)}" data-sid="${x.sid}" title="Ver o histórico">${esc(c.name)}</button> <span class="it-card-srv">${intSrvTag(x.sid)}</span></th>
           <td class="it-card-wide it-rk-clan">${x.clan ? `<button type="button" class="it-link" data-it-clan="${esc(x.clan.key)}">${intClanLabel(x.clan, { noOld: true })}</button>` : c.clan_name ? esc(c.clan_name) : '<span class="muted">sem clã</span>'}</td>
@@ -8410,9 +8410,9 @@
           <td class="num" data-l="Pontos"><b>${fmtI(c.pvp_points)}</b></td>
           <td data-l="Ranque">${intTier(c.pvp_tier)}</td>
           <td data-l="Na classe">${c.pvp_position}º ${esc(INT_CLS_GAME[c.pvp_class] || '')}${other ? ` <small class="muted it-rk-other" title="Hoje joga de ${esc(INT_CLS_GAME[c.class] || '')}">hoje ${esc(INT_CLS_GAME[c.class] || '')}</small>` : ''}</td>
+          <td class="num" data-l="Ressonância">${fmtI(c.resonance)}</td>
           <td class="num" data-l="Vitórias">${c.pvp_winrate == null ? '—' : `${String(Math.round(c.pvp_winrate * 10) / 10).replace('.', ',')}%`}</td>
-          <td class="num" data-l="Partidas">${fmtI(c.pvp_matches)}</td>
-        </tr>`; }).join('')}</tbody></table></div>
+                  </tr>`; }).join('')}</tbody></table></div>
         ${list.length > shown.length ? `<div class="row it-rk-more"><button type="button" class="btn" data-it-rkmore>Mostrar mais ${Math.min(50, list.length - shown.length)}</button></div>` : ''}`
         : '<div class="card empty">Ninguém no ranking com essa busca. Tente o nome do clã, o servidor (Malah, Mega) ou a classe.</div>'}
     </section>`;
