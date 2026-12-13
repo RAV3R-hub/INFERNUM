@@ -8415,15 +8415,38 @@
     const flat = hay.replace(/ /g, '');
     return words.every((w) => hay.includes(w) || flat.includes(w)) || norm(x.c.name).includes(norm(q));
   }
+  // Na busca, quem não está no ranking também aparece: dump mais recente de cada servidor e clãs com dados anteriores
+  function intPvpOthers(ranked) {
+    const seen = new Set(ranked.map((x) => x.c.char_key));
+    const out = [];
+    const add = (c, sid) => { if (seen.has(c.char_key)) return; seen.add(c.char_key); out.push({ c, sid, clan: c.clan_id ? intClan(sid, c.clan_id) : null, ally: c.clan_id ? intAllyOf(sid, c.clan_id) : null }); };
+    INT_DATA.servers.forEach((sv) => { const snap = intLatest(sv.id); if (snap) (INT_CHARS[snap.id] || []).forEach((c) => add(c, sv.id)); });
+    INT_CLANS.filter((k) => k.old).forEach((k) => k.chars.forEach((c) => add(c, k.sid)));
+    return out.sort((a, b) => (b.c.resonance || 0) - (a.c.resonance || 0));
+  }
   const intTier = (t) => (t ? `<span class="it-tier it-tier-${esc(simp(t).split(' ')[0])}">${esc(t)}</span>` : '<span class="muted">—</span>');
   function intTabPvp() {
     const all = intPvpList();
     const dumps = INT_DATA.servers.map((sv) => ({ sv, snap: intLatest(sv.id) })).filter((d) => d.snap && all.some((x) => x.sid === d.sv.id));
     if (!all.length) return '<section class="it-sec"><div class="card empty">Nenhum dump com ranking PvP ainda. Importe a planilha que traz as colunas de PvP na aba Dumps.</div></section>';
     const list = INT.rkQ ? all.filter((x) => intPvpMatch(x, INT.rkQ)) : all;
+    const others = INT.rkQ ? intPvpOthers(all).filter((x) => intPvpMatch(x, INT.rkQ)) : [];
+    const othersShown = others.slice(0, 50);
+    const offRank = others.length ? `<section class="it-sec it-rk-off"><h2>Fora do ranking PvP</h2>
+      <p class="muted small">${fmtNum(others.length)} ${others.length === 1 ? 'personagem encontrado' : 'personagens encontrados'} no dump mais recente que não ${others.length === 1 ? 'estava' : 'estavam'} no ranking carregado${others.length > othersShown.length ? `. Mostrando os ${othersShown.length} de maior Ressonância` : ''}.</p>
+      <div class="table-scroll"><table class="it-table it-rank it-rank-off it-cards">
+        <thead><tr><th scope="col">Personagem</th><th scope="col">Clã</th><th scope="col">Servidor</th><th scope="col">Classe</th><th scope="col" class="num">Ressonância</th><th scope="col">Último acesso</th></tr></thead>
+        <tbody>${othersShown.map((x) => { const c = x.c; return `<tr${x.clan && intIsUs(x.clan) ? ' class="it-us-row"' : ''}>
+          <th scope="row" class="it-card-head">${intClsTag(c.class)} <button type="button" class="it-link it-char" data-it-hist="${esc(c.char_key)}" data-sid="${x.sid}" title="Ver o histórico">${esc(c.name)}</button> <span class="it-card-srv">${intSrvTag(x.sid)}</span></th>
+          <td class="it-card-wide it-rk-clan">${x.clan ? `<button type="button" class="it-link" data-it-clan="${esc(x.clan.key)}">${intClanLabel(x.clan)}</button>` : c.clan_name ? esc(c.clan_name) : '<span class="muted">sem clã</span>'}</td>
+          <td class="it-card-hide">${intSrvTag(x.sid)}</td>
+          <td data-l="Classe">${esc(INT_CLS_GAME[c.class] || '—')}</td>
+          <td class="num" data-l="Ressonância">${intRes(c)}</td>
+          <td data-l="Último acesso">${intSeen(c.last_seen)}</td>
+        </tr>`; }).join('')}</tbody></table></div></section>` : '';
     const shown = list.slice(0, INT.rkN);
     const srcTxt = dumps.map((d) => `do ${esc(d.sv.name)} (${intDmy(d.snap.captured_on)})`).join(' e ');
-    const count = INT.rkQ ? `${fmtNum(list.length)} ${list.length === 1 ? 'personagem encontrado' : 'personagens encontrados'}${list.length > shown.length ? `. Mostrando os ${shown.length} primeiros` : ''}.`
+    const count = INT.rkQ ? `${fmtNum(list.length)} ${list.length === 1 ? 'personagem encontrado no ranking' : 'personagens encontrados no ranking'}${list.length > shown.length ? `. Mostrando os ${shown.length} primeiros` : ''}.`
       : `Os ${shown.length} primeiros de ${fmtNum(all.length)} personagens no ranking.`;
     return `<section class="it-sec">
       <div class="it-tools">
@@ -8443,8 +8466,8 @@
           <td class="num" data-l="Vitórias">${c.pvp_winrate == null ? '—' : `${String(Math.round(c.pvp_winrate * 10) / 10).replace('.', ',')}%`}</td>
                   </tr>`; }).join('')}</tbody></table></div>
         ${list.length > shown.length ? `<div class="row it-rk-more"><button type="button" class="btn" data-it-rkmore>Mostrar mais ${Math.min(50, list.length - shown.length)}</button></div>` : ''}`
-        : '<div class="card empty">Ninguém no ranking com essa busca. Tente o nome do clã, o servidor (Malah, Mega) ou a classe.</div>'}
-    </section>`;
+        : others.length ? '' : '<div class="card empty">Ninguém encontrado com essa busca. Tente o nome do clã, o servidor (Malah, Mega) ou a classe.</div>'}
+    </section>${offRank}`;
   }
 
   // ----- Dumps importados -----
