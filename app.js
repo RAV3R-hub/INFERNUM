@@ -8675,8 +8675,31 @@
       <div class="it-lk-row"><span class="it-lk-k">Clãs rivais</span><span class="it-lk-v">${rRow}${r?.pl && intAttrLine(r.pl) ? `<small class="muted it-lk-attrs">${intAttrLine(r.pl)}</small>` : ''}</span></div>
       ${sug}${form}</div>`;
   }
+  // Personagens atuais para escolher num campo: "nome · clã · servidor"
+  function intCharOpts() {
+    const L = intLinkAll();
+    if (L.chars) return L.chars;
+    const list = intCurChars().map((x) => { const cl = x.c.clan_id ? intClan(x.sid, x.c.clan_id) : null;
+      return { key: x.c.char_key, label: `${x.c.name} · ${cl ? intClanText(x.sid, cl.cid, cl.name) : x.c.clan_name || 'sem clã'} · ${intServer(x.sid)?.name || ''}` }; });
+    const n = {};
+    list.forEach((o) => { n[o.label] = (n[o.label] || 0) + 1; });
+    list.forEach((o) => { if (n[o.label] > 1) o.label += ` · ${o.key.slice(0, 4)}`; });
+    return (L.chars = list.sort((a, b) => a.label.localeCompare(b.label, 'pt-BR')));
+  }
   // Marcar várias sugestões e confirmar (ou descartar) de uma vez
   function intLinkBulkBind() {
+    main.querySelectorAll('[data-lnfree]').forEach((f) => f.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const v = f.who.value.trim();
+      const hit = intCharOpts().find((o) => o.label === v) || (() => { const l = intCharOpts().filter((o) => norm(o.label.split(' · ')[0]) === norm(v)); return l.length === 1 ? l[0] : null; })();
+      if (!hit) { toast('Escolha um personagem da lista (nome · clã · servidor)'); return; }
+      const btn = f.querySelector('[type=submit]'); btn.disabled = true;
+      try {
+        await api.intelSetLink(hit.key, { source: 'member', member_id: f.dataset.lnfree, status: 'linked' });
+        await intReloadLinks();
+        toast(`Ligado a ${hit.label.split(' · ')[0]}`); intRedraw();
+      } catch (err) { btn.disabled = false; fail(err); }
+    }));
     const picks = () => [...main.querySelectorAll('[data-lnpick]')];
     const sync = () => {
       const n = picks().filter((x) => x.checked).length;
@@ -8756,8 +8779,18 @@
         <td class="it-lk-act">${intLnBtn(c.char_key, s, 'linked', 'É este', 'primary')}${intLnBtn(c.char_key, s, 'rejected', 'Não é', 'ghost')}</td></tr>`; }).join('')}</tbody></table></div>
       ${sug.length > shown.length ? `<div class="row it-rk-more"><button type="button" class="btn" data-it-lnmore>Mostrar mais ${Math.min(50, sug.length - shown.length)}</button></div>` : ''}`
       : '<div class="card empty">Nenhuma sugestão para conferir.</div>';
-    const free = L.mFree.length ? `<p class="small"><b>Membros sem personagem achado (${L.mFree.length}):</b> ${L.mFree.map((m) => esc(m.game_name)).sort((a, b) => a.localeCompare(b, 'pt-BR')).join(', ')}.
-      <span class="muted">Podem ser personagens secundários ou que não vieram no dump. Para ligar, abra o personagem e use “Ligar a…”.</span></p>` : '';
+    // Membros sem personagem achado: escolhe o personagem do dump direto aqui
+    const freeM = L.mFree.slice().sort((a, b) => a.game_name.localeCompare(b.game_name, 'pt-BR'));
+    const charOpts = freeM.length && !off ? intCharOpts() : [];
+    const free = freeM.length ? `<h2>Membros sem personagem achado <small class="muted">(${freeM.length})</small></h2>
+      <p class="muted small">Podem ser personagens secundários, nicks bem diferentes do jogo ou quem não veio no dump. Digite o nome do personagem para ligar.</p>
+      ${off ? '' : `<datalist id="it-dl-chars">${charOpts.map((o) => `<option value="${esc(o.label)}"></option>`).join('')}</datalist>`}
+      <div class="table-scroll"><table class="it-table it-cards it-lk-free">
+      <thead><tr><th scope="col">Membro</th><th scope="col">Atributos no perfil</th><th scope="col">Personagem no dump</th></tr></thead>
+      <tbody>${freeM.map((m) => `<tr>
+        <th scope="row" class="it-card-head">${m.char_class ? classTag(m.char_class) : ''} <b>${esc(m.game_name)}</b>${m.alias ? ` <small class="muted">(${esc(m.alias)})</small>` : ''}</th>
+        <td class="it-card-wide small muted">${intAttrLine(m) || 'sem atributos'}</td>
+        <td class="it-card-wide">${off ? '<span class="muted small">—</span>' : `<form class="it-lk-form" data-lnfree="${esc(m.id)}"><label class="it-lk-who"><span class="sr">Personagem de ${esc(m.game_name)}</span><input name="who" list="it-dl-chars" placeholder="Nome do personagem…" autocomplete="off"></label><button type="submit" class="btn small">Ligar</button></form>`}</td></tr>`).join('')}</tbody></table></div>` : '';
     const scans = L.scans.length ? `<div class="table-scroll"><table class="it-table it-cards it-lk-scans">
       <thead><tr><th scope="col">Clã da leitura</th><th scope="col">Leitura</th><th scope="col" class="num">Jogadores</th><th scope="col" class="num">Ligados</th><th scope="col">Clã no dump</th></tr></thead>
       <tbody>${L.scans.slice().sort((a, b) => a.sc.clan_name.localeCompare(b.sc.clan_name, 'pt-BR')).map((x) => `<tr>
@@ -8771,7 +8804,7 @@
       <p class="muted small">Os dumps identificam o personagem pelo ID do jogo; o perfil dos membros e as leituras de Clãs rivais só têm o nome. Quando o nome bate no mesmo clã, a ligação é feita sozinha. Os casos duvidosos aparecem aqui para você confirmar. Com a ligação, a ficha do personagem mostra Armadura, Perfurar Armadura, Potência e Resistência, valendo o valor mais recente.</p>
       ${INT_SRC.linksOff ? '<p class="small it-old-note">Para confirmar ou descartar sugestões, o administrador do site precisa rodar o arquivo <code>supabase/inteligencia_ligacoes.sql</code> no banco de dados.</p>' : ''}
       ${kpi}
-      <h2>Sugestões para conferir</h2>${bulk}${table}${free}
+      <div class="it-lk-sugbox"><h2>Sugestões para conferir</h2>${bulk}${table}</div>${free}
       <h2>Leituras de Clãs rivais</h2>
       <p class="muted small">A leitura mais recente de cada clã. Quando o nome do clã na leitura é diferente do nome no jogo, dê a ele um codinome igual ao da leitura na aba Clãs.</p>
       ${scans}</section>`;

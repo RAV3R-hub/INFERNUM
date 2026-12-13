@@ -2852,3 +2852,9 @@ body.route-panel #app .it-vs-swap { align-self: center; min-height: 44px; }
   .it-lk-table td.it-lk-chk { position: absolute; top: 12px; right: 10px; width: auto; padding: 0; border: 0; }
   .it-lk-table thead .it-lk-chk { display: none; }
 }
+.it-lk-free .it-lk-form { flex-wrap: nowrap; min-width: 260px; }
+@media (max-width: 640px) { .it-lk-free .it-lk-form { min-width: 0; } }
+@media (max-width: 640px) {
+  .it-lk-free .it-lk-who { flex: 1 1 auto; min-width: 0; }
+  .it-lk-free .it-lk-form .btn { width: auto; flex: 0 0 auto; }
+}
