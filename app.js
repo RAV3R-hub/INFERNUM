@@ -8400,11 +8400,11 @@
       <div class="it-tools">
         <label class="it-search it-rk-search"><span class="sr">Buscar no ranking</span><input type="search" id="it-rkq" placeholder="Buscar por personagem, clã, servidor, aliança ou classe" value="${esc(INT.rkQ)}"></label>
       </div>
-      <p class="muted small it-count">${count} A posição é a geral, pela pontuação, juntando o ranking de cada classe dos dumps ${srcTxt}. Entram só os personagens do ranking que foi carregado antes de gerar o dump.</p>
+      <p class="muted small it-count">${count} ${INT.rkQ ? "A posição é dentro da busca, pela pontuação" : "A posição é pela pontuação"}, juntando o ranking de cada classe dos dumps ${srcTxt}. Entram só os personagens do ranking que foi carregado antes de gerar o dump.</p>
       ${shown.length ? `<div class="table-scroll"><table class="it-table it-rank it-cards">
         <thead><tr><th scope="col">Personagem</th><th scope="col">Clã</th><th scope="col">Servidor</th><th scope="col" class="num">Pontos</th><th scope="col">Ranque</th><th scope="col">Na classe</th><th scope="col" class="num">Vitórias</th><th scope="col" class="num">Partidas</th></tr></thead>
-        <tbody>${shown.map((x) => { const c = x.c; const other = c.class && c.pvp_class && c.class !== c.pvp_class; return `<tr${x.clan && intIsUs(x.clan) ? ' class="it-us-row"' : ''}>
-          <th scope="row" class="it-card-head"><span class="it-rk-pos">${x.pos}º</span> ${intClsTag(c.pvp_class || c.class)} <button type="button" class="it-link it-char" data-it-hist="${esc(c.char_key)}" data-sid="${x.sid}" title="Ver o histórico">${esc(c.name)}</button> <span class="it-card-srv">${intSrvTag(x.sid)}</span></th>
+        <tbody>${shown.map((x, i) => { const c = x.c; const other = c.class && c.pvp_class && c.class !== c.pvp_class; return `<tr${x.clan && intIsUs(x.clan) ? ' class="it-us-row"' : ''}>
+          <th scope="row" class="it-card-head"><span class="it-rk-pos"${INT.rkQ ? ` title="${x.pos}º no ranking geral"` : ""}>${i + 1}º</span> ${intClsTag(c.pvp_class || c.class)} <button type="button" class="it-link it-char" data-it-hist="${esc(c.char_key)}" data-sid="${x.sid}" title="Ver o histórico">${esc(c.name)}</button> <span class="it-card-srv">${intSrvTag(x.sid)}</span></th>
           <td class="it-card-wide it-rk-clan">${x.clan ? `<button type="button" class="it-link" data-it-clan="${esc(x.clan.key)}">${intClanLabel(x.clan, { noOld: true })}</button>` : c.clan_name ? esc(c.clan_name) : '<span class="muted">sem clã</span>'}</td>
           <td class="it-card-hide">${intSrvTag(x.sid)}</td>
           <td class="num" data-l="Pontos"><b>${fmtI(c.pvp_points)}</b></td>
