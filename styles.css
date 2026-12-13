@@ -2820,3 +2820,26 @@ body.route-panel #app .it-vs-swap { align-self: center; min-height: 44px; }
   .it-char-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .it-char-form .row .btn { width: 100%; }
 }
+
+/* Inteligência › ligações com membros e Clãs rivais */
+.it-src { display: block; font-size: .7rem; font-weight: 400; color: var(--muted); }
+.it-lk { display: grid; gap: 8px; }
+.it-lk-row { display: grid; grid-template-columns: 130px 1fr; gap: 10px; align-items: baseline; font-size: .9rem; }
+.it-lk-k { color: var(--muted); font-size: .8rem; }
+.it-lk-v { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.it-lk-attrs { flex-basis: 100%; }
+.it-lk-sug { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.it-lk-sug li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; background: var(--panel-2); border-radius: 8px; padding: 6px 10px; font-size: .9rem; }
+.it-lk-act { display: inline-flex; gap: 6px; white-space: nowrap; }
+.it-lk-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.it-lk-who { flex: 1 1 220px; }
+.it-lk-who input { width: 100%; }
+.it-lk-kpis { margin-bottom: 14px; }
+.it-lk-table td.it-lk-act { text-align: right; }
+@media (max-width: 640px) {
+  .it-lk-row { grid-template-columns: 1fr; gap: 2px; }
+  .it-lk-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .it-lk-table td.it-lk-act { text-align: left; }
+}
+.it-lk-form select, .it-lk-form input { padding: 5px 10px; font-size: .85rem; min-height: 0; height: auto; }
+.it-lk-form select { width: auto; }
