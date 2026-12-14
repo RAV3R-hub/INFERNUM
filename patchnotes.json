@@ -523,25 +523,31 @@
         ]
       },
       {
-        "h3": "Fenda Ancestral e asas"
+        "h3": "Fenda Anciã e asas"
       },
       {
         "ul": [
-          "As duas gemas entram nos drops dos desafios da **Fenda Ancestral** (Elder Rift). Quando cair uma gema Lendária de 5 estrelas, há **50%** de chance de ser Cronocisto.",
+          "As duas gemas entram nos drops dos desafios da **Fenda Anciã** (Elder Rift). Quando cair uma gema Lendária de 5 estrelas, há **50%** de chance de ser Cronocisto.",
           "**Drops padrão (versão chinesa):** as duas gemas entram, e **Mordida do Abismo** e **Misericórdia do Ceifador** saem (nomes traduzidos do chinês), até **25/03/2027**.",
-          "**Teste grátis (versão chinesa):** um evento no mercado libera 1 vez o efeito do Cronocisto **5 estrelas, nível 10**, por **1 h**, só no mundo aberto e na Fenda Ancestral, até **03/02/2027**.",
-          "**Asas:** com Ressonância total de **5000 / 6000 / 7000 / 8000**, abre um **Aglomerado Estelar** (Star Cluster) a mais, além dos 4 encaixes originais. Cada um leva **2 gemas Lendárias** e elas dão Ressonância pelo nível e pelas estrelas, como num encaixe normal.",
-          "Com os 4 aglomerados, a Ressonância máxima sobe de **13.024 para 13.464**. O bônus **Refúgio Veloz** (Swift Haven) precisa chegar ao novo máximo para voltar a funcionar.",
-          "**(versão chinesa)** Gemas Lendárias apagadas também podem ir no Aglomerado Estelar."
+          "**Teste grátis (versão chinesa):** um evento no mercado libera 1 vez o efeito do Cronocisto **5 estrelas, nível 10**, por **1 h**, só no mundo aberto e na Fenda Anciã, até **03/02/2027**."
         ]
       },
       {
-        "img": "img/patch/rule-in-flames/543c6ae5.webp",
-        "alt": "Aglomerado Estelar nas asas (versão chinesa, textos traduzidos)"
+        "p": "**Asas:** com Ressonância total de **5000 / 6000 / 7000 / 8000**, abre um **Aglomerado Estelar** (Star Cluster) a mais, além dos 4 encaixes originais. Cada um leva **2 gemas Lendárias** e elas dão Ressonância pelo nível e pelas estrelas, como num encaixe normal."
       },
       {
         "img": "img/patch/rule-in-flames/b60a8b3a.webp",
         "alt": "Tela de Ressonância com os encaixes das asas (versão chinesa, textos traduzidos)"
+      },
+      {
+        "p": "Com os 4 aglomerados, a Ressonância máxima sobe de **13.024 para 13.464**. O bônus **Refúgio Veloz** (Swift Haven) precisa chegar ao novo máximo para voltar a funcionar."
+      },
+      {
+        "p": "**(versão chinesa)** Gemas Lendárias apagadas também podem ir no Aglomerado Estelar."
+      },
+      {
+        "img": "img/patch/rule-in-flames/543c6ae5.webp",
+        "alt": "Aglomerado Estelar nas asas (versão chinesa, textos traduzidos)"
       },
       {
         "h3": "Gemas mais fáceis de trocar (versão chinesa)"
