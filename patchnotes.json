@@ -129,7 +129,7 @@
         "p": "Cada dificuldade nova abre depois de vencer todos os chefes do Infernicário na anterior. Quem joga do Inferno 1 ao 18 pode formar grupo junto. As novas dificuldades trazem equipamento Lendário e habilidades de Paragon novos."
       },
       {
-        "p": "O limite de Paragon sobe para **1800** em todos os servidores. Abaixo disso, há bônus de experiência:"
+        "p": "O nível do servidor sobe para **1800** em todos os servidores. Abaixo disso, há bônus de experiência:"
       },
       {
         "ul": [
@@ -166,7 +166,7 @@
       },
       {
         "ul": [
-          "**Uma batalha por divisão:** cada uma das 4 divisões tem uma luta com 25 jogadores de cada clã (somando as 4 divisões, são 100 por clã; o artigo diz \"100 jogadores numa partida\", o que não fecha com 25 contra 25). O clã ainda pode disputar várias divisões na rodada. O mapa é uma versão refeita da **Floresta Sombria** (Dark Wood).",
+          "**Uma batalha por divisão:** cada uma das 4 divisões tem uma luta com 25 jogadores de cada clã (somando as 4 divisões, são 100 por clã). O clã ainda pode disputar várias divisões na rodada. O mapa é uma versão refeita da **Floresta Sombria** (Dark Wood).",
           "**Por que 25:** o anúncio inicial falava em 24; subiram para 25 para caber o clã inteiro.",
           "**Mapa:** rotas entre as bases, pontos de captura e a bandeira central, com portais ligados para reforçar objetivos distantes ou cortar o carregador da bandeira inimigo.",
           "**Pareamento e vitória:** clãs com pontuação de torneio parecida se enfrentam. Vitória na rodada vale **3 pontos**, derrota vale **1**. Ganha a rodada quem vencer mais batalhas nas 4 divisões; no empate, os placares são ponderados pela divisão.",
@@ -181,13 +181,12 @@
       },
       {
         "ul": [
-          "**Datas:** na China começa em **21/12/2026** (aqui, 24/12). Dá para treinar em salas personalizadas na arena de PvP desde **17/12**.",
+          "**Datas:** começa em **24/12/2026**. Dá para treinar em salas personalizadas na arena de PvP desde **18/12**.",
           "**Pontos de captura:** são **4**. O ponto é do clã que for o único dentro dele. Quanto mais gente, mais rápido pontua, até o máximo com **4 jogadores**. O clã perde o ponto quando não sobra nenhum membro vivo nele.",
           "**Bandeira:** uma bandeira neutra surge no centro de tempos em tempos. Entregá-la em qualquer ponto do clã dá muitos pontos de uma vez. Quem carrega não usa habilidades.",
           "**Duração:** no máximo **15 min**. Ganha quem chegar antes à pontuação-alvo. Se ninguém chegar, ganha quem tiver mais pontos; no empate, quem entregou mais bandeiras; e depois, quem tiver mais abates.",
           "**Divisões:** Pico (1 batalha), Lendária (1) e Elite (2), somando 4 batalhas de até 25 contra 25. Uma divisão só abre quando todas as batalhas das divisões acima tiverem **16 jogadores ou mais**.",
-          "**Resultado:** vencer uma batalha vale **4** pontos no Pico, **2** na Lendária e **1** na Elite; ganha o clã que somar mais. No empate, conta a pontuação de cada batalha multiplicada pelo peso da divisão.",
-          "**Diferença:** a versão em inglês fala em 4 divisões com uma batalha cada; a chinesa, em 3 divisões e 4 batalhas."
+          "**Resultado:** vencer uma batalha vale **4** pontos no Pico, **2** na Lendária e **1** na Elite; ganha o clã que somar mais. No empate, conta a pontuação de cada batalha multiplicada pelo peso da divisão."
         ]
       },
       {
@@ -209,7 +208,7 @@
           "**Atividade diária (Inferno 16 a 18):** 120 pontos de Atividade dão **1 fragmento por dia**.",
           "**Masmorras (Inferno 16 a 18):** 3 masmorras concluídas dão **1 fragmento por dia**.",
           "**Desafios do Infernicário (Inferno 16 a 18):** até **10 fragmentos por semana**.",
-          "**Drop direto:** chance bem baixa em Desafios do Infernicário, **Portão de Erebban** (Gate to Erebban), **Limiar Abissal** (Abyssal Verge), **Recompensas do Matador do Inferno** (Hellslayer Bounties), **Fendas do Terror** (Terror Rifts) e atividades parecidas.",
+          "**Drop direto:** chance bem baixa em Desafios do Infernicário, **Portão de Erebban** (Gate to Erebban), **Margem Abissal** (Abyssal Verge), **Recompensas do Matador do Inferno** (Hellslayer Bounties), **Fendas do Medo** (Terror Rifts) e atividades parecidas.",
           "**Correções:** a tela de **Transferência de Essência** (Essence Transfer) agora mostra o ícone e a aparência certos do item com a essência transferida; a descrição dos fragmentos nos Desafios do Infernicário agora diz de qual dificuldade eles vêm.",
           "**Futuro:** novos espaços de Lendário Ancestral vão chegar. A cada espaço novo, o mais antigo sai, e ficam no máximo **2 espaços ativos**."
         ]
@@ -228,16 +227,46 @@
         "alt": "Mago"
       },
       {
-        "p": "**Habilidades:** Desintegrar (Disintegrate), Nova Elétrica (Lightning Nova) e Desacelerar Tempo (Slow Time); o foco é eletrificar e encadear dano no grupo de inimigos."
+        "p": "**Habilidades:** Desintegrar (Disintegrate), Nova Elétrica (Lightning Nova) e Dilatação Temporal (Slow Time); o foco é eletrificar e encadear dano no grupo de inimigos."
       },
       {
         "ul": [
-          "**Pó Gerador** (Begetting Dust), arma principal: **19%** do dano de Desintegrar vira escudo por 3 s, acumulando até **20%** da Vida máxima.",
-          "**Ponta Crepitante** (Cracklepoint), mão secundária: Nova Elétrica deixa você sobrecarregado por **4 s**, com **+29%** de Dano Crítico.",
-          "**Linhas Atraentes** (Luring Lines), peito: Nova Elétrica lança um orbe à frente que liga os inimigos e aplica Choque e Atordoamento. Dano não contínuo num inimigo ligado explode e atinge os outros da ligação.",
-          "**Grevas Expectantes** (Expectant Legguards), pernas: quanto menos Vida o inimigo tiver, mais dano Desintegrar causa, até **+42%**.",
-          "**Manto Agregador** (Gathering Mantle), cabeça: Desacelerar Tempo dá **Surto Elétrico**, que aumenta chance e dano crítico das habilidades elétricas, e acelera você ao aplicar Choque.",
-          "**Carga do Fogo Celeste** (Skyfire's Charge), ombros: Desintegrar dispara um raio perfurante e, ao aplicar Choque, também chama raios sobre os inimigos."
+          {
+            "li": "**Arma principal:** Pó Gerador (Begetting Dust)",
+            "ul": [
+              "**19%** do dano de Desintegrar vira escudo por 3 s, acumulando até **20%** da Vida máxima."
+            ]
+          },
+          {
+            "li": "**Mão secundária:** Ponta Crepitante (Cracklepoint)",
+            "ul": [
+              "Nova Elétrica deixa você sobrecarregado por **4 s**, com **+29%** de Dano Crítico."
+            ]
+          },
+          {
+            "li": "**Peito:** Linhas Atraentes (Luring Lines)",
+            "ul": [
+              "Nova Elétrica lança um orbe à frente que liga os inimigos e aplica Choque e Atordoamento. Dano não contínuo num inimigo ligado explode e atinge os outros da ligação."
+            ]
+          },
+          {
+            "li": "**Pernas:** Grevas Expectantes (Expectant Legguards)",
+            "ul": [
+              "Quanto menos Vida o inimigo tiver, mais dano Desintegrar causa, até **+42%**."
+            ]
+          },
+          {
+            "li": "**Cabeça:** Manto Agregador (Gathering Mantle)",
+            "ul": [
+              "Dilatação Temporal dá **Surto Elétrico**, que aumenta chance e dano crítico das habilidades elétricas, e acelera você ao aplicar Choque."
+            ]
+          },
+          {
+            "li": "**Ombros:** Carga do Fogo Celeste (Skyfire's Charge)",
+            "ul": [
+              "Desintegrar dispara um raio perfurante e, ao aplicar Choque, também chama raios sobre os inimigos."
+            ]
+          }
         ]
       },
       {
@@ -248,16 +277,46 @@
         "alt": "Bárbaro"
       },
       {
-        "p": "**Habilidades:** Frenesi (Frenzy), Ira do Berserker (Wrath of the Berserker), Lança Acorrentada (Chained Spear) e Pisotear (Ground Stomp); o foco é o Ataque Primário com repulsão."
+        "p": "**Habilidades:** Frenesi (Frenzy), Fúria de Berserker (Wrath of the Berserker), Lança Acorrentada (Chained Spear) e Pisoteamento (Ground Stomp); o foco é o Ataque Primário com repulsão."
       },
       {
         "ul": [
-          "**Luta sem Fim** (Endless Struggle), arma principal: você fica Imparável durante os golpes de Frenesi.",
-          "**Resposta do Titã** (Titan's Reply), mão secundária: na Ira do Berserker, o Ataque Primário crava um machado gigante no chão, que fere, empurra e reduz a cura e o escudo que os inimigos recebem.",
-          "**Cinta de Cravos** (Nailgird), peito: Lança Acorrentada faz lanças caírem sobre quem você empurra, ferindo em volta, imobilizando e impedindo habilidades de avanço.",
-          "**Passos do Conquistador** (Conqueror's Footfalls), pernas: Pisotear fere em volta e dá escudo conforme o número de atingidos, e dispara sozinho quando você empurra alguém.",
-          "**Máscara do Caos** (Mask of Mayhem), cabeça: cada acerto do Ataque Primário tira **0,35 s** da recarga do Pisotear (no máximo 1 vez por segundo).",
-          "**Fardo Violento** (Violent Burden), ombros: a Ira do Berserker também aumenta em **28,5%** a cura e o escudo que você recebe."
+          {
+            "li": "**Arma principal:** Luta sem Fim (Endless Struggle)",
+            "ul": [
+              "Você fica Imparável durante os golpes de Frenesi."
+            ]
+          },
+          {
+            "li": "**Mão secundária:** Resposta do Titã (Titan's Reply)",
+            "ul": [
+              "Na Fúria de Berserker, o Ataque Primário crava um machado gigante no chão, que fere, empurra e reduz a cura e o escudo que os inimigos recebem."
+            ]
+          },
+          {
+            "li": "**Peito:** Cinta de Cravos (Nailgird)",
+            "ul": [
+              "Lança Acorrentada faz lanças caírem sobre quem você empurra, ferindo em volta, imobilizando e impedindo habilidades de avanço."
+            ]
+          },
+          {
+            "li": "**Pernas:** Passos do Conquistador (Conqueror's Footfalls)",
+            "ul": [
+              "Pisoteamento fere em volta e dá escudo conforme o número de atingidos, e dispara sozinho quando você empurra alguém."
+            ]
+          },
+          {
+            "li": "**Cabeça:** Máscara do Caos (Mask of Mayhem)",
+            "ul": [
+              "Cada acerto do Ataque Primário tira **0,35 s** da recarga do Pisoteamento (no máximo 1 vez por segundo)."
+            ]
+          },
+          {
+            "li": "**Ombros:** Fardo Violento (Violent Burden)",
+            "ul": [
+              "A Fúria de Berserker também aumenta em **28,5%** a cura e o escudo que você recebe."
+            ]
+          }
         ]
       },
       {
@@ -268,16 +327,46 @@
         "alt": "Monge"
       },
       {
-        "p": "**Habilidades:** Golpe de Onda (Wave Strike), Santuário Interior (Inner Sanctuary) e Onda de Luz (Wave of Light); o foco é o sino gigante e o Ataque Primário."
+        "p": "**Habilidades:** Onda Ofensiva (Wave Strike), Paz Interior (Inner Sanctuary) e Onda de Luz (Wave of Light); o foco é o sino gigante e o Ataque Primário."
       },
       {
         "ul": [
-          "**Grande Educador** (Great Educator), arma principal: cada inimigo atingido pelo Golpe de Onda dá **+8%** de velocidade de ataque por 3 s, até 4 acúmulos.",
-          "**Golpeador Flamejante** (Flarestriker), mão secundária: depois do Golpe de Onda, o Ataque Primário bate no chão e solta ondas que ferem em volta.",
-          "**Dogma Todo-Poderoso** (Almighty Dogma), peito: o Santuário Interior também aumenta em **28,5%** a cura e o escudo que você recebe.",
-          "**Tambor de Guerra** (Battle Drum), pernas: a Onda de Luz deixa os atingidos **40%** mais lentos e sem habilidades de avanço por **2,9 s**.",
-          "**Caos Centrado** (Centered Chaos), cabeça: o Santuário Interior aumenta seu dano e dá escudo quando o Ataque Primário acerta.",
-          "**Racha-Ondas** (Surgesplitter), ombros: a Onda de Luz derruba um sino grande no local escolhido, que fere e atordoa. Bater no sino com o Ataque Primário faz ele ressoar e ferir em volta."
+          {
+            "li": "**Arma principal:** Grande Educador (Great Educator)",
+            "ul": [
+              "Cada inimigo atingido pela Onda Ofensiva dá **+8%** de velocidade de ataque por 3 s, até 4 acúmulos."
+            ]
+          },
+          {
+            "li": "**Mão secundária:** Golpeador Flamejante (Flarestriker)",
+            "ul": [
+              "Depois da Onda Ofensiva, o Ataque Primário bate no chão e solta ondas que ferem em volta."
+            ]
+          },
+          {
+            "li": "**Peito:** Dogma Todo-Poderoso (Almighty Dogma)",
+            "ul": [
+              "A Paz Interior também aumenta em **28,5%** a cura e o escudo que você recebe."
+            ]
+          },
+          {
+            "li": "**Pernas:** Tambor de Guerra (Battle Drum)",
+            "ul": [
+              "A Onda de Luz deixa os atingidos **40%** mais lentos e sem habilidades de avanço por **2,9 s**."
+            ]
+          },
+          {
+            "li": "**Cabeça:** Caos Centrado (Centered Chaos)",
+            "ul": [
+              "A Paz Interior aumenta seu dano e dá escudo quando o Ataque Primário acerta."
+            ]
+          },
+          {
+            "li": "**Ombros:** Racha-Ondas (Surgesplitter)",
+            "ul": [
+              "A Onda de Luz derruba um sino grande no local escolhido, que fere e atordoa. Bater no sino com o Ataque Primário faz ele ressoar e ferir em volta."
+            ]
+          }
         ]
       },
       {
@@ -292,12 +381,42 @@
       },
       {
         "ul": [
-          "**Companheiro do Raptor** (Raptor's Companion), arma principal: depois de Empalar, o Ataque Primário arremessa facas que ricocheteiam, e cada acerto acumula mais dano.",
-          "**A Última Ferida** (The Last Wound), mão secundária: Empalar quebra a armadura e aumenta em **38%** o Dano Crítico que o inimigo recebe por 3 s.",
-          "**Manto da Chuva Negra** (Robes of Black Rain), peito: Vingança vira um salto com tiro de precisão que causa dano conforme a Vida que falta ao alvo. Você não pode ser alvejado durante o ataque.",
-          "**Contagem de Abates** (Kill-Tally), pernas: Vingança ganha **+6%** de chance crítica a cada **10%** de Vida perdida pelo alvo, até **42%**.",
-          "**Salvaguarda** (Salvehood), cabeça: depois da Visão das Sombras, o Ataque Primário causa dano extra e marca os inimigos, que passam a receber menos cura e escudo.",
-          "**Lâminas Abertas** (Splayblades), ombros: a Visão das Sombras dá **+38%** de velocidade do Ataque Primário por 3 s."
+          {
+            "li": "**Arma principal:** Companheiro do Raptor (Raptor's Companion)",
+            "ul": [
+              "Depois de Empalar, o Ataque Primário arremessa facas que ricocheteiam, e cada acerto acumula mais dano."
+            ]
+          },
+          {
+            "li": "**Mão secundária:** A Última Ferida (The Last Wound)",
+            "ul": [
+              "Empalar quebra a armadura e aumenta em **38%** o Dano Crítico que o inimigo recebe por 3 s."
+            ]
+          },
+          {
+            "li": "**Peito:** Manto da Chuva Negra (Robes of Black Rain)",
+            "ul": [
+              "Vingança vira um salto com tiro de precisão que causa dano conforme a Vida que falta ao alvo. Você não pode ser alvejado durante o ataque."
+            ]
+          },
+          {
+            "li": "**Pernas:** Contagem de Abates (Kill-Tally)",
+            "ul": [
+              "Vingança ganha **+6%** de chance crítica a cada **10%** de Vida perdida pelo alvo, até **42%**."
+            ]
+          },
+          {
+            "li": "**Cabeça:** Salvaguarda (Salvehood)",
+            "ul": [
+              "Depois da Visão das Sombras, o Ataque Primário causa dano extra e marca os inimigos, que passam a receber menos cura e escudo."
+            ]
+          },
+          {
+            "li": "**Ombros:** Lâminas Abertas (Splayblades)",
+            "ul": [
+              "A Visão das Sombras dá **+38%** de velocidade do Ataque Primário por 3 s."
+            ]
+          }
         ]
       },
       {
@@ -308,16 +427,46 @@
         "alt": "Cruzado"
       },
       {
-        "p": "**Habilidades:** Espada Cadente (Falling Sword), Punho dos Céus (Fist of the Heavens) e Arrastar e Esquartejar (Draw and Quarter); o foco é alternar entre montado e a pé."
+        "p": "**Habilidades:** Espada Cadente (Falling Sword), Punho do Paraíso (Fist of the Heavens) e Arrastar e Esquartejar (Draw and Quarter); o foco é alternar entre montado e a pé."
       },
       {
         "ul": [
-          "**Remissão Penitente** (Penitent Remise), arma principal: Espada Cadente golpeia várias vezes à frente, ferindo e empurrando. Montado, você avança e empurra em vez disso.",
-          "**Esmagamento de Greik** (Greik's Crush), mão secundária: quem leva dano do Punho dos Céus fica sem habilidades de avanço por **5,8 s**.",
-          "**Manto do Refinador** (Refiner's Robes), peito: Espada Cadente também dá um escudo de **30,8%** da Vida máxima por 3 s (no máximo 1 vez a cada 2 s).",
-          "**Limites de Khotri** (Khotri's Bounds), pernas: Arrastar e Esquartejar monta você num cavalo de guerra, e habilidades de avanço passam a causar mais dano. Use de novo para saltar do cavalo, ferindo em volta e ganhando redução de dano.",
-          "**Turbante do Esteta** (Aesthete's Ghutrah), cabeça: depois do Punho dos Céus, toda vez que você empurra alguém, raios ferem os inimigos próximos.",
-          "**Arcos da Devoção** (Devotion's Arcs), ombros: usar Arrastar e Esquartejar tira **0,8 s** da recarga das outras habilidades (no máximo 1 vez a cada 4 s)."
+          {
+            "li": "**Arma principal:** Remissão Penitente (Penitent Remise)",
+            "ul": [
+              "Espada Cadente golpeia várias vezes à frente, ferindo e empurrando. Montado, você avança e empurra em vez disso."
+            ]
+          },
+          {
+            "li": "**Mão secundária:** Esmagamento de Greik (Greik's Crush)",
+            "ul": [
+              "Quem leva dano do Punho do Paraíso fica sem habilidades de avanço por **5,8 s**."
+            ]
+          },
+          {
+            "li": "**Peito:** Manto do Refinador (Refiner's Robes)",
+            "ul": [
+              "Espada Cadente também dá um escudo de **30,8%** da Vida máxima por 3 s (no máximo 1 vez a cada 2 s)."
+            ]
+          },
+          {
+            "li": "**Pernas:** Limites de Khotri (Khotri's Bounds)",
+            "ul": [
+              "Arrastar e Esquartejar monta você num cavalo de guerra, e habilidades de avanço passam a causar mais dano. Use de novo para saltar do cavalo, ferindo em volta e ganhando redução de dano."
+            ]
+          },
+          {
+            "li": "**Cabeça:** Turbante do Esteta (Aesthete's Ghutrah)",
+            "ul": [
+              "Depois do Punho do Paraíso, toda vez que você empurra alguém, raios ferem os inimigos próximos."
+            ]
+          },
+          {
+            "li": "**Ombros:** Arcos da Devoção (Devotion's Arcs)",
+            "ul": [
+              "Usar Arrastar e Esquartejar tira **0,8 s** da recarga das outras habilidades (no máximo 1 vez a cada 4 s)."
+            ]
+          }
         ]
       },
       {
@@ -328,16 +477,46 @@
         "alt": "Necromante"
       },
       {
-        "p": "**Habilidades:** Fogo d'Alma (Soulfire), Mago Esquelético (Skeletal Mage), Explosão de Cadáver (Corpse Explosion), Lança de Cadáver (Corpse Lance) e Comandar Esqueletos (Command Skeletons); o foco é um exército que se alimenta das mortes."
+        "p": "**Habilidades:** Fogo da Alma (Soulfire), Mago Esquelético (Skeletal Mage), Explodir Cadáver (Corpse Explosion), Lança de Cadáver (Corpse Lance) e Comandar Esqueletos (Command Skeletons); o foco é um exército que se alimenta das mortes."
       },
       {
         "ul": [
-          "**Bico do Exumador** (Exhumer's Beak), arma principal: Fogo d'Alma tem **90%** de chance de gerar um cadáver ao acertar.",
-          "**Rastro da Ruína** (Doomwake), mão secundária: Mago Esquelético invoca um **Ceifador de Almas** com foice, que ataca e drena Vida. Quando um inimigo próximo morre, ele cria uma tempestade de almas em volta que fere sem parar.",
-          "**Manto Imaculado** (Unstained Robes), peito: cada cadáver detonado dá **+9%** de dano à Explosão de Cadáver por 3 s, até **45%**.",
-          "**Coveiro Apressado** (Hurried Sexton), pernas: Lança de Cadáver também dá **+40%** de velocidade de movimento por **3,2 s**.",
-          "**Fanático Funerário** (Funerary Fanatic), cabeça: Comandar Esqueletos invoca zumbis que correm até o local escolhido e explodem, aplicando Medo e Vulnerável.",
-          "**Restos Mercuriais** (Mercurial Remains), ombros: Explosão de Cadáver mira você ou suas invocações e cria uma área que fere sem parar e detona sozinha os cadáveres dentro dela."
+          {
+            "li": "**Arma principal:** Bico do Exumador (Exhumer's Beak)",
+            "ul": [
+              "Fogo da Alma tem **90%** de chance de gerar um cadáver ao acertar."
+            ]
+          },
+          {
+            "li": "**Mão secundária:** Rastro da Ruína (Doomwake)",
+            "ul": [
+              "Mago Esquelético invoca um **Ceifador de Almas** com foice, que ataca e drena Vida. Quando um inimigo próximo morre, ele cria uma tempestade de almas em volta que fere sem parar."
+            ]
+          },
+          {
+            "li": "**Peito:** Manto Imaculado (Unstained Robes)",
+            "ul": [
+              "Cada cadáver detonado dá **+9%** de dano ao Explodir Cadáver por 3 s, até **45%**."
+            ]
+          },
+          {
+            "li": "**Pernas:** Coveiro Apressado (Hurried Sexton)",
+            "ul": [
+              "Lança de Cadáver também dá **+40%** de velocidade de movimento por **3,2 s**."
+            ]
+          },
+          {
+            "li": "**Cabeça:** Fanático Funerário (Funerary Fanatic)",
+            "ul": [
+              "Comandar Esqueletos invoca zumbis que correm até o local escolhido e explodem, aplicando Medo e Vulnerável."
+            ]
+          },
+          {
+            "li": "**Ombros:** Restos Mercuriais (Mercurial Remains)",
+            "ul": [
+              "Explodir Cadáver mira você ou suas invocações e cria uma área que fere sem parar e detona sozinha os cadáveres dentro dela."
+            ]
+          }
         ]
       },
       {
@@ -352,12 +531,42 @@
       },
       {
         "ul": [
-          "**Fera de Sangue** (Bloodbeast), arma principal: Espetar carrega energia enquanto você drena Vida. Carregado, faz você avançar numa direção ferindo quem estiver no caminho.",
-          "**Chamado Sangrento** (Bledcall), mão secundária: Gavinhas de Sangue também dá **+40%** de velocidade de movimento por **3,2 s**.",
-          "**Ajuda de Baixo** (Aid From On Low), peito: Gavinhas de Sangue gasta Vida para soltar morcegos que vão e voltam, ferindo no caminho e curando você na volta.",
-          "**Pena por Compaixão** (Pity For Sympathy), pernas: durante a Abominação, quanto menos Vida você tiver, mais dano causa, até **+38%**.",
-          "**Preces Silenciosas** (Silent Prayers), cabeça: durante a Abominação, **+32%** de dano das habilidades.",
-          "**Véu Sombrio** (Shadeveil), ombros: a Abominação envolve você num manto de sangue que gasta Vida para ferir e deixar lentos os inimigos próximos. Nessa forma você não usa o Ataque Primário, mas também não leva dano de Ataque Primário."
+          {
+            "li": "**Arma principal:** Fera de Sangue (Bloodbeast)",
+            "ul": [
+              "Espetar carrega energia enquanto você drena Vida. Carregado, faz você avançar numa direção ferindo quem estiver no caminho."
+            ]
+          },
+          {
+            "li": "**Mão secundária:** Chamado Sangrento (Bledcall)",
+            "ul": [
+              "Gavinhas de Sangue também dá **+40%** de velocidade de movimento por **3,2 s**."
+            ]
+          },
+          {
+            "li": "**Peito:** Ajuda de Baixo (Aid From On Low)",
+            "ul": [
+              "Gavinhas de Sangue gasta Vida para soltar morcegos que vão e voltam, ferindo no caminho e curando você na volta."
+            ]
+          },
+          {
+            "li": "**Pernas:** Pena por Compaixão (Pity For Sympathy)",
+            "ul": [
+              "Durante a Abominação, quanto menos Vida você tiver, mais dano causa, até **+38%**."
+            ]
+          },
+          {
+            "li": "**Cabeça:** Preces Silenciosas (Silent Prayers)",
+            "ul": [
+              "Durante a Abominação, **+32%** de dano das habilidades."
+            ]
+          },
+          {
+            "li": "**Ombros:** Véu Sombrio (Shadeveil)",
+            "ul": [
+              "A Abominação envolve você num manto de sangue que gasta Vida para ferir e deixar lentos os inimigos próximos. Nessa forma você não usa o Ataque Primário, mas também não leva dano de Ataque Primário."
+            ]
+          }
         ]
       },
       {
@@ -368,16 +577,46 @@
         "alt": "Tempestário"
       },
       {
-        "p": "**Habilidades:** Surto de Zéfiro (Zephyr Surge), Investida da Maré (Tidal Rush) e Caminhar no Vento (Wind Walk); o foco é espalhar Zéfiros pelo caminho e trazê-los de volta através dos inimigos."
+        "p": "**Habilidades:** Surto de Zéfiro (Zephyr Surge), Rasgamaré (Tidal Rush) e Caminhada Tremulante (Wind Walk); o foco é espalhar Zéfiros pelo caminho e trazê-los de volta através dos inimigos."
       },
       {
         "ul": [
-          "**Ponta da Oradora** (Oratrix Point), arma principal: o fórum repete por engano o texto de um item do Cavaleiro Sangrento. Pela versão chinesa, a chance crítica sobe **28,5%** enquanto você está no Caminhar no Vento.",
-          "**Garça Enlutada** (Mourning Heron), mão secundária: Surto de Zéfiro chama de volta todos os Zéfiros, que cortam os inimigos no caminho. Quanto mais longe o Zéfiro estava, mais dano causa.",
-          "**Contenção Guiada** (Guided Restraint), peito: Investida da Maré pode ser usada mesmo sob controle total ou repulsão, removendo o efeito e dando Imparável por **0,8 s** (no máximo 1 vez a cada 6 s).",
-          "**Buscadora da Névoa** (Mistseeker), pernas: Investida da Maré faz você avançar numa direção, deixando um chamariz para trás e ganhando velocidade e Invisibilidade por pouco tempo.",
-          "**Coroa do Horizonte Fugidio** (Crown of the Fleeing Horizon), cabeça: o Surto de Zéfiro ganha 1 de energia a cada metro andado, até 10. Cada ponto dá **+10%** de dano, e usar a habilidade gasta tudo, até **+100%**.",
-          "**Legado Perdido** (Lost Legacy), ombros: Caminhar no Vento esconde você na névoa (não pode ser alvejado nem causar dano) e deixa um Zéfiro a cada poucos metros. Use de novo para se teleportar para trás de um inimigo, ferindo e atordoando."
+          {
+            "li": "**Arma principal:** Ponta da Oradora (Oratrix Point)",
+            "ul": [
+              "O fórum repete por engano o texto de um item do Cavaleiro Sangrento. Pela versão chinesa, a chance crítica sobe **28,5%** enquanto você está na Caminhada Tremulante."
+            ]
+          },
+          {
+            "li": "**Mão secundária:** Garça Enlutada (Mourning Heron)",
+            "ul": [
+              "Surto de Zéfiro chama de volta todos os Zéfiros, que cortam os inimigos no caminho. Quanto mais longe o Zéfiro estava, mais dano causa."
+            ]
+          },
+          {
+            "li": "**Peito:** Contenção Guiada (Guided Restraint)",
+            "ul": [
+              "Rasgamaré pode ser usado mesmo sob controle total ou repulsão, removendo o efeito e dando Imparável por **0,8 s** (no máximo 1 vez a cada 6 s)."
+            ]
+          },
+          {
+            "li": "**Pernas:** Buscadora da Névoa (Mistseeker)",
+            "ul": [
+              "Rasgamaré faz você avançar numa direção, deixando um chamariz para trás e ganhando velocidade e Invisibilidade por pouco tempo."
+            ]
+          },
+          {
+            "li": "**Cabeça:** Coroa do Horizonte Fugidio (Crown of the Fleeing Horizon)",
+            "ul": [
+              "O Surto de Zéfiro ganha 1 de energia a cada metro andado, até 10. Cada ponto dá **+10%** de dano, e usar a habilidade gasta tudo, até **+100%**."
+            ]
+          },
+          {
+            "li": "**Ombros:** Legado Perdido (Lost Legacy)",
+            "ul": [
+              "Caminhada Tremulante esconde você na névoa (não pode ser alvejado nem causar dano) e deixa um Zéfiro a cada poucos metros. Use de novo para se teleportar para trás de um inimigo, ferindo e atordoando."
+            ]
+          }
         ]
       },
       {
@@ -388,16 +627,46 @@
         "alt": "Druida"
       },
       {
-        "p": "**Habilidades:** Lobisomem (Werewolf), Rasgar e Dilacerar (Rend and Tear), Bote (Lunge) e Uivo (Howl); o foco é aplicar Choque na forma de lobo."
+        "p": "**Habilidades:** Lobo (Werewolf), Rasgar e Dilacerar (Rend and Tear), Bote (Lunge) e Uivo (Howl); o foco é aplicar Choque na forma de lobo."
       },
       {
         "ul": [
-          "**Triquetra de Voltanth** (Voltanth Triquetrum), arma principal: o Lobisomem vira **Lobo-Trovão**, com mais chance crítica em dano elétrico e Choque contínuo nos inimigos próximos.",
-          "**Pontas do Sábio** (Tines of the Wise), mão secundária: Rasgar e Dilacerar teleporta você ao local escolhido com uma explosão elétrica. Aplicar Choque também gera Poder Primordial.",
-          "**Tabardo das Visões** (Tabard of Visions), peito: como Lobisomem, sua Evasão sobe **28,5%** enquanto você se move.",
-          "**Suportes do Caçador Furtivo** (Poacher Hangers), pernas: Rasgar e Dilacerar dá um escudo de **10%** da Vida máxima ao acertar um inimigo em Choque (1 vez por uso), acumulando 2 vezes por 3 s.",
-          "**Lenço Vibrante do Andarilho** (Vagabond's Vibrant Headcloth), cabeça: o Bote gasta Poder Primordial para correr sem parar, imune a repulsão, soltando relâmpago em cadeia a cada poucos metros.",
-          "**Uivo Condutor** (Conductive Howl), ombros: depois do Uivo, toda vez que você aplica Choque, um raio cai sobre o inimigo."
+          {
+            "li": "**Arma principal:** Triquetra de Voltanth (Voltanth Triquetrum)",
+            "ul": [
+              "O Lobo vira **Lobo-Trovão**, com mais chance crítica em dano elétrico e Choque contínuo nos inimigos próximos."
+            ]
+          },
+          {
+            "li": "**Mão secundária:** Pontas do Sábio (Tines of the Wise)",
+            "ul": [
+              "Rasgar e Dilacerar teleporta você ao local escolhido com uma explosão elétrica. Aplicar Choque também gera Poder Primordial."
+            ]
+          },
+          {
+            "li": "**Peito:** Tabardo das Visões (Tabard of Visions)",
+            "ul": [
+              "Como Lobo, sua Evasão sobe **28,5%** enquanto você se move."
+            ]
+          },
+          {
+            "li": "**Pernas:** Suportes do Caçador Furtivo (Poacher Hangers)",
+            "ul": [
+              "Rasgar e Dilacerar dá um escudo de **10%** da Vida máxima ao acertar um inimigo em Choque (1 vez por uso), acumulando 2 vezes por 3 s."
+            ]
+          },
+          {
+            "li": "**Cabeça:** Lenço Vibrante do Andarilho (Vagabond's Vibrant Headcloth)",
+            "ul": [
+              "O Bote gasta Poder Primordial para correr sem parar, imune a repulsão, soltando relâmpago em cadeia a cada poucos metros."
+            ]
+          },
+          {
+            "li": "**Ombros:** Uivo Condutor (Conductive Howl)",
+            "ul": [
+              "Depois do Uivo, toda vez que você aplica Choque, um raio cai sobre o inimigo."
+            ]
+          }
         ]
       },
       {
@@ -412,12 +681,42 @@
       },
       {
         "ul": [
-          "**Destruição Mútua** (Mutual Destruction), arma principal: Sifão de Vida faz um ritual em você ou numa invocação, gastando a Vida do alvo para ferir os inimigos próximos. Se o alvo morrer, surge um ritual mais forte no lugar.",
-          "**Hálito do Ódio** (Loathing Breath), mão secundária: Sifão de Vida também dá um escudo por 3 s; enquanto ele dura, você perde **1%** da Vida atual por segundo.",
-          "**Perfumista Hediondo** (Heinous Perfumer), peito: Pacto Demoníaco marca os inimigos com cheiro de sangue. Suas invocações atacam primeiro os marcados e ganham velocidade e dano perto deles.",
-          "**Labuta Maldita** (Damned Toil), pernas: inimigos sob o Pacto Demoníaco levam **28,5%** mais dano de você por 3 s.",
-          "**Véu da Profanação** (Veil of Defilement), cabeça: o Enxame Infernal infesta você ou uma invocação, gerando insetos que atacam. Se o hospedeiro morrer, há uma explosão no lugar.",
-          "**Prole Passada** (Bygone Begotten), ombros: o Devorador de Almas tem **65%** menos Vida máxima e **65%** menos recarga para renascer."
+          {
+            "li": "**Arma principal:** Destruição Mútua (Mutual Destruction)",
+            "ul": [
+              "Sifão de Vida faz um ritual em você ou numa invocação, gastando a Vida do alvo para ferir os inimigos próximos. Se o alvo morrer, surge um ritual mais forte no lugar."
+            ]
+          },
+          {
+            "li": "**Mão secundária:** Hálito do Ódio (Loathing Breath)",
+            "ul": [
+              "Sifão de Vida também dá um escudo por 3 s; enquanto ele dura, você perde **1%** da Vida atual por segundo."
+            ]
+          },
+          {
+            "li": "**Peito:** Perfumista Hediondo (Heinous Perfumer)",
+            "ul": [
+              "Pacto Demoníaco marca os inimigos com cheiro de sangue. Suas invocações atacam primeiro os marcados e ganham velocidade e dano perto deles."
+            ]
+          },
+          {
+            "li": "**Pernas:** Labuta Maldita (Damned Toil)",
+            "ul": [
+              "Inimigos sob o Pacto Demoníaco levam **28,5%** mais dano de você por 3 s."
+            ]
+          },
+          {
+            "li": "**Cabeça:** Véu da Profanação (Veil of Defilement)",
+            "ul": [
+              "O Enxame Infernal infesta você ou uma invocação, gerando insetos que atacam. Se o hospedeiro morrer, há uma explosão no lugar."
+            ]
+          },
+          {
+            "li": "**Ombros:** Prole Passada (Bygone Begotten)",
+            "ul": [
+              "O Devorador de Almas tem **65%** menos Vida máxima e **65%** menos recarga para renascer."
+            ]
+          }
         ]
       },
       {
@@ -445,8 +744,8 @@
           "**Mago, Báculo do Firmamento** (Skyhold Crosier, Ventos Arcanos): os tornados do Ataque Primário caem de **120% para 96%** de dano.",
           "**Mago, Pedra do Ciclo** (Cycle Stone, Armadura de Gelo): o escudo começa em **80%** (antes 60%) e acumula 2 vezes de **40%**, até **160%** (antes 3 vezes, até 240%).",
           "**Mago, Sabedoria Rústica** (Rustic Wisdom, Buraco Negro): alcance de **8 para 7 m** e raio de **3 para 2 m**.",
-          "**Mago, Veste dos Quatro Demônios** (Four-Demon Vestment, Campo de Gelo): raio de **6 para 4,5 m**.",
-          "**Monge, Céu em Choque** (Clashing Sky, Chute Voador): salto inicial de **10 para 7 m**; cada pisão seguido avança **2 m** (antes 3).",
+          "**Mago, Veste dos Quatro Demônios** (Four-Demon Vestment, Campo Gélido): raio de **6 para 4,5 m**.",
+          "**Monge, Céu em Choque** (Clashing Sky, Voadora): salto inicial de **10 para 7 m**; cada pisão seguido avança **2 m** (antes 3).",
           "**Cruzado, Enxofre Ungido** (Anointed Brimstone, Consagração): anular resfriamento ou congelamento com a Consagração ativa dá um escudo acumulável de **60% a 180%**.",
           "**Cruzado, Malha do Desdém** (Spurnmail, Conjuração da Luz): o escudo pelo dano em inimigos em chamas sobe de **20% para 30%** do dano.",
           "**Cruzado, Trégua das Chamas** (Truce of Flames, Espada Cadente): dano máximo do espadão de **200% para 240%**; avanço do golpe de **1,8 para 2 m**.",
@@ -503,7 +802,7 @@
           "**Chances do Retrocesso:** **32%** de ativar. Quando ativa, a chance de 1, 2 ou 3 repetições é de **95% / 4,75% / 0,25%**.",
           "A duração do domínio não aumenta com bônus de Duração de Efeitos Benéficos nem com o conjunto de **Vithu**.",
           "**Efeito secundário:** com o domínio ativo, andar uma certa distância ativa a **Aceleração do Tempo** (Time Acceleration), que adianta as recargas. No máximo 2 vezes por domínio.",
-          "**Gemas de Ressonância:** Praga da Tundra (Tundra Blight), Desdém Ígneo (Igneous Scorn), Tocha da Muralha (Rampart Torch), Esperança Engarrafada (Bottled Hope) e Fragmento de Fogo Estelar (Starfire Shard).",
+          "**Gemas de Ressonância:** Praga da Tundra (Tundra Blight), Desprezo Ígneo (Igneous Scorn), Tocha das Muralhas (Rampart Torch), Esperança Engarrafada (Bottled Hope) e Estilhaço de Fogo Estelar (Starfire Shard).",
           "**(versão chinesa)** Máximo de **5 estrelas**. No domínio, o tempo corre **10%** mais rápido, e a Aceleração do Tempo vem a cada **8 m** andados."
         ]
       },
@@ -518,12 +817,12 @@
         "ul": [
           "**Efeito principal:** os ataques amaldiçoam o inimigo por **6 s** (recarga de 20 s por inimigo). O amaldiçoado recebe menos cura e menos escudo.",
           "**Efeito secundário:** mais dano contra inimigos amaldiçoados.",
-          "**Gemas de Ressonância:** Dedo da Montanha (Mountain Toe), Olho Sobressaltado (The Jolted Eye) e Picada da Víbora (Viper's Bite).",
+          "**Gemas de Ressonância:** Esteio da Montanha (Mountain Toe), Olho do Inflexível (The Jolted Eye) e Mordida da Víbora (Viper's Bite).",
           "**(versão chinesa)** Máximo de **2 estrelas**."
         ]
       },
       {
-        "h3": "Fenda Anciã e asas"
+        "h3": "Fenda Anciã"
       },
       {
         "ul": [
@@ -533,7 +832,10 @@
         ]
       },
       {
-        "p": "**Asas:** com Ressonância total de **5000 / 6000 / 7000 / 8000**, abre um **Aglomerado Estelar** (Star Cluster) a mais, além dos 4 encaixes originais. Cada um leva **2 gemas Lendárias** e elas dão Ressonância pelo nível e pelas estrelas, como num encaixe normal."
+        "h3": "Asas"
+      },
+      {
+        "p": "Com Ressonância total de **5000 / 6000 / 7000 / 8000**, abre um **Aglomerado Estelar** (Star Cluster) a mais, além dos 4 encaixes originais. Cada um leva **2 gemas Lendárias** e elas dão Ressonância pelo nível e pelas estrelas, como num encaixe normal."
       },
       {
         "img": "img/patch/rule-in-flames/b60a8b3a.webp",
@@ -559,6 +861,13 @@
           "**Plano do Arsenal:** copia gemas, Ressonância e asas da build salva no Arsenal (não dá para editar).",
           "**Planos personalizados:** 10 vagas para salvar combinações e ativá-las com um toque."
         ]
+      },
+      {
+        "p": "Vídeo do nosso amigo **GugaCodex** mostrando na prática o novo Arsenal de gemas:"
+      },
+      {
+        "video": "OAwPLXOgE4U",
+        "title": "Arsenal de gemas, por GugaCodex"
       },
       {
         "h": "Eventos"
@@ -587,14 +896,14 @@
         ]
       },
       {
-        "h3": "Corrida da Fenda solo (Rift Race), 4ª temporada"
+        "h3": "Corredor de Fendas solo (Rift Race), 4ª temporada"
       },
       {
         "img": "https://bnetcmsus-a.akamaihd.net/cms/page_media/U8UIFFNU486J1796913834432.png",
-        "alt": "Corrida da Fenda"
+        "alt": "Corredor de Fendas"
       },
       {
-        "p": "Só solo, com placar por classe entre servidores. Cinco dificuldades: Normal, Desafio, Infernal (Hell), Calamidade e Pesadelo. Mapa, afixos e monstros novos; o chefe é **Geada Sangrenta** (Bloodrime). Entre por \"Corrida da Fenda\" na tela de eventos."
+        "p": "Só solo, com placar por classe entre servidores. Cinco dificuldades: Normal, Desafio, Infernal (Hell), Calamidade e Pesadelo. Mapa, afixos e monstros novos; o chefe é **Geada Sangrenta** (Bloodrime). Entre por \"Corredor de Fendas\" na tela de eventos."
       },
       {
         "ul": [
@@ -617,7 +926,7 @@
       },
       {
         "ul": [
-          "**De 17/12/2026, 3h, a 17/02/2027, 3h.** Na China termina antes, em **11/02/2027**.",
+          "**De 17/12/2026, 3h, a 17/02/2027, 3h.**",
           "**Para entrar (versão chinesa):** dificuldade Inferno liberada e grupo de **4 a 8**. Os três Ecos são o Rei da Corrupção, o Sopro Ceifa-Almas e o Rasga-Céus (nomes traduzidos do chinês).",
           "Chefes antigos do Infernicário voltam reforçados, com afixos mais fortes. Recomendado para grupo de **8** com equipamento de fim de jogo.",
           "Recompensas pelo dano causado ao chefe ou por derrotá-lo.",
@@ -643,8 +952,7 @@
         "ul": [
           "Por tempo limitado, inimigos de elite que imitam jogadores (habilidades e builds de jogador) aparecem no mundo aberto e nas masmorras, numa experiência parecida com PvP.",
           "O **primeiro** Herói Corrompido derrotado no dia dá um **Lendário garantido**; os seguintes têm chance de mais Lendários.",
-          "**Baú Ornamentado Pesado Amaldiçoado** (Cursed Heavy Ornate Chest): em qualquer zona selvagem, abrir um faz surgir **3 Heróis Corrompidos** para defendê-lo, contra até **4 jogadores**. Vida, dano e defesa deles acompanham a Pontuação de Combate média do grupo, e a recompensa cresce com a participação e a dificuldade.",
-          "**Na China é outro evento (versão chinesa):** os **Caçadores de Sangue**, de 17/12 a 31/12. Aparecem sozinhos por portal, em patrulhas de 3, no baú amaldiçoado e como afixo das Masmorras Ancestrais, e dão gemas pequenas (com limite semanal) em vez de Lendários."
+          "**Baú Ornamentado Pesado Amaldiçoado** (Cursed Heavy Ornate Chest): em qualquer zona selvagem, abrir um faz surgir **3 Heróis Corrompidos** para defendê-lo, contra até **4 jogadores**. Vida, dano e defesa deles acompanham a Pontuação de Combate média do grupo, e a recompensa cresce com a participação e a dificuldade."
         ]
       },
       {
@@ -703,7 +1011,7 @@
           "Os ícones do Inferno 16 a 18 usam a silhueta de Duriel, cada vez mais elaborada.",
           "O Paragon máximo do jogo passa a **2099**.",
           "A XP foi ajustada para que ir do 0 ao 1800 leve o mesmo tempo de antes.",
-          "Servidores novos desta temporada começam com limite de Paragon **1800**."
+          "Servidores novos desta temporada começam com nível do servidor **1800**."
         ]
       },
       {
@@ -728,16 +1036,19 @@
         "p": "**(versão chinesa)** A Jornada da Temporada também reinicia, com Pedras-Chave Imortais Aprimoradas e uma moldura nova. O que não foi resgatado da anterior chega por correio."
       },
       {
-        "h3": "Missões de recompensa"
+        "h3": "Mudanças na recompensa"
+      },
+      {
+        "p": "Ajustamos diversas recompensas para melhorar a experiência ao completá-las:"
       },
       {
         "ul": [
-          "**Piratas** (Corsário da Lâmina Carmesim): os alvos aparecem com mais frequência.",
-          "**Honrando o Capitão:** interação mais curta, para ser menos interrompida.",
-          "**Matar 3 Grandes Arautos:** os Arautos agora aparecem com certeza.",
-          "**Súcubo:** a área válida dos alvos cobre a zona inteira.",
-          "**Fetiches:** chance de fragmentos **2,5 vezes** maior.",
-          "**Feras das Planícies Enevoadas:** marcadores do mapa corrigidos para o local certo."
+          "**Recompensa por piratas** (Corsário da Lâmina Carmesim): os piratas visados por esta recompensa agora aparecerão com mais frequência.",
+          "**Em homenagem ao Capitão:** o tempo de interação foi reduzido para limitar o potencial de interrupções.",
+          "**Elimine 3 Grandes Arautos:** adicionadas garantias de surgimento dos Arautos.",
+          "**Recompensa da Súcubo:** a área válida para os alvos da missão foi atualizada para abranger toda a zona.",
+          "**Fetiche saltitante:** aumentou a taxa de obtenção de fragmentos em 2,5 vezes.",
+          "**Feras das Planícies Enevoadas** (Beasts of the Foggy Plains): os marcadores do mapa foram ajustados para refletir com precisão a localização do alvo."
         ]
       },
       {
@@ -764,7 +1075,7 @@
         ]
       },
       {
-        "h3": "Rendição"
+        "h3": "Ajustes do recurso de rendição"
       },
       {
         "ul": [

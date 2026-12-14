@@ -4998,7 +4998,9 @@
     if (b.h) return `<h2>${esc(b.h)}</h2>`;
     if (b.h3) return `<h3>${esc(b.h3)}</h3>`;
     if (b.p) return `<p>${patchInline(b.p)}</p>`;
-    if (b.ul) return `<ul>${b.ul.map((li) => `<li>${patchInline(li)}</li>`).join('')}</ul>`;
+    // Item da lista: texto, ou { li: texto, ul: [subitens] } para uma sublista embaixo
+    const patchLi = (li) => (li && typeof li === 'object' ? `<li>${patchInline(li.li || '')}${Array.isArray(li.ul) && li.ul.length ? `<ul>${li.ul.map((s) => `<li>${patchInline(s)}</li>`).join('')}</ul>` : ''}</li>` : `<li>${patchInline(li)}</li>`);
+    if (b.ul) return `<ul>${b.ul.map(patchLi).join('')}</ul>`;
     if (b.img && patchImgOk(b.img)) return `<figure class="pt-fig${b.w === 'narrow' ? ' pt-fig-narrow' : b.w === 'small' ? ' pt-fig-small' : ''}"><a href="${esc(b.img)}" target="_blank" rel="noopener" title="Abrir no tamanho original"><img src="${esc(b.img)}" alt="${esc(b.alt || '')}" loading="lazy" decoding="async"></a></figure>`;
     if (b.video && /^[\w-]{6,20}$/.test(b.video)) return `<div class="pt-video"><iframe src="https://www.youtube-nocookie.com/embed/${b.video}" title="${esc(b.title || 'Vídeo')}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
     return '';
