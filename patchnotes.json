@@ -1,5 +1,482 @@
 [
   {
+    "id": "rule-in-flames-patch-5-2",
+    "title": "Patch 5.2 – Reinado em Chamas: Dor e Angústia",
+    "kind": "Notas do patch",
+    "published": "2026-12-14",
+    "source": "https://news.blizzard.com/en-us/article/24315207/confront-the-aspects-of-pain-and-anguish-in-rule-in-flames",
+    "cover": "https://bnetcmsus-a.akamaihd.net/cms/blog_header/v3/V3UEZ42CLGZ11797125763650.jpg",
+    "summary": "Notas completas do patch 5.2: fim de Nação em Agonia, Azbugul, Duriel e Andariel no Infernicário (Inferno 16 a 18), Paragon até 1800, Guerra das Sombras 25 contra 25, calças Lendárias Ancestrais, duas Gemas Lendárias e os eventos de fim de ano.",
+    "blocks": [
+      {
+        "p": "Resumo em português das notas completas do patch 5.2. Os nomes vêm traduzidos, com o original em inglês entre parênteses na primeira vez, para facilitar achar no jogo."
+      },
+      {
+        "h": "Quando entra"
+      },
+      {
+        "ul": [
+          "**Américas:** manutenção em **18/12/2026, das 5h às 7h** (horário de Brasília; 0h–2h PST).",
+          "**Europa, Oceania e Ásia:** manutenção em **17/12/2026, das 21h às 23h** (horário de Brasília; 16h–18h PST).",
+          "Tudo abaixo vale a partir do fim da manutenção, salvo quando há outra data indicada."
+        ]
+      },
+      {
+        "h": "Capítulo final: Reinado em Chamas"
+      },
+      {
+        "p": "**Requisitos:** Paragon **120** e a missão principal **Cidade do Tormento** (City of Torment) concluída em Lut Gholein."
+      },
+      {
+        "p": "A saga do ano, **Nação em Agonia** (Nation in Agony), termina embaixo de Lut Gholein, atrás de Duriel e Andariel, que disputam o domínio do Inferno às custas da cidade. As suas escolhas no caminho mudam o rumo da história. A **Jornada da Temporada** (Season Journey) ganha uma moldura de avatar nova com o tema da briga entre os dois."
+      },
+      {
+        "img": "https://bnetcmsus-a.akamaihd.net/cms/page_media/YPSK4ELCG07E1796913832567.gif",
+        "alt": "Os Esgotos e a Subcidade de Lut Gholein"
+      },
+      {
+        "ul": [
+          "**Esgotos** (Sewers): larvas, múmias, armadilhas de veneno e demônios da dor, piorados pela chegada de Duriel. Ainda há alguns sobreviventes lá.",
+          "**Subcidade** (Undercity): cidadela Vizjerei soterrada que virou o covil de Andariel, com monstros deformados, armadilhas arcanas e os experimentos dela com prisioneiros.",
+          "As duas áreas têm monstros procurados, missões de recompensa e cantos para explorar. É preciso descer pelas duas para a luta final."
+        ]
+      },
+      {
+        "p": "**Curiosidade:** jogadores ouvem miados e ronronados na **Praça de Westmarch** (Westmarch Square). Vale dar uma volta por lá para descobrir o que é."
+      },
+      {
+        "h": "Três chefes novos no Infernicário"
+      },
+      {
+        "img": "https://bnetcmsus-a.akamaihd.net/cms/page_media/AH7VO7ATG0SA1797125294903.jpg",
+        "alt": "Azbugul, Duriel e Andariel"
+      },
+      {
+        "p": "Um chefe inédito e dois clássicos, cada um em um dos três níveis novos de Inferno. Andariel enfrenta pela primeira vez uma raide completa, com ataques mais fortes e ganchos que separam o grupo."
+      },
+      {
+        "h3": "Azbugul, o Mordomo da Angústia (Azbugul the Anguish Steward)"
+      },
+      {
+        "img": "https://bnetcmsus-a.akamaihd.net/cms/page_media/10H404K70X681796937877948.gif",
+        "alt": "Azbugul, o Mordomo da Angústia"
+      },
+      {
+        "p": "Demônio torturador que usa serras, espetos e rolos para esmagar. Além de desviar, o grupo precisa descobrir como virar os próprios ataques dele contra ele. **Inferno 16**, Pontuação de Combate recomendada **67.300**."
+      },
+      {
+        "h3": "Duriel, o Senhor da Dor (Duriel, Lord of Pain)"
+      },
+      {
+        "img": "https://bnetcmsus-a.akamaihd.net/cms/page_media/2U3MCBZ5M25H1796935145981.gif",
+        "alt": "Duriel, o Senhor da Dor"
+      },
+      {
+        "p": "A cria dele já brota da areia no **Ermo Rochoso** (Rocky Waste). Como nos jogos antigos, a aura congelante deixa você lento e a arena é apertada; é uma luta contra o relógio. **Inferno 17**, Pontuação de Combate recomendada **68.900**."
+      },
+      {
+        "h3": "Andariel, a Donzela da Angústia (Andariel, Maiden of Anguish)"
+      },
+      {
+        "img": "https://bnetcmsus-a.akamaihd.net/cms/page_media/YP31S3108MIR1796935154454.gif",
+        "alt": "Andariel, a Donzela da Angústia"
+      },
+      {
+        "p": "Aparece na campanha e, numa versão bem mais forte, no Infernicário para grupos de **8**. **Inferno 18**, Pontuação de Combate recomendada **70.300**."
+      },
+      {
+        "h3": "Novo Reino do Pesadelo Ancestral"
+      },
+      {
+        "p": "O **Reino do Pesadelo Ancestral** (Ancient Nightmare Realm) novo abre o **Inferno 16 a 18**. Derrotar qualquer chefe nessas dificuldades coloca você no placar da temporada."
+      },
+      {
+        "img": "https://bnetcmsus-a.akamaihd.net/cms/page_media/KENU2TV16Q1U1796935252175.png",
+        "alt": "Pesadelo Ancestral: temporadas anteriores"
+      },
+      {
+        "ul": [
+          "**Inferno 13 a 15** passa a ser **Temporadas Anteriores** (Previous Seasons), com as mesmas regras de recompensa, aberto até **junho de 2027**.",
+          "**Inferno 10 a 12** sai de Temporadas Anteriores; as recompensas dele deixam de existir."
+        ]
+      },
+      {
+        "h3": "Inferno 16 a 18 e Paragon"
+      },
+      {
+        "p": "Cada dificuldade nova abre depois de vencer todos os chefes do Infernicário na anterior. Quem joga do Inferno 1 ao 18 pode formar grupo junto. As novas dificuldades trazem equipamento Lendário e habilidades de Paragon novos."
+      },
+      {
+        "p": "O limite de Paragon sobe para **1800** em todos os servidores. Abaixo disso, há bônus de experiência:"
+      },
+      {
+        "ul": [
+          "**0 a 1199:** +1500% de XP e **4 níveis extras** por nível ganho.",
+          "**1200 a 1399:** +1500% e **3 níveis extras**.",
+          "**1400 a 1499:** +1500% e **2 níveis extras**.",
+          "**1500 a 1599:** +1500% e **1 nível extra**.",
+          "**1600 a 1699:** +1500%.",
+          "**1700 a 1749:** +800%.",
+          "**1750 até o limite do servidor:** de +100% a +800%."
+        ]
+      },
+      {
+        "h3": "Temporada da Provação do Infernicário"
+      },
+      {
+        "p": "A próxima temporada da **Provação do Infernicário** (Helliquary Gauntlet) dá mais progresso na primeira vitória de cada nível (somam-se as recompensas de todos os níveis vencidos):"
+      },
+      {
+        "ul": [
+          "**Inferno XVI e XVII (cada):** 15 Pedras de Reforja, 25 Gemas Normais e 3 Brasões Lendários, mais equipamento de Conjunto e Lendário.",
+          "**Inferno XVIII:** 30 Pedras de Reforja, 50 Gemas Normais e 9 Brasões Lendários, mais um estandarte de avatar da temporada para quem vencer antes do fim."
+        ]
+      },
+      {
+        "h": "Guerra das Sombras: 25 contra 25"
+      },
+      {
+        "img": "https://bnetcmsus-a.akamaihd.net/cms/page_media/29SYKWGL87OJ1797125295916.jpeg",
+        "alt": "A nova Guerra das Sombras"
+      },
+      {
+        "p": "A partir de **24/12/2026**, as três batalhas de **8 contra 8** por divisão viram uma só de **25 contra 25**. O formato do torneio continua o mesmo."
+      },
+      {
+        "ul": [
+          "**Uma batalha por divisão:** cada uma das 4 divisões tem uma luta com 25 jogadores de cada clã (somando as 4 divisões, são 100 por clã; o artigo diz \"100 jogadores numa partida\", o que não fecha com 25 contra 25). O clã ainda pode disputar várias divisões na rodada. O mapa é uma versão refeita da **Floresta Sombria** (Dark Wood).",
+          "**Por que 25:** o anúncio inicial falava em 24; subiram para 25 para caber o clã inteiro.",
+          "**Mapa:** rotas entre as bases, pontos de captura e a bandeira central, com portais ligados para reforçar objetivos distantes ou cortar o carregador da bandeira inimigo.",
+          "**Pareamento e vitória:** clãs com pontuação de torneio parecida se enfrentam. Vitória na rodada vale **3 pontos**, derrota vale **1**. Ganha a rodada quem vencer mais batalhas nas 4 divisões; no empate, os placares são ponderados pela divisão.",
+          "**Capturar e segurar:** não há mais torres nem Coração de Cristal. Os pontos vêm de controlar pontos de captura (limpe os inimigos para tomar o ponto; quanto mais aliados nele, mais rápido pontua, até um limite) e de entregar a bandeira central.",
+          "**Bandeira:** leve a bandeira central até um ponto de captura para ganhar pontos extras. Quem carrega não usa habilidades; se cair, a bandeira fica no chão para qualquer clã pegar. Vence quem chegar primeiro à pontuação-alvo.",
+          "**Renascimento:** os derrotados voltam juntos na base do clã.",
+          "**Treino:** a ideia é liberar salas personalizadas no formato novo antes de ele entrar na rotação normal."
+        ]
+      },
+      {
+        "h": "Equipamento, classes e habilidades"
+      },
+      {
+        "h3": "Lendários Ancestrais"
+      },
+      {
+        "ul": [
+          "**Novidade:** o Inferno 16 a 18 traz **5 Lendários Ancestrais** (Ancient Legendary) novos para **calças**. Os de **ombreiras** continuam, com uma build em destaque focada em **escudos**.",
+          "**Dificuldades aposentadas:** o Inferno 13 e 14 deixa de dropar Lendários Ancestrais e Fragmentos Ancestrais, e o Ferreiro não fabrica mais os dessas dificuldades. O Inferno 15 continua com drops, fragmentos e fabricação.",
+          "**Conversão automática:** Fragmentos Ancestrais do Inferno 7 a 12 viram **Cristais Enigmáticos** (Enigmatic Crystals) na proporção **1:1**, entregues por correio. Esses fragmentos somem da interface.",
+          "**Fabricação (Inferno 15):** com nível 1700 e o Inferno 15 liberado, os fragmentos vêm de Desafios do Infernicário, baús diários de Atividade e masmorras. **100 fragmentos = 1 Lendário Ancestral** no Ferreiro.",
+          "**Atividade diária (Inferno 16 a 18):** 120 pontos de Atividade dão **1 fragmento por dia**.",
+          "**Masmorras (Inferno 16 a 18):** 3 masmorras concluídas dão **1 fragmento por dia**.",
+          "**Desafios do Infernicário (Inferno 16 a 18):** até **10 fragmentos por semana**.",
+          "**Drop direto:** chance bem baixa em Desafios do Infernicário, **Portão de Erebban** (Gate to Erebban), **Limiar Abissal** (Abyssal Verge), **Recompensas do Matador do Inferno** (Hellslayer Bounties), **Fendas do Terror** (Terror Rifts) e atividades parecidas.",
+          "**Correções:** a tela de **Transferência de Essência** (Essence Transfer) agora mostra o ícone e a aparência certos do item com a essência transferida; a descrição dos fragmentos nos Desafios do Infernicário agora diz de qual dificuldade eles vêm.",
+          "**Futuro:** novos espaços de Lendário Ancestral vão chegar. A cada espaço novo, o mais antigo sai, e ficam no máximo **2 espaços ativos**."
+        ]
+      },
+      {
+        "h3": "Lendários, Conjuntos e balanceamento"
+      },
+      {
+        "p": "Chegam **60 itens Lendários** e essências novos para as 10 classes, além de itens de Conjunto novos. **Mago, Bárbaro e Monge** recebem ajustes de balanceamento. A lista completa está no link do fórum no fim da página."
+      },
+      {
+        "h3": "Habilidades de Paragon novas"
+      },
+      {
+        "p": "Liberadas no **Paragon 1800**, focam em combate à distância ou em um alvo só:"
+      },
+      {
+        "p": "**Golpe Olho de Águia** (Eagle Eye Strike): um acerto à distância (que não seja dano contínuo) chama um raio. Quanto mais longe o alvo, mais dano, área maior e atordoamento. No máximo uma vez a cada **15 s**."
+      },
+      {
+        "img": "https://bnetcmsus-a.akamaihd.net/cms/page_media/E86MWESU1FAQ1796935145841.gif",
+        "alt": "Golpe Olho de Águia"
+      },
+      {
+        "p": "**Caçada Eterna** (Eternal Hunt): acerte o mesmo alvo **4 vezes seguidas** com habilidades ou Ataque Primário para marcá-lo com **Caça** (Hunt). Continuar batendo causa dano extra que cresce a cada ativação, com recarga de **0,5 s** (umas duas vezes por segundo). Recarga de **15 s** por alvo."
+      },
+      {
+        "img": "https://bnetcmsus-a.akamaihd.net/cms/page_media/JOVZ2FUL5JWJ1796935156433.gif",
+        "alt": "Caçada Eterna"
+      },
+      {
+        "p": "**Golpe Preventivo** (Preemptive Strike): abrir o ataque de perto aplica **Emboscada** (Ambush). Você causa mais dano ao alvo por até **2 s** e ganha um escudo proporcional ao dano causado nesse tempo. Acaba antes se o alvo acertar você. No máximo uma vez a cada **5 s**; recarga de **15 s** por alvo."
+      },
+      {
+        "img": "https://bnetcmsus-a.akamaihd.net/cms/page_media/PR56WTQZ5LAU1796935156507.gif",
+        "alt": "Golpe Preventivo"
+      },
+      {
+        "p": "**Mantenha a Posição** (Stand Your Ground): levar dano de algo a média distância dispara um grito de guerra que dá um escudo e provoca os inimigos próximos por **2 s**. Termina depois de **6 acertos** recebidos. No máximo uma vez a cada **15 s**."
+      },
+      {
+        "img": "https://bnetcmsus-a.akamaihd.net/cms/page_media/8CABPGSGKTE51796935147683.gif",
+        "alt": "Mantenha a Posição"
+      },
+      {
+        "h": "Gemas Lendárias novas"
+      },
+      {
+        "img": "https://bnetcmsus-a.akamaihd.net/cms/content_entry_media/99/99HKWH27LHNG1796865676802.jpg",
+        "alt": "Cronocisto"
+      },
+      {
+        "h3": "Cronocisto (Chronocyst)"
+      },
+      {
+        "ul": [
+          "**Efeito principal:** ao causar dano, um **Domínio do Tempo** (Time Domain) segue você por **9 s** (recarga de 20 s). Lá dentro, velocidade de ataque, dano contínuo, Campo Mágico e velocidade de projéteis aumentam. Ataques em inimigos dentro do domínio podem ativar o **Retrocesso do Tempo** (Time Rewind), que repete o dano e pode encadear até mais 2 vezes.",
+          "**Chances do Retrocesso:** **32%** de ativar. Quando ativa, a chance de 1, 2 ou 3 repetições é de **95% / 4,75% / 0,25%**.",
+          "A duração do domínio não aumenta com bônus de Duração de Efeitos Benéficos nem com o conjunto de **Vithu**.",
+          "**Efeito secundário:** com o domínio ativo, andar uma certa distância ativa a **Aceleração do Tempo** (Time Acceleration), que adianta as recargas. No máximo 2 vezes por domínio.",
+          "**Gemas de Ressonância:** Praga da Tundra (Tundra Blight), Desdém Ígneo (Igneous Scorn), Tocha da Muralha (Rampart Torch), Esperança Engarrafada (Bottled Hope) e Fragmento de Fogo Estelar (Starfire Shard)."
+        ]
+      },
+      {
+        "h3": "Doce Moléstia (Dulcet Malady)"
+      },
+      {
+        "img": "img/patch/rule-in-flames/6e692380.webp",
+        "alt": "Doce Moléstia"
+      },
+      {
+        "ul": [
+          "**Efeito principal:** os ataques amaldiçoam o inimigo por **6 s** (recarga de 20 s por inimigo). O amaldiçoado recebe menos cura e menos escudo.",
+          "**Efeito secundário:** mais dano contra inimigos amaldiçoados.",
+          "**Gemas de Ressonância:** Dedo da Montanha (Mountain Toe), Olho Sobressaltado (The Jolted Eye) e Picada da Víbora (Viper's Bite)."
+        ]
+      },
+      {
+        "h3": "Fenda Ancestral e asas"
+      },
+      {
+        "ul": [
+          "As duas gemas entram nos drops dos desafios da **Fenda Ancestral** (Elder Rift). Quando cair uma gema Lendária de 5 estrelas, há **50%** de chance de ser Cronocisto.",
+          "**Asas:** com Ressonância total de **5000 / 6000 / 7000 / 8000**, abre um **Aglomerado Estelar** (Star Cluster) a mais, além dos 4 encaixes originais. Cada um leva **2 gemas Lendárias** e elas dão Ressonância pelo nível e pelas estrelas, como num encaixe normal.",
+          "Com os 4 aglomerados, a Ressonância máxima sobe de **13.024 para 13.464**. O bônus **Refúgio Veloz** (Swift Haven) precisa chegar ao novo máximo para voltar a funcionar."
+        ]
+      },
+      {
+        "h": "Eventos"
+      },
+      {
+        "img": "https://bnetcmsus-a.akamaihd.net/cms/page_media/G20XBFXII6741796935145555.png",
+        "alt": "Central de Eventos da Expansão"
+      },
+      {
+        "p": "O patch traz uma **Central de Eventos da Expansão** (Expansion Event Hub) que junta as novidades e os eventos num só lugar. Os horários abaixo são os do servidor."
+      },
+      {
+        "h3": "Festival de Brumalina (Brumaltine)"
+      },
+      {
+        "img": "https://bnetcmsus-a.akamaihd.net/cms/page_media/FWFMIKY7ACXG1796913833450.jpg",
+        "alt": "Festival de Brumalina"
+      },
+      {
+        "ul": [
+          "**De 17/12/2026, 3h, a 07/01/2027, 3h** (o artigo diz 2026, provavelmente um erro de digitação).",
+          "Tarefas diárias somam progresso para recompensas de marco e acumulam por até **14 dias**.",
+          "Crie e mande cartões festivos para outros jogadores: quem envia e quem recebe ganham recompensas.",
+          "Presentes por entrar no jogo nos dias do evento, incluindo subidas de nível instantâneas. Perdeu um? Uma tarefa extra recupera."
+        ]
+      },
+      {
+        "h3": "Corrida da Fenda solo (Rift Race), 4ª temporada"
+      },
+      {
+        "img": "https://bnetcmsus-a.akamaihd.net/cms/page_media/U8UIFFNU486J1796913834432.png",
+        "alt": "Corrida da Fenda",
+        "w": "narrow"
+      },
+      {
+        "p": "Só solo, com placar por classe entre servidores. Cinco dificuldades: Normal, Desafio, Infernal (Hell), Calamidade e Pesadelo. Mapa, afixos e monstros novos; o chefe é **Geada Sangrenta** (Bloodrime). Entre por \"Corrida da Fenda\" na tela de eventos."
+      },
+      {
+        "ul": [
+          "**Normal:** **Bola de Neve** – Yetis jogam bolas de neve que causam dano e acumulam lentidão.",
+          "**Desafio:** sem modificador extra.",
+          "**Infernal:** soma **Nevasca Leve** (Snowfall) – onde a bola cai fica uma área de dano contínuo e lentidão acumulável; com 4 acúmulos, o alvo congela por um instante.",
+          "**Calamidade:** soma **Nevasca** (Blizzard) – com 50% da Fenda, uma nevasca grande persegue os jogadores e fere jogadores e monstros.",
+          "**Pesadelo:** nevascas com **30% e 70%** da Fenda, e **3 Yetis** surgem junto de Geada Sangrenta.",
+          "**Recompensas:** cada vitória sobre o Guardião da Fenda dá ouro, XP, materiais Devora-Lua (Moon-Devouring) e equipamento; as **5 primeiras** valem o triplo. Matar **30 Yetis** no total dá um Conjunto de alta qualidade aleatório, um Lendário aleatório ou ouro. Confira o placar todo dia para pegar ouro.",
+          "**Topo do placar por classe:** título exclusivo temporário, Pedras-Chave Imortais Aprimoradas, Conjunto à escolha, Lendário aleatório, materiais Devora-Lua e ouro.",
+          "**Datas:** começa **17/12, 3h**; entrada fecha **20/12, 22h**; termina **21/12, 3h**; placar final exibido de **21/12, 3h, a 24/12, 3h**."
+        ]
+      },
+      {
+        "h3": "Infernicário Horrendo: Ecos da Agonia"
+      },
+      {
+        "img": "https://bnetcmsus-a.akamaihd.net/cms/page_media/5Q62VZRFZ20P1796936652230.png",
+        "alt": "Infernicário Horrendo"
+      },
+      {
+        "ul": [
+          "**De 17/12/2026, 3h, a 17/02/2027, 3h.** (A prévia chinesa dizia 10/02; vale a data oficial.)",
+          "Chefes antigos do Infernicário voltam reforçados, com afixos mais fortes. Recomendado para grupo de **8** com equipamento de fim de jogo.",
+          "Recompensas pelo dano causado ao chefe ou por derrotá-lo.",
+          "**Afixos semanais:** toda **quinta-feira** muda o conjunto de afixos nas lutas contra os **Ecos da Agonia** (Echoes of Agony).",
+          "**Marcos:** recompensas ao atingir marcos contra cada Eco.",
+          "**Primeira vitória da semana em cada Eco:** baú com equipamento raro, Impressões Despertadas e um Lendário à escolha.",
+          "**Placar de primeira conclusão (só na 1ª semana):** os times mais rápidos a derrotar os três Ecos escolhem itens de Conjunto e levam recompensas extras."
+        ]
+      },
+      {
+        "img": "https://bnetcmsus-a.akamaihd.net/cms/page_media/WPZNCGNHVFBF1796935148874.png",
+        "alt": "Um dos Ecos da Agonia"
+      },
+      {
+        "h3": "Heróis Corrompidos (Corrupted Heroes)"
+      },
+      {
+        "img": "https://bnetcmsus-a.akamaihd.net/cms/page_media/CHUFBEC8OTU01796913834204.png",
+        "alt": "Heróis Corrompidos"
+      },
+      {
+        "ul": [
+          "Por tempo limitado, inimigos de elite que imitam jogadores (habilidades e builds de jogador) aparecem no mundo aberto e nas masmorras, numa experiência parecida com PvP.",
+          "O **primeiro** Herói Corrompido derrotado no dia dá um **Lendário garantido**; os seguintes têm chance de mais Lendários.",
+          "**Baú Ornamentado Pesado Amaldiçoado** (Cursed Heavy Ornate Chest): em qualquer zona selvagem, abrir um faz surgir **3 Heróis Corrompidos** para defendê-lo, contra até **4 jogadores**. Vida, dano e defesa deles acompanham a Pontuação de Combate média do grupo, e a recompensa cresce com a participação e a dificuldade."
+        ]
+      },
+      {
+        "h3": "Guerra das Torres e Comboio do Caos: Geada do Inverno (Winter's Rime)"
+      },
+      {
+        "p": "Termina em **11/01/2027, 3h**. O objetivo continua o mesmo: fazer o comboio andar. Mudam o campo de batalha e as **Dádivas de Corvus** (Gifts of Corvus)."
+      },
+      {
+        "ul": [
+          "**Nevasca e Fogueira:** o Frio Cortante acumula enquanto você está na nevasca; aqueça-se numa Fogueira e volte.",
+          "**Machado Glacial** (Glacial Greataxe): pegue, carregue e arremesse. Quanto mais carregar, mais dura o congelamento.",
+          "**Totem Talhado na Geada** (Rime-Carved Totem): resfria e congela inimigos por perto. Quanto mais tempo você segura, maior o alcance e maior o dano que você recebe."
+        ]
+      },
+      {
+        "p": "Algumas Dádivas à distância saem para dar lugar às de gelo. Elas funcionam também com o frio do próprio mapa:"
+      },
+      {
+        "ul": [
+          "**Gelo Quebradiço** (Frostbrittle, comum): mais dano contra inimigos resfriados ou congelados.",
+          "**Estilhaço de Gelo Partido** (Riven Frost Shard, mágica): de tempos em tempos dispara estilhaços que ferem e resfriam o inimigo mais próximo.",
+          "**Cristalizar** (Crystallize, mágica): ferir um inimigo resfriado pode congelá-lo, mesmo se o frio veio do mapa.",
+          "**Amuleto da Brasa Gélida** (Rime Ember Amulet, mágica): sair de um Poço de Cura ou de uma Fogueira dá regeneração de Vida e imunidade a resfriar e congelar por um tempo.",
+          "**Gelo Estilhaçado** (Shattered Ice, rara): ferir um inimigo congelado pode causar uma explosão de dano e encerrar o congelamento. Vale para congelamento do mapa.",
+          "**Terras Geladas Partidas** (The Riven Frostlands, rara): causar dano pode chamar uma tempestade de neve local que acumula frio até congelar os inimigos.",
+          "**Égide da Neve Acumulada** (Snowdrift Aegis, rara): resfriar ou congelar dá uma Barreira acumulável.",
+          "**Era Glacial** (Glacial Epoch, lendária): resfriar ou congelar carrega energia. Cheia, solta uma tempestade que fere, congela e suprime, terminando numa explosão. Imparável não impede a supressão.",
+          "**Frio Penetrante** (Piercing Cold, lendária): causar dano dispara um estilhaço de gelo que fica no ar; resfriar ou congelar dispara mais. Se o dano somado passar da Vida restante do alvo, ele morre na hora."
+        ]
+      },
+      {
+        "h": "Outras mudanças"
+      },
+      {
+        "h3": "Novos níveis de Tormento"
+      },
+      {
+        "img": "https://bnetcmsus-a.akamaihd.net/cms/page_media/Y1G6YYVHJ9451796913832606.png",
+        "alt": "Ícones dos níveis de Tormento",
+        "w": "narrow"
+      },
+      {
+        "ul": [
+          "Os ícones do Inferno 16 a 18 usam a silhueta de Duriel, cada vez mais elaborada.",
+          "O Paragon máximo do jogo passa a **2099**.",
+          "A XP foi ajustada para que ir do 0 ao 1800 leve o mesmo tempo de antes.",
+          "Servidores novos desta temporada começam com limite de Paragon **1800**."
+        ]
+      },
+      {
+        "h3": "Atributos"
+      },
+      {
+        "p": "A ficha do personagem passa a mostrar **Velocidade do Ataque Primário**, **Duração de Efeitos Benéficos** e **Duração de Efeitos Negativos**."
+      },
+      {
+        "h3": "Fenda de Desafio, temporada 22"
+      },
+      {
+        "p": "Começa depois da manutenção de 17/12. O andar máximo sobe de **950 para 1000**. O primeiro de cada servidor a vencer o andar **1000** ganha uma moldura de avatar temporária, que dura até a temporada 23."
+      },
+      {
+        "h3": "Jornada do Herói"
+      },
+      {
+        "p": "Os capítulos **1 a 6** da **Jornada do Herói** (Hero's Journey) reiniciam e todos voltam ao capítulo 1, com capítulos novos e uma moldura nova. Os capítulos 5 e 6 chegam depois."
+      },
+      {
+        "h3": "Missões de recompensa"
+      },
+      {
+        "ul": [
+          "**Piratas** (Corsário da Lâmina Carmesim): os alvos aparecem com mais frequência.",
+          "**Honrando o Capitão:** interação mais curta, para ser menos interrompida.",
+          "**Matar 3 Grandes Arautos:** os Arautos agora aparecem com certeza.",
+          "**Súcubo:** a área válida dos alvos cobre a zona inteira.",
+          "**Fetiches:** chance de fragmentos **2,5 vezes** maior.",
+          "**Feras das Planícies Enevoadas:** marcadores do mapa corrigidos para o local certo."
+        ]
+      },
+      {
+        "h3": "Modificadores novos nas Masmorras de Desafio"
+      },
+      {
+        "ul": [
+          "**Totem Carmesim** (Crimson Totem): totens dão **+30%** de velocidade de ataque e **+30%** de velocidade de movimento aos inimigos na área.",
+          "**Surto da Grade de Choque** (Shock Grid Surge): alguns inimigos viram Elétricos e se ligam num campo que dá **+100%** de velocidade de movimento aos inimigos. Quem fica dentro dele perde **5%** a cada **0,5 s**. Mortos todos os inimigos do campo, ele não volta por **20 s**."
+        ]
+      },
+      {
+        "h3": "Fogo-Fátuo Fabuloso Universal (Universal Fabled Wisp)"
+      },
+      {
+        "p": "Desde 17/12, ele fabrica itens de Conjunto do **Infernal I–III** e do **Inferno I–XII**, ou pode ser trocado por Fogos-Fátuos Fabulosos do Inferno XIII na proporção **7:1** (no vendedor de materiais, no Ferreiro, em recompensas, desmontes e drops). A ideia é ter menos materiais presos a dificuldades antigas:"
+      },
+      {
+        "ul": [
+          "**Inferno X–XII:** os Fogos-Fátuos Fabulosos viram Universais na proporção **1:1**, automaticamente.",
+          "**Inferno XIII–XV:** sem mudança.",
+          "**Inferno XVI–XVIII:** cada nível tem o seu próprio Fogo-Fátuo Fabuloso."
+        ]
+      },
+      {
+        "h3": "Rendição"
+      },
+      {
+        "ul": [
+          "Depois de uma votação de rendição que falhou, a espera para abrir outra sobe de **60 s para 90 s**.",
+          "A janela de votação ficou menor, para atrapalhar menos a visão no combate."
+        ]
+      },
+      {
+        "h3": "Oficina de Cain"
+      },
+      {
+        "p": "Os quadrinhos e contos publicados de Diablo Immortal podem ser lidos na **Oficina de Cain** (Cain's Workshop), em Westmarch."
+      },
+      {
+        "h3": "Interface"
+      },
+      {
+        "ul": [
+          "Pequenos ajustes de alinhamento e tamanho.",
+          "O nome do conjunto visual aparece no Passe de Batalha.",
+          "Clicar numa missão que exige outra dificuldade abre o seletor de dificuldade.",
+          "**Só PC:** mais opções de cor para o cursor do mouse, para não perdê-lo no meio da luta."
+        ]
+      }
+    ],
+    "extra": [
+      {
+        "label": "Lista dos 60 Lendários novos e ajustes de classe (fórum)",
+        "url": "https://us.forums.blizzard.com/en/diablo-immortal/t/52-new-legendary-gear/16313"
+      }
+    ]
+  },
+  {
     "id": "rule-in-flames-previa",
     "title": "Reinado em Chamas: primeira olhada na próxima atualização",
     "kind": "Prévia",
